@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -105,12 +110,15 @@ fun LoginSection(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Sign In or Register", style = MaterialTheme.typography.titleLarge)
+            Text("Sign In or Register", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
@@ -137,7 +145,7 @@ fun LoginSection(
 
             Button(
                 onClick = { onEmailSignIn(email, password) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Text("Sign In / Register with Email")
             }
@@ -148,7 +156,7 @@ fun LoginSection(
 
             OutlinedButton(
                 onClick = onGoogleSignIn,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Text("Continue with Google")
             }
@@ -271,37 +279,43 @@ fun DashboardContent(
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Text("🏠") },
-                    label = { Text("Overview") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Text("🛡️") },
-                    label = { Text("Rules") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Text("📍") },
-                    label = { Text("Safety") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Text("📹") },
-                    label = { Text("Surveillance") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 4,
-                    onClick = { selectedTab = 4 },
-                    icon = { Text("📊") },
-                    label = { Text("Analytics") }
-                )
+            Surface(
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 8.dp
+            ) {
+                NavigationBar(containerColor = Color.Transparent) {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Text("🏠") },
+                        label = { Text("Overview") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Text("🛡️") },
+                        label = { Text("Rules") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Text("📍") },
+                        label = { Text("Safety") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        icon = { Text("📹") },
+                        label = { Text("Surveillance") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 4,
+                        onClick = { selectedTab = 4 },
+                        icon = { Text("📊") },
+                        label = { Text("Analytics") }
+                    )
+                }
             }
         }
     ) { padding ->
@@ -468,59 +482,128 @@ fun OverviewTab(
     onSignOut: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val totalMinutes = usageStats.values.sum() / (1000 * 60)
+    val progress = (totalMinutes.toFloat() / dailyLimitMinutes.toFloat()).coerceIn(0f, 1f)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Account Profile & Pro Trial Banner
+        // Hero Status Dashboard
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.logged_in_as), style = MaterialTheme.typography.labelSmall)
-                    Text(email, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    val statusText = when {
-                        userSubscription.tier == "PRO" -> stringResource(R.string.pro_active)
-                        isPro -> stringResource(R.string.pro_trial_active, userSubscription.remainingTrialDays())
-                        else -> stringResource(R.string.free_plan_active)
-                    }
-
-                    Surface(
-                        color = if (isPro) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Header Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            color = Color(0xFFE8F5E9),
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text(statusText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            if (userSubscription.tier != "PRO") {
-                                Button(onClick = onUpgradePro) { Text(stringResource(R.string.upgrade_to_pro)) }
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("🟢", style = MaterialTheme.typography.labelSmall)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Live Protection Active", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+
+                        if (deviceHealth != null) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(
+                                    text = if (deviceHealth.isCharging) "⚡ ${deviceHealth.batteryLevel}%" else "🔋 ${deviceHealth.batteryLevel}%",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Circular Ring Meter
+                    val ringPrimary = MaterialTheme.colorScheme.primary
+                    val ringBackground = MaterialTheme.colorScheme.surfaceContainerHighest
+
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(160.dp)) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeWidth = 16.dp.toPx()
+                            val arcSize = size.width - strokeWidth
+                            drawArc(
+                                color = ringBackground,
+                                startAngle = 135f,
+                                sweepAngle = 270f,
+                                useCenter = false,
+                                topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
+                                size = Size(arcSize, arcSize),
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = ringPrimary,
+                                startAngle = 135f,
+                                sweepAngle = 270f * progress,
+                                useCenter = false,
+                                topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
+                                size = Size(arcSize, arcSize),
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${totalMinutes}m", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            Text("of ${dailyLimitMinutes}m limit", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(stringResource(R.string.daily_allowance, dailyLimitMinutes), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = dailyLimitMinutes.toFloat(),
+                        onValueChange = { onDailyLimitChanged(it.toInt()) },
+                        valueRange = 15f..480f,
+                        steps = 30
+                    )
                 }
             }
         }
 
-        // Child Device Health & Live Active Status
+        // Device Active Status Card
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Device Health & Activity Status", style = MaterialTheme.typography.titleLarge)
-                    Text("Live battery, connection, and screen usage checker", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Device Activity Status", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (deviceHealth != null) {
                         val secondsAgo = ((System.currentTimeMillis() - deviceHealth.lastActiveTimestamp) / 1000).coerceAtLeast(0)
                         val minsAgo = secondsAgo / 60
 
                         Surface(
-                            color = if (deviceHealth.isScreenOn) androidx.compose.ui.graphics.Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = MaterialTheme.shapes.small,
+                            color = if (deviceHealth.isScreenOn) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -537,48 +620,13 @@ fun OverviewTab(
                                 }
 
                                 Column {
-                                    Text(statusTitle, fontWeight = FontWeight.Bold, color = if (deviceHealth.isScreenOn) androidx.compose.ui.graphics.Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface)
+                                    Text(statusTitle, fontWeight = FontWeight.Bold, color = if (deviceHealth.isScreenOn) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface)
                                     Text(statusDesc, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val batteryColor = when {
-                                deviceHealth.batteryLevel > 50 -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
-                                deviceHealth.batteryLevel > 20 -> androidx.compose.ui.graphics.Color(0xFFFF9800)
-                                else -> androidx.compose.ui.graphics.Color(0xFFF44336)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = if (deviceHealth.isCharging) "⚡ ${deviceHealth.batteryLevel}%" else "🔋 ${deviceHealth.batteryLevel}%",
-                                    fontWeight = FontWeight.Bold,
-                                    color = batteryColor,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                if (deviceHealth.isCharging) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("(Charging)", style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("📶 ${deviceHealth.connectionType}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        if (deviceHealth.batteryLevel < 15) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("⚠️ Low Battery Warning: Child's battery is at ${deviceHealth.batteryLevel}%!", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                        }
                     } else {
-                        Text("Waiting for child device status check...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Checking status...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -588,8 +636,9 @@ fun OverviewTab(
         item {
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.elevatedCardColors(
-                    containerColor = if (isRemoteLocked) androidx.compose.ui.graphics.Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surface
+                    containerColor = if (isRemoteLocked) Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surface
                 )
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -600,7 +649,7 @@ fun OverviewTab(
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.instant_remote_lock), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.instant_remote_lock), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (!isPro) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -619,38 +668,44 @@ fun OverviewTab(
                             onCheckedChange = onRemoteLockChanged
                         )
                     }
-                    if (!isPro) {
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
                 }
             }
         }
 
-        // Screen Time Allowance
+        // Profile & Subscription
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(stringResource(R.string.screen_time_limit), style = MaterialTheme.typography.titleLarge)
-                    val totalMinutes = usageStats.values.sum() / (1000 * 60)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(stringResource(R.string.used_time, totalMinutes, dailyLimitMinutes), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Account Profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(email, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    if (totalMinutes >= dailyLimitMinutes) {
-                        Text(stringResource(R.string.limit_reached), color = MaterialTheme.colorScheme.error)
+                    val statusText = when {
+                        userSubscription.tier == "PRO" -> stringResource(R.string.pro_active)
+                        isPro -> stringResource(R.string.pro_trial_active, userSubscription.remainingTrialDays())
+                        else -> stringResource(R.string.free_plan_active)
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(stringResource(R.string.daily_allowance, dailyLimitMinutes))
-                    Slider(
-                        value = dailyLimitMinutes.toFloat(),
-                        onValueChange = { onDailyLimitChanged(it.toInt()) },
-                        valueRange = 15f..480f,
-                        steps = 30
-                    )
+                    Surface(
+                        color = if (isPro) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(statusText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                            if (userSubscription.tier != "PRO") {
+                                Button(onClick = onUpgradePro) { Text(stringResource(R.string.upgrade_to_pro)) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -682,7 +737,7 @@ fun RulesTab(
     appToSetLimitFor: AppInfo?,
     onSetLimitClick: (AppInfo) -> Unit,
     firestoreManager: FirestoreManager,
-    scope: kotlinx.coroutines.CoroutineScope
+    scope: CoroutineScope
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
@@ -690,10 +745,10 @@ fun RulesTab(
     ) {
         // Category Limits
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Category Time Limits", style = MaterialTheme.typography.titleLarge)
+                        Text("Category Time Limits", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -739,7 +794,7 @@ fun RulesTab(
 
         // Bedtime Schedule Mode
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -748,7 +803,7 @@ fun RulesTab(
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.bedtime_schedule_title), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.bedtime_schedule_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (!isPro) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -789,7 +844,7 @@ fun RulesTab(
 
         // School & Study Focus Mode
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -798,7 +853,7 @@ fun RulesTab(
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("School & Study Focus Mode", style = MaterialTheme.typography.titleLarge)
+                                Text("School & Study Focus Mode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (!isPro) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -837,11 +892,7 @@ fun RulesTab(
                                     selected = isSelected,
                                     enabled = isPro,
                                     onClick = {
-                                        val updatedDays = if (isSelected) {
-                                            focusSchedule.daysOfWeek - dayConst
-                                        } else {
-                                            focusSchedule.daysOfWeek + dayConst
-                                        }
+                                        val updatedDays = if (isSelected) focusSchedule.daysOfWeek - dayConst else focusSchedule.daysOfWeek + dayConst
                                         val updated = focusSchedule.copy(daysOfWeek = updatedDays)
                                         scope.launch { firestoreManager.updateFocusSchedule(email, updated) }
                                     },
@@ -861,7 +912,7 @@ fun RulesTab(
 
         // Forced SafeSearch
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -870,7 +921,7 @@ fun RulesTab(
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Forced SafeSearch", style = MaterialTheme.typography.titleLarge)
+                                Text("Forced SafeSearch", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (!isPro) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -896,9 +947,9 @@ fun RulesTab(
 
         // Chrome Web Filtering
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.web_filtering_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.web_filtering_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -951,9 +1002,9 @@ fun RulesTab(
 
         // App Blocker Header
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.app_blocker_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.app_blocker_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.app_blocker_desc), style = MaterialTheme.typography.bodySmall)
                     if (!isPro && blockedApps.size >= 3) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -969,7 +1020,7 @@ fun RulesTab(
             val currentLimit = appTimeLimits[app.packageName]
             val usageMinutes = (usageStats[app.packageName] ?: 0L) / (1000 * 60)
 
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1040,20 +1091,19 @@ fun SafetyTab(
     maxSpeedLimitKmH: Int,
     onNavigateToLocation: () -> Unit,
     firestoreManager: FirestoreManager,
-    scope: kotlinx.coroutines.CoroutineScope
+    scope: CoroutineScope
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Live GPS Map Entry
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Interactive GPS Location & Geofencing", style = MaterialTheme.typography.titleLarge)
+                    Text("Interactive GPS Location & Geofencing", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("View real-time coordinates and manage safe zones", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -1068,13 +1118,12 @@ fun SafetyTab(
             }
         }
 
-        // Vehicle Speed & Driving Safety
         item {
             var currentSpeedThreshold by remember(maxSpeedLimitKmH) { mutableStateOf(maxSpeedLimitKmH) }
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Vehicle Speed & Driving Safety", style = MaterialTheme.typography.titleLarge)
+                        Text("Vehicle Speed & Driving Safety", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1124,7 +1173,7 @@ fun SurveillanceTab(
     bullyingSensitivity: String,
     bullyingAlertsList: List<FirestoreManager.BullyingAlert>,
     firestoreManager: FirestoreManager,
-    scope: kotlinx.coroutines.CoroutineScope
+    scope: CoroutineScope
 ) {
     val context = LocalContext.current
     val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
@@ -1133,12 +1182,11 @@ fun SurveillanceTab(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Live Screen Stream & Snapshot
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Live Screen View & Stream", style = MaterialTheme.typography.titleLarge)
+                        Text("Live Screen View & Stream", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1192,7 +1240,7 @@ fun SurveillanceTab(
                         }
 
                         Surface(
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.fillMaxWidth().height(280.dp)
                         ) {
@@ -1205,14 +1253,14 @@ fun SurveillanceTab(
                                     )
                                     Surface(
                                         color = if (isLiveStreamingActive) MaterialTheme.colorScheme.error.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-                                        shape = MaterialTheme.shapes.small,
+                                        shape = RoundedCornerShape(8.dp),
                                         modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
                                     ) {
                                         Text(
                                             text = if (isLiveStreamingActive) "🔴 LIVE STREAM (${secondsAgo}s ago)" else "📸 Snapshot (${secondsAgo}s ago)",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = androidx.compose.ui.graphics.Color.White,
+                                            color = Color.White,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
@@ -1226,12 +1274,11 @@ fun SurveillanceTab(
             }
         }
 
-        // Remote Ambient Audio Check-In
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Remote Audio Check-In", style = MaterialTheme.typography.titleLarge)
+                        Text("Remote Audio Check-In", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1267,7 +1314,7 @@ fun SurveillanceTab(
 
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -1310,12 +1357,11 @@ fun SurveillanceTab(
             }
         }
 
-        // Anti-Bullying Feed
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Anti-Bullying & Harassment Protection", style = MaterialTheme.typography.titleLarge)
+                        Text("Anti-Bullying & Harassment Protection", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1365,8 +1411,8 @@ fun SurveillanceTab(
 
                         bullyingAlertsList.take(5).forEach { alert ->
                             Surface(
-                                color = if (alert.severity == "HIGH") androidx.compose.ui.graphics.Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shape = MaterialTheme.shapes.small,
+                                color = if (alert.severity == "HIGH") Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
@@ -1386,12 +1432,11 @@ fun SurveillanceTab(
             }
         }
 
-        // Call & SMS Logs
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.call_sms_logs_title), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.call_sms_logs_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1447,12 +1492,11 @@ fun SurveillanceTab(
             }
         }
 
-        // Trusted Contacts & Call Blocker
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Trusted Contacts & Call Blocker", style = MaterialTheme.typography.titleLarge)
+                        Text("Trusted Contacts & Call Blocker", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1521,7 +1565,7 @@ fun AnalyticsTab(
     dailyLimitMinutes: Int,
     installedApps: List<AppInfo>,
     firestoreManager: FirestoreManager,
-    scope: kotlinx.coroutines.CoroutineScope,
+    scope: CoroutineScope,
     onSignOut: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -1531,7 +1575,6 @@ fun AnalyticsTab(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Multi-Range Historical Analytics
         item {
             val rangeOptions = listOf(
                 "5 Days" to 5,
@@ -1548,7 +1591,7 @@ fun AnalyticsTab(
             )
             val currentLabel = rangeOptions.find { it.second == selectedRangeDays }?.first ?: "7 Days"
 
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1557,7 +1600,7 @@ fun AnalyticsTab(
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Historical Analytics", style = MaterialTheme.typography.titleLarge)
+                                Text("Historical Analytics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (!isPro) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
@@ -1612,7 +1655,7 @@ fun AnalyticsTab(
                         ) {
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f).padding(end = 4.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1622,7 +1665,7 @@ fun AnalyticsTab(
                             }
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f).padding(start = 4.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1732,11 +1775,10 @@ fun AnalyticsTab(
             }
         }
 
-        // Screen Time Rewards ("Chores for Minutes")
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Screen Time Rewards (\"Chores for Minutes\")", style = MaterialTheme.typography.titleLarge)
+                    Text("Screen Time Rewards (\"Chores for Minutes\")", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Assign tasks & reward completed chores with bonus screen time", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -1804,8 +1846,8 @@ fun AnalyticsTab(
 
                                 when {
                                     chore.isApprovedByParent -> {
-                                        Surface(color = androidx.compose.ui.graphics.Color(0xFFE8F5E9), shape = MaterialTheme.shapes.small) {
-                                            Text("✅ Granted (+${chore.bonusMinutes}m)", color = androidx.compose.ui.graphics.Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
+                                        Surface(color = Color(0xFFE8F5E9), shape = RoundedCornerShape(8.dp)) {
+                                            Text("✅ Granted (+${chore.bonusMinutes}m)", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
                                         }
                                     }
                                     chore.isCompletedByChild -> {
@@ -1817,13 +1859,13 @@ fun AnalyticsTab(
                                                     firestoreManager.updateDailyLimit(email, newLimit)
                                                 }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF2E7D32))
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
                                         ) {
                                             Text("Approve & Grant +${chore.bonusMinutes}m")
                                         }
                                     }
                                     else -> {
-                                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small) {
+                                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(8.dp)) {
                                             Text("In Progress by Child", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
                                         }
                                     }
@@ -1835,22 +1877,21 @@ fun AnalyticsTab(
             }
         }
 
-        // Digital Wellbeing & Achievement Badges
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Digital Wellbeing & Achievement Badges", style = MaterialTheme.typography.titleLarge)
+                    Text("Digital Wellbeing & Achievement Badges", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Child's habit streaks & unlocked digital trophies", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).padding(end = 4.dp)) {
                             Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("🔥 Under Limit Streak", style = MaterialTheme.typography.labelSmall)
                                 Text("${wellbeingStreak.underLimitStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                         }
-                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                             Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("🌙 Bedtime Streak", style = MaterialTheme.typography.labelSmall)
                                 Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -1874,11 +1915,11 @@ fun AnalyticsTab(
                         wellbeingStreak.earnedBadges.forEach { badgeKey ->
                             badgeNames[badgeKey]?.let { badgeTitle ->
                                 Surface(
-                                    color = androidx.compose.ui.graphics.Color(0xFFE8F5E9),
-                                    shape = MaterialTheme.shapes.small,
+                                    color = Color(0xFFE8F5E9),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                 ) {
-                                    Text(badgeTitle, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF2E7D32), modifier = Modifier.padding(10.dp))
+                                    Text(badgeTitle, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), modifier = Modifier.padding(10.dp))
                                 }
                             }
                         }
@@ -1887,11 +1928,10 @@ fun AnalyticsTab(
             }
         }
 
-        // Parent Security PIN & Account Actions
         item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Parent Security PIN & Settings", style = MaterialTheme.typography.titleLarge)
+                    Text("Parent Security PIN & Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Protects System Settings and allows overlay unlock on child device", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(12.dp))
 

@@ -1,31 +1,47 @@
 package com.example.myapplication.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Soothing Light Palette
-val TealPrimary = Color(0xFF006A6A)
-val TealOnPrimary = Color(0xFFFFFFFF)
-val TealPrimaryContainer = Color(0xFF9CF1F1)
-val TealOnPrimaryContainer = Color(0xFF002020)
+// Premium Commercial Color Palette
+val EmeraldPrimary = Color(0xFF0F766E)
+val EmeraldOnPrimary = Color(0xFFFFFFFF)
+val EmeraldPrimaryContainer = Color(0xFFCCFBF1)
+val EmeraldOnPrimaryContainer = Color(0xFF115E59)
 
-val IndigoSecondary = Color(0xFF4A5C92)
-val IndigoOnSecondary = Color(0xFFFFFFFF)
-val IndigoSecondaryContainer = Color(0xFFDCE2FF)
-val IndigoOnSecondaryContainer = Color(0xFF001548)
+val OceanSecondary = Color(0xFF1E40AF)
+val OceanOnSecondary = Color(0xFFFFFFFF)
+val OceanSecondaryContainer = Color(0xFFDBEAFE)
+val OceanOnSecondaryContainer = Color(0xFF1E3A8A)
 
-val SoftBackground = Color(0xFFFAFDFC)
-val SoftSurface = Color(0xFFFAFDFC)
-val SoftSurfaceContainer = Color(0xFFEDF1F0)
+val PremiumSoftBackground = Color(0xFFF8FAFC)
+val PremiumSoftSurface = Color(0xFFFFFFFF)
+val PremiumSurfaceContainer = Color(0xFFF1F5F9)
+val PremiumBorderStroke = Color(0xFFE2E8F0)
 
-// Soothing Dark Palette
-val TealPrimaryDark = Color(0xFF80D5D5)
-val TealOnPrimaryDark = Color(0xFF003737)
-val TealPrimaryContainerDark = Color(0xFF004F4F)
+// Premium Dark Color Palette
+val EmeraldPrimaryDark = Color(0xFF2DD4BF)
+val EmeraldOnPrimaryDark = Color(0xFF042F2E)
+val EmeraldPrimaryContainerDark = Color(0xFF134E4A)
 
-val IndigoSecondaryDark = Color(0xFFB4C5FF)
-val IndigoOnSecondaryDark = Color(0xFF192E60)
-val IndigoSecondaryContainerDark = Color(0xFF324478)
+val OceanSecondaryDark = Color(0xFF93C5FD)
+val OceanOnSecondaryDark = Color(0xFF1E3A8A)
+val OceanSecondaryContainerDark = Color(0xFF1E40AF)
 
-val DarkBackground = Color(0xFF191C1C)
-val DarkSurface = Color(0xFF191C1C)
-val DarkSurfaceContainer = Color(0xFF242727)
+val PremiumDarkBackground = Color(0xFF0F172A)
+val PremiumDarkSurface = Color(0xFF1E293B)
+val PremiumDarkSurfaceContainer = Color(0xFF334155)
+val PremiumDarkBorderStroke = Color(0xFF475569)
+
+// Gradient Brushes
+val HeroEmeraldGradient = Brush.verticalGradient(
+    colors = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
+)
+
+val HeroOceanGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
+)
+
+val SoftBackgroundGradient = Brush.verticalGradient(
+    colors = listOf(Color(0xFFF0FDF4), Color(0xFFF8FAFC))
+)
