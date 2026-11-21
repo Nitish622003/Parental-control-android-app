@@ -34,7 +34,7 @@ fun LocationTrackerScreen(
 
     // Auto-center map on child when location updates
     LaunchedEffect(childLocation) {
-        childLocation?.let { (lat, lng) ->
+        childLocation?.let { (lat, lng, _) ->
             val latLng = LatLng(lat, lng)
             if (cameraPositionState.position.target.latitude == 0.0 && cameraPositionState.position.target.longitude == 0.0) {
                 cameraPositionState.position = CameraPosition.fromLatLngZoom(latLng, 15f)
@@ -77,11 +77,11 @@ fun LocationTrackerScreen(
                 }
             ) {
                 // Draw Child Location Marker
-                childLocation?.let { (lat, lng) ->
+                childLocation?.let { (lat, lng, speed) ->
                     Marker(
                         state = MarkerState(position = LatLng(lat, lng)),
                         title = "Child's Location",
-                        snippet = "Last seen recently"
+                        snippet = if (speed > 0) "Speed: $speed km/h" else "Last seen recently"
                     )
                 }
 

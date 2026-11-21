@@ -386,6 +386,68 @@ class FirestoreManager {
         awaitClose { subscription.remove() }
     }
     
+    // --- School & Study Focus Mode ---
+
+    data class FocusSchedule(
+        val isEnabled: Boolean = false,
+        val startHour: Int = 8,    // 8 AM default
+        val startMinute: Int = 0,
+        val endHour: Int = 15,     // 3 PM default
+        val endMinute: Int = 0,
+        val daysOfWeek: List<Int> = listOf(2, 3, 4, 5, 6) // Mon-Fri (Calendar.MONDAY = 2)
+    )
+
+    suspend fun updateFocusSchedule(familyId: String, schedule: FocusSchedule) {
+        try {
+            val data = hashMapOf(
+                "focusSchedule" to mapOf(
+                    "isEnabled" to schedule.isEnabled,
+                    "startHour" to schedule.startHour,
+                    "startMinute" to schedule.startMinute,
+                    "endHour" to schedule.endHour,
+                    "endMinute" to schedule.endMinute,
+                    "daysOfWeek" to schedule.daysOfWeek
+                )
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated focus schedule")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating focus schedule", e)
+        }
+    }
+
+    fun getFocusScheduleFlow(familyId: String): Flow<FocusSchedule?> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val data = snapshot.get("focusSchedule") as? Map<String, Any>
+                    if (data != null) {
+                        val daysRaw = data["daysOfWeek"] as? List<*>
+                        val days = daysRaw?.mapNotNull { (it as? Number)?.toInt() } ?: listOf(2, 3, 4, 5, 6)
+                        val schedule = FocusSchedule(
+                            isEnabled = data["isEnabled"] as? Boolean ?: false,
+                            startHour = (data["startHour"] as? Number)?.toInt() ?: 8,
+                            startMinute = (data["startMinute"] as? Number)?.toInt() ?: 0,
+                            endHour = (data["endHour"] as? Number)?.toInt() ?: 15,
+                            endMinute = (data["endMinute"] as? Number)?.toInt() ?: 0,
+                            daysOfWeek = days
+                        )
+                        trySend(schedule)
+                    } else {
+                        trySend(null)
+                    }
+                } else {
+                    trySend(null)
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
     // --- Bedtime Schedule ---
     
     data class BedtimeSchedule(
@@ -694,24 +756,70 @@ class FirestoreManager {
         }
     }
 
+    // --- Vehicle Speed & Driving Safety ---
+
+    suspend fun updateMaxSpeedLimit(familyId: String, speedLimitKmH: Int) {
+        try {
+            val data = hashMapOf("maxSpeedLimitKmH" to speedLimitKmH)
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated max speed limit")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating max speed limit", e)
+        }
+    }
+
+    fun getMaxSpeedLimitFlow(familyId: String): Flow<Int> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val speedLimit = (snapshot.get("maxSpeedLimitKmH") as? Number)?.toInt() ?: 80 // Default 80 km/h
+                    trySend(speedLimit)
+                } else {
+                    trySend(80)
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun logSpeedAlert(familyId: String, currentSpeedKmH: Int, speedLimitKmH: Int) {
+        try {
+            val alertData = hashMapOf(
+                "type" to "SPEEDING",
+                "currentSpeedKmH" to currentSpeedKmH,
+                "speedLimitKmH" to speedLimitKmH,
+                "timestamp" to System.currentTimeMillis()
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("alerts").add(alertData).await()
+            Log.d("FirestoreManager", "Successfully logged speeding alert")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error logging speeding alert", e)
+        }
+    }
+
     // --- Location Tracking ---
 
-    suspend fun updateLocation(familyId: String, lat: Double, lng: Double) {
+    suspend fun updateLocation(familyId: String, lat: Double, lng: Double, speedKmH: Int = 0) {
         try {
             val data = hashMapOf(
                 "lat" to lat,
                 "lng" to lng,
+                "speedKmH" to speedKmH,
                 "timestamp" to System.currentTimeMillis()
             )
-            rulesCollection.document(familyId).collection("device").document("location").set(data).await()
+            rulesCollection.document(sanitizeDocId(familyId)).collection("device").document("location").set(data).await()
             Log.d("FirestoreManager", "Successfully updated location")
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error updating location", e)
         }
     }
 
-    fun getLocationFlow(familyId: String): Flow<Pair<Double, Double>?> = callbackFlow {
-        val subscription = rulesCollection.document(familyId).collection("device").document("location")
+    fun getLocationFlow(familyId: String): Flow<Triple<Double, Double, Int>?> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("device").document("location")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.e("FirestoreManager", "Listen failed.", error)
@@ -721,8 +829,9 @@ class FirestoreManager {
                 if (snapshot != null && snapshot.exists()) {
                     val lat = snapshot.getDouble("lat")
                     val lng = snapshot.getDouble("lng")
+                    val speed = snapshot.getLong("speedKmH")?.toInt() ?: 0
                     if (lat != null && lng != null) {
-                        trySend(Pair(lat, lng))
+                        trySend(Triple(lat, lng, speed))
                     } else {
                         trySend(null)
                     }
@@ -1064,6 +1173,113 @@ class FirestoreManager {
                     trySend(chores)
                 } else {
                     trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Trusted Contacts & Call Blocker ---
+
+    data class ContactItem(val name: String = "", val number: String = "", val isBlocked: Boolean = false)
+
+    suspend fun updateContactsList(familyId: String, contacts: List<ContactItem>) {
+        try {
+            val data = hashMapOf("contacts" to contacts.map { mapOf("name" to it.name, "number" to it.number) })
+            rulesCollection.document(sanitizeDocId(familyId)).collection("device").document("contacts").set(data).await()
+            Log.d("FirestoreManager", "Successfully updated contacts list")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating contacts list", e)
+        }
+    }
+
+    suspend fun updateBlockedContacts(familyId: String, blockedNumbers: List<String>) {
+        try {
+            val data = hashMapOf("blockedNumbers" to blockedNumbers)
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated blocked numbers")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating blocked numbers", e)
+        }
+    }
+
+    fun getContactsFlow(familyId: String): Flow<List<ContactItem>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("device").document("contacts")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val rawList = snapshot.get("contacts") as? List<Map<String, String>> ?: emptyList()
+                    val contacts = rawList.mapNotNull {
+                        val name = it["name"] ?: ""
+                        val number = it["number"] ?: ""
+                        if (name.isNotBlank() || number.isNotBlank()) ContactItem(name, number) else null
+                    }
+                    trySend(contacts)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    fun getBlockedContactsFlow(familyId: String): Flow<List<String>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val numbers = snapshot.get("blockedNumbers") as? List<String> ?: emptyList()
+                    trySend(numbers)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Digital Wellbeing Badges & Streak Rewards ---
+
+    data class WellbeingStreak(
+        val underLimitStreakDays: Int = 0,
+        val bedtimeStreakDays: Int = 0,
+        val earnedBadges: List<String> = emptyList()
+    )
+
+    suspend fun updateWellbeingStreak(familyId: String, streak: WellbeingStreak) {
+        try {
+            val data = hashMapOf(
+                "underLimitStreakDays" to streak.underLimitStreakDays,
+                "bedtimeStreakDays" to streak.bedtimeStreakDays,
+                "earnedBadges" to streak.earnedBadges
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("wellbeing").document("streak").set(data).await()
+            Log.d("FirestoreManager", "Successfully updated wellbeing streak")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating wellbeing streak", e)
+        }
+    }
+
+    fun getWellbeingStreakFlow(familyId: String): Flow<WellbeingStreak> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("wellbeing").document("streak")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val underLimit = snapshot.getLong("underLimitStreakDays")?.toInt() ?: 0
+                    val bedtime = snapshot.getLong("bedtimeStreakDays")?.toInt() ?: 0
+                    val badges = snapshot.get("earnedBadges") as? List<String> ?: emptyList()
+                    trySend(WellbeingStreak(underLimit, bedtime, badges))
+                } else {
+                    trySend(WellbeingStreak())
                 }
             }
         awaitClose { subscription.remove() }

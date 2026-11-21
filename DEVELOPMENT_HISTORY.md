@@ -219,7 +219,46 @@ This document serves as a chronological record of the development process for th
 
 ---
 
+## Phase 24: Vehicle Speed & Driving Safety Alert System
+*   **Tasks Achieved:**
+    *   `[x]` Data Layer: Added `updateMaxSpeedLimit`, `getMaxSpeedLimitFlow`, and `logSpeedAlert` in `FirestoreManager.kt`. Updated `updateLocation` and `getLocationFlow` to include real-time movement speed (`speedKmH`).
+    *   `[x]` GPS Speed Calculation & Enforcement: Updated `LocationService.kt` to extract `location.speed` (converting m/s to km/h) and automatically log high-speed alerts whenever movement exceeds the parent's max speed limit threshold.
+    *   `[x]` Parent Dashboard UI: Built "Vehicle Speed & Driving Safety" card in `ParentDashboardScreen.kt` featuring a speed threshold slider (30 km/h to 140 km/h).
+    *   `[x]` Map Screen Update: Updated `LocationTrackerScreen.kt` marker snippet to render live speed in km/h.
+*   **Execution Summary:** Implemented GPS vehicle speed tracking and high-speed warning enforcement. When travelling in a fast-moving vehicle over the parent-configured threshold, high-speed alerts are automatically logged to Firestore.
+
+---
+
+## Phase 25: School & Study Focus Mode ("Classroom DND")
+*   **Tasks Achieved:**
+    *   `[x]` Data Layer: Added `FocusSchedule` data model and functions `updateFocusSchedule` & `getFocusScheduleFlow` in `FirestoreManager.kt`.
+    *   `[x]` Focus Enforcement Engine: Implemented `isCurrentlyFocusTime()` in `AppMonitorService.kt`. During active school/study hours, it automatically blocks apps categorized as Games, Social Media, or Entertainment.
+    *   `[x]` Parent Dashboard UI: Built "School & Study Focus Mode" card in `ParentDashboardScreen.kt` featuring day-of-week selection chips (Mon–Sun), study hours display, and an ON/OFF toggle.
+*   **Execution Summary:** Implemented classroom study hours enforcement. Parents can configure recurring study windows (e.g. Mon–Fri 8 AM to 3 PM) to ensure children stay focused during school without distractions from social media or games.
+
+---
+
+## Phase 26: Trusted Contacts Manager & Call Blocker
+*   **Tasks Achieved:**
+    *   `[x]` Permissions & Manifest: Added `READ_CONTACTS` permission to `AndroidManifest.xml` and added a Contacts permission card in `ChildSetupScreen.kt`.
+    *   `[x]` Data Layer: Created `ContactItem` data model and functions `updateContactsList`, `updateBlockedContacts`, `getContactsFlow`, and `getBlockedContactsFlow` in `FirestoreManager.kt`.
+    *   `[x]` Background Contact Sync: Implemented `syncContactsToFirestore` in `LocationService.kt` to query `ContactsContract` and upload saved contact names and numbers to Firestore.
+    *   `[x]` Parent Dashboard UI: Built "Trusted Contacts & Call Blocker" card in `ParentDashboardScreen.kt`. Parents can view saved contact names/numbers remotely and toggle individual number blocks.
+*   **Execution Summary:** Implemented remote contact list management and call blocking. The child's device syncs saved contacts to Firestore, allowing parents to review contacts and block individual phone numbers from the Parent Dashboard.
+
+---
+
+## Phase 27: Digital Wellbeing Badges & Streak Rewards
+*   **Tasks Achieved:**
+    *   `[x]` Data Layer: Added `WellbeingStreak` data model and functions `updateWellbeingStreak` & `getWellbeingStreakFlow` in `FirestoreManager.kt`.
+    *   `[x]` Streak Evaluator Engine: Implemented `evaluateWellbeingBadges` in `AppMonitorService.kt` calculating consecutive day streaks for screen time compliance and bedtime adherence. Unlocks digital trophies (🏆 3-Day Master, 🌟 7-Day Champ, 🌙 Bedtime Hero).
+    *   `[x]` Child Dashboard UI: Added "🏆 My Achievements & Badges" section to `ChildSetupScreen.kt` displaying active streak counters and unlocked trophy badges.
+    *   `[x]` Parent Dashboard UI: Built "Digital Wellbeing & Achievement Badges" card in `ParentDashboardScreen.kt` for parents to track habit progress and unlocked achievements.
+*   **Execution Summary:** Implemented gamified digital wellbeing tracking and achievement badges. Children are incentivized through positive reinforcement to build healthy digital habits, earning streaks and trophy badges displayed across both Child and Parent dashboards.
+
+---
+
 ## 📅 Current / Next Phase: All Requested Commercial & Advanced Features Complete! 🚀
 
 *   **Current Task List:**
-    *   `[x]` All features, audio check-ins, device health & live activity status, chores rewards, localizations, and security audits complete.
+    *   `[x]` All features, audio check-ins, device health, speed limits, focus mode, contact blocker, wellbeing badges, localizations, and security audits complete.

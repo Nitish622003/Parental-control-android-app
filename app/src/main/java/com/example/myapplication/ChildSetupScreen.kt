@@ -41,6 +41,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     var hasDeviceAdmin by remember { mutableStateOf(checkDeviceAdmin(context)) }
     var hasTelephonyPermissions by remember { mutableStateOf(checkTelephonyPermissions(context)) }
     var hasMicrophonePermission by remember { mutableStateOf(checkMicrophonePermission(context)) }
+    var hasContactsPermission by remember { mutableStateOf(checkContactsPermission(context)) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -50,6 +51,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                 hasDeviceAdmin = checkDeviceAdmin(context)
                 hasTelephonyPermissions = checkTelephonyPermissions(context)
                 hasMicrophonePermission = checkMicrophonePermission(context)
+                hasContactsPermission = checkContactsPermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -201,6 +203,24 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                 }
             )
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            var hasContactsPermission by remember { mutableStateOf(checkContactsPermission(context)) }
+            val contactsLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { isGranted ->
+                hasContactsPermission = isGranted
+            }
+
+            PermissionItem(
+                title = "Contacts Access",
+                description = "Required to sync saved contacts for parent trust management and call blocking.",
+                isGranted = hasContactsPermission,
+                onClick = {
+                    contactsLauncher.launch(Manifest.permission.READ_CONTACTS)
+                }
+            )
+
             Spacer(modifier = Modifier.height(32.dp))
 
             var familyId by remember { mutableStateOf(PrefsManager.getFamilyId(context) ?: "") }
@@ -323,6 +343,58 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                                         Text("Mark Done")
                                                     }
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Digital Wellbeing Badges
+                        var wellbeingStreak by remember { mutableStateOf(FirestoreManager.WellbeingStreak()) }
+                        LaunchedEffect(familyId) {
+                            firestoreManager.getWellbeingStreakFlow(familyId).collect { wellbeingStreak = it }
+                        }
+
+                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text("🏆 My Achievements & Badges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("🔥 ${wellbeingStreak.underLimitStreakDays} Days", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text("Under Limit Streak", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("🌙 ${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text("Bedtime Streak", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text("Unlocked Badges:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                val badgeNames = mapOf(
+                                    "3_DAY_MASTER" to "🏆 3-Day Screen Time Master",
+                                    "7_DAY_CHAMP" to "🌟 7-Day Digital Wellbeing Champ",
+                                    "BEDTIME_HERO" to "🌙 Bedtime Hero Badge"
+                                )
+
+                                if (wellbeingStreak.earnedBadges.isEmpty()) {
+                                    Text("Keep healthy phone habits to unlock badges!", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    wellbeingStreak.earnedBadges.forEach { badgeKey ->
+                                        badgeNames[badgeKey]?.let { badgeTitle ->
+                                            Surface(
+                                                color = Color(0xFFE8F5E9),
+                                                shape = MaterialTheme.shapes.small,
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                                            ) {
+                                                Text(badgeTitle, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), modifier = Modifier.padding(8.dp))
                                             }
                                         }
                                     }
@@ -461,4 +533,8 @@ private fun checkTelephonyPermissions(context: Context): Boolean {
 
 private fun checkMicrophonePermission(context: Context): Boolean {
     return ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+}
+
+private fun checkContactsPermission(context: Context): Boolean {
+    return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 }

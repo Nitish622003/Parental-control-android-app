@@ -49,6 +49,7 @@ class AppMonitorService : AccessibilityService() {
     private var appTimeLimits = mapOf<String, Int>()
     private var alwaysAllowedApps = listOf<String>()
     private var bedtimeSchedule: FirestoreManager.BedtimeSchedule? = null
+    private var focusSchedule: FirestoreManager.FocusSchedule? = null
     private var isRemoteLocked = false
     private var userSubscription = FirestoreManager.UserSubscription()
     private var parentPin: String? = null
@@ -61,6 +62,7 @@ class AppMonitorService : AccessibilityService() {
     private var lastActiveAppName = ""
     private var lastActiveTime = System.currentTimeMillis()
     private var deviceHealthReceiver: BroadcastReceiver? = null
+    private var wellbeingStreak = FirestoreManager.WellbeingStreak()
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -214,29 +216,29 @@ class AppMonitorService : AccessibilityService() {
                     Log.d("AppMonitor", "Received new bedtime schedule: $schedule")
                     bedtimeSchedule = schedule
                     
-                    if (isRemoteLocked || isCurrentlyBedtime()) {
+                    if (isRemoteLocked || isCurrentlyBedtime() || isCurrentlyFocusTime()) {
                         currentlyBlockedPackage?.let {
                             if (!alwaysAllowedApps.contains(it)) {
                                 showBlockScreen(it)
                             }
                         }
-                    } else {
-                        // Re-evaluate current app
-                        currentlyBlockedPackage?.let {
-                            if (!blockedApps.contains(it)) {
-                                val stats = getTodayUsageStats()
-                                val totalScreenTimeMs = stats.values.sum()
-                                val totalScreenTimeMinutes = totalScreenTimeMs / (1000 * 60)
-                                if (totalScreenTimeMinutes < dailyLimitMinutes) {
-                                    val appLimit = appTimeLimits[it]
-                                    val appTimeMinutes = (stats[it] ?: 0L) / (1000 * 60)
-                                    if (appLimit == null || appTimeMinutes < appLimit) {
-                                        removeBlockScreen()
-                                    }
-                                }
-                            }
-                        }
                     }
+                }
+            }
+
+            // Listen to Firestore for Focus Schedule
+            serviceScope.launch {
+                firestoreManager.getFocusScheduleFlow(familyId).collectLatest { schedule ->
+                    Log.d("AppMonitor", "Received new focus schedule: $schedule")
+                    focusSchedule = schedule
+                }
+            }
+
+            // Listen to Firestore for Wellbeing Streak
+            serviceScope.launch {
+                firestoreManager.getWellbeingStreakFlow(familyId).collectLatest { streak ->
+                    Log.d("AppMonitor", "Received new wellbeing streak: $streak")
+                    wellbeingStreak = streak
                 }
             }
 
@@ -283,6 +285,7 @@ class AppMonitorService : AccessibilityService() {
                 while (true) {
                     val stats = getTodayUsageStats()
                     firestoreManager.updateUsageStats(familyId, stats)
+                    evaluateWellbeingBadges(familyId)
                     
                     val totalScreenTimeMs = stats.values.sum()
                     val totalScreenTimeMinutes = totalScreenTimeMs / (1000 * 60)
@@ -488,6 +491,18 @@ class AppMonitorService : AccessibilityService() {
                 showBlockScreen(packageName)
                 return
             }
+
+            // Pro Features: Focus Mode Schedule (School/Study Hours)
+            if (userSubscription.isProActive() && isCurrentlyFocusTime()) {
+                try {
+                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                    val cat = classifyApp(appInfo)
+                    if (cat == "Games" || cat == "Social Media" || cat == "Entertainment") {
+                        showBlockScreen(packageName)
+                        return
+                    }
+                } catch (_: Exception) {}
+            }
             
             // Global Screen Time Limit (Available on both Free and Pro)
             val stats = getTodayUsageStats()
@@ -607,6 +622,39 @@ class AppMonitorService : AccessibilityService() {
         return map
     }
     
+    private fun evaluateWellbeingBadges(familyId: String) {
+        val stats = getTodayUsageStats()
+        val totalScreenTimeMs = stats.values.sum()
+        val totalMins = (totalScreenTimeMs / (1000 * 60)).toInt()
+
+        var currentUnderLimit = wellbeingStreak.underLimitStreakDays
+        var currentBedtime = wellbeingStreak.bedtimeStreakDays
+        val currentBadges = wellbeingStreak.earnedBadges.toMutableList()
+
+        if (totalMins <= dailyLimitMinutes && totalMins > 0) {
+            currentUnderLimit = (currentUnderLimit + 1).coerceAtLeast(1)
+        }
+
+        if (isCurrentlyBedtime()) {
+            currentBedtime = (currentBedtime + 1).coerceAtLeast(1)
+        }
+
+        if (currentUnderLimit >= 3 && !currentBadges.contains("3_DAY_MASTER")) {
+            currentBadges.add("3_DAY_MASTER")
+        }
+        if (currentUnderLimit >= 7 && !currentBadges.contains("7_DAY_CHAMP")) {
+            currentBadges.add("7_DAY_CHAMP")
+        }
+        if (currentBedtime >= 5 && !currentBadges.contains("BEDTIME_HERO")) {
+            currentBadges.add("BEDTIME_HERO")
+        }
+
+        val updated = FirestoreManager.WellbeingStreak(currentUnderLimit, currentBedtime, currentBadges)
+        serviceScope.launch(Dispatchers.IO) {
+            firestoreManager.updateWellbeingStreak(familyId, updated)
+        }
+    }
+
     private fun isCurrentlyBedtime(): Boolean {
         val schedule = bedtimeSchedule ?: return false
         if (!schedule.isEnabled) return false
@@ -624,6 +672,28 @@ class AppMonitorService : AccessibilityService() {
             currentMins in startMins..endMins
         } else {
             // e.g. 9:00 PM to 7:00 AM (overnight)
+            currentMins >= startMins || currentMins <= endMins
+        }
+    }
+
+    private fun isCurrentlyFocusTime(): Boolean {
+        val schedule = focusSchedule ?: return false
+        if (!schedule.isEnabled) return false
+
+        val now = Calendar.getInstance()
+        val currentDay = now.get(Calendar.DAY_OF_WEEK)
+        if (!schedule.daysOfWeek.contains(currentDay)) return false
+
+        val currentHour = now.get(Calendar.HOUR_OF_DAY)
+        val currentMinute = now.get(Calendar.MINUTE)
+
+        val startMins = schedule.startHour * 60 + schedule.startMinute
+        val endMins = schedule.endHour * 60 + schedule.endMinute
+        val currentMins = currentHour * 60 + currentMinute
+
+        return if (startMins < endMins) {
+            currentMins in startMins..endMins
+        } else {
             currentMins >= startMins || currentMins <= endMins
         }
     }

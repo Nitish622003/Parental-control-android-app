@@ -172,6 +172,7 @@ fun DashboardContent(
     var categoryTimeLimits by remember { mutableStateOf(mapOf<String, Int>()) }
     var alwaysAllowedApps by remember { mutableStateOf(listOf<String>()) }
     var bedtimeSchedule by remember { mutableStateOf(FirestoreManager.BedtimeSchedule()) }
+    var focusSchedule by remember { mutableStateOf(FirestoreManager.FocusSchedule()) }
     var blockedKeywords by remember { mutableStateOf(listOf<String>()) }
     var isRemoteLocked by remember { mutableStateOf(false) }
     var parentPin by remember { mutableStateOf<String?>(null) }
@@ -181,11 +182,15 @@ fun DashboardContent(
     var audioSnippet by remember { mutableStateOf<Pair<String, Long>?>(null) }
     var isAudioPlaying by remember { mutableStateOf(false) }
     var deviceHealth by remember { mutableStateOf<FirestoreManager.DeviceHealth?>(null) }
+    var maxSpeedLimitKmH by remember { mutableStateOf(80) }
     var choresList by remember { mutableStateOf(listOf<FirestoreManager.ChoreTask>()) }
     var newChoreTitle by remember { mutableStateOf("") }
     var newChoreBonusMins by remember { mutableStateOf(15) }
+    var wellbeingStreak by remember { mutableStateOf(FirestoreManager.WellbeingStreak()) }
     var smsLogs by remember { mutableStateOf(listOf<FirestoreManager.SmsLogEntry>()) }
     var callLogs by remember { mutableStateOf(listOf<FirestoreManager.CallLogEntry>()) }
+    var contactsList by remember { mutableStateOf(listOf<FirestoreManager.ContactItem>()) }
+    var blockedNumbersList by remember { mutableStateOf(listOf<String>()) }
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
     var selectedRangeDays by remember { mutableStateOf(7) } // Default 7 days
     var rangeUsageStats by remember { mutableStateOf(FirestoreManager.RangeUsageStats()) }
@@ -235,16 +240,21 @@ fun DashboardContent(
         launch { firestoreManager.getCategoryTimeLimitsFlow(email).collect { categoryTimeLimits = it } }
         launch { firestoreManager.getAlwaysAllowedAppsFlow(email).collect { alwaysAllowedApps = it } }
         launch { firestoreManager.getBedtimeScheduleFlow(email).collect { if (it != null) bedtimeSchedule = it } }
+        launch { firestoreManager.getFocusScheduleFlow(email).collect { if (it != null) focusSchedule = it } }
         launch { firestoreManager.getBlockedKeywordsFlow(email).collect { blockedKeywords = it } }
         launch { firestoreManager.getSmsLogsFlow(email).collect { smsLogs = it } }
         launch { firestoreManager.getCallLogsFlow(email).collect { callLogs = it } }
+        launch { firestoreManager.getContactsFlow(email).collect { contactsList = it } }
+        launch { firestoreManager.getBlockedContactsFlow(email).collect { blockedNumbersList = it } }
         launch { firestoreManager.getRemoteLockStatusFlow(email).collect { isRemoteLocked = it } }
         launch { firestoreManager.getForceSafeSearchFlow(email).collect { isForceSafeSearchEnabled = it } }
         launch { firestoreManager.getLiveStreamStatusFlow(email).collect { isLiveStreamingActive = it } }
         launch { firestoreManager.getLiveStreamFrameFlow(email).collect { liveScreenFrame = it } }
         launch { firestoreManager.getAudioSnippetFlow(email).collect { audioSnippet = it } }
         launch { firestoreManager.getDeviceHealthFlow(email).collect { deviceHealth = it } }
+        launch { firestoreManager.getMaxSpeedLimitFlow(email).collect { maxSpeedLimitKmH = it } }
         launch { firestoreManager.getChoreTasksFlow(email).collect { choresList = it } }
+        launch { firestoreManager.getWellbeingStreakFlow(email).collect { wellbeingStreak = it } }
         launch { firestoreManager.getSubscriptionStatusFlow(email).collect { userSubscription = it } }
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
     }
@@ -386,6 +396,40 @@ fun DashboardContent(
                         }
                     } else {
                         Text("Waiting for child device status check...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        // Vehicle Speed & Driving Safety
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Vehicle Speed & Driving Safety", style = MaterialTheme.typography.titleLarge)
+                        if (!isPro) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                        }
+                    }
+                    Text("Monitor child speed & set high-speed warning threshold", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text("Max Allowed Speed Threshold: $maxSpeedLimitKmH km/h", fontWeight = FontWeight.SemiBold)
+                    Slider(
+                        value = maxSpeedLimitKmH.toFloat(),
+                        enabled = isPro,
+                        onValueChange = { maxSpeedLimitKmH = it.toInt() },
+                        onValueChangeFinished = {
+                            scope.launch { firestoreManager.updateMaxSpeedLimit(email, maxSpeedLimitKmH) }
+                        },
+                        valueRange = 30f..140f,
+                        steps = 21
+                    )
+
+                    if (!isPro) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -628,6 +672,58 @@ fun DashboardContent(
                                             Text("In Progress by Child", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Digital Wellbeing & Achievement Badges
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Digital Wellbeing & Achievement Badges", style = MaterialTheme.typography.titleLarge)
+                    Text("Child's habit streaks & unlocked digital trophies", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("🔥 Under Limit Streak", style = MaterialTheme.typography.labelSmall)
+                                Text("${wellbeingStreak.underLimitStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("🌙 Bedtime Streak", style = MaterialTheme.typography.labelSmall)
+                                Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Unlocked Achievement Badges:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val badgeNames = mapOf(
+                        "3_DAY_MASTER" to "🏆 3-Day Screen Time Master",
+                        "7_DAY_CHAMP" to "🌟 7-Day Digital Wellbeing Champ",
+                        "BEDTIME_HERO" to "🌙 Bedtime Hero Badge"
+                    )
+
+                    if (wellbeingStreak.earnedBadges.isEmpty()) {
+                        Text("No achievement badges unlocked yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        wellbeingStreak.earnedBadges.forEach { badgeKey ->
+                            badgeNames[badgeKey]?.let { badgeTitle ->
+                                Surface(
+                                    color = androidx.compose.ui.graphics.Color(0xFFE8F5E9),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Text(badgeTitle, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF2E7D32), modifier = Modifier.padding(10.dp))
                                 }
                             }
                         }
@@ -1085,6 +1181,78 @@ fun DashboardContent(
             }
         }
 
+        // School & Study Focus Mode
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("School & Study Focus Mode", style = MaterialTheme.typography.titleLarge)
+                                if (!isPro) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                                }
+                            }
+                            Text("Blocks games & social media during study hours", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(
+                            checked = focusSchedule.isEnabled,
+                            enabled = isPro,
+                            onCheckedChange = { checked ->
+                                val updated = focusSchedule.copy(isEnabled = checked)
+                                scope.launch { firestoreManager.updateFocusSchedule(email, updated) }
+                            }
+                        )
+                    }
+
+                    if (focusSchedule.isEnabled) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("School Hours", fontWeight = FontWeight.SemiBold)
+                                Text("${focusSchedule.startHour.toString().padStart(2, '0')}:${focusSchedule.startMinute.toString().padStart(2, '0')} - ${focusSchedule.endHour.toString().padStart(2, '0')}:${focusSchedule.endMinute.toString().padStart(2, '0')}")
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Active Days:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        val daysMap = listOf("M" to 2, "T" to 3, "W" to 4, "T" to 5, "F" to 6, "S" to 7, "S" to 1)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            daysMap.forEach { (dayLabel, dayConst) ->
+                                val isSelected = focusSchedule.daysOfWeek.contains(dayConst)
+                                FilterChip(
+                                    selected = isSelected,
+                                    enabled = isPro,
+                                    onClick = {
+                                        val updatedDays = if (isSelected) {
+                                            focusSchedule.daysOfWeek - dayConst
+                                        } else {
+                                            focusSchedule.daysOfWeek + dayConst
+                                        }
+                                        val updated = focusSchedule.copy(daysOfWeek = updatedDays)
+                                        scope.launch { firestoreManager.updateFocusSchedule(email, updated) }
+                                    },
+                                    label = { Text(dayLabel) }
+                                )
+                            }
+                        }
+                    }
+
+                    if (!isPro) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+
         // Forced SafeSearch & Restricted Mode
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -1293,6 +1461,60 @@ fun DashboardContent(
                                         Text(dateFormat.format(Date(sms.timestamp)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Text(sms.body, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Trusted Contacts Manager & Call Blocker
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Trusted Contacts & Call Blocker", style = MaterialTheme.typography.titleLarge)
+                        if (!isPro) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                        }
+                    }
+                    Text("Manage saved contacts & block unwanted phone numbers", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    if (!isPro) {
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    } else if (contactsList.isEmpty()) {
+                        Text("No contacts synced yet from child device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        contactsList.forEach { contact ->
+                            val isBlocked = blockedNumbersList.contains(contact.number)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(if (contact.name.isNotBlank()) contact.name else "Unknown Contact", fontWeight = FontWeight.SemiBold)
+                                    Text(contact.number, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Block", style = MaterialTheme.typography.bodySmall)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Switch(
+                                        checked = isBlocked,
+                                        enabled = isPro,
+                                        onCheckedChange = { checked ->
+                                            val updatedList = if (checked) {
+                                                blockedNumbersList + contact.number
+                                            } else {
+                                                blockedNumbersList - contact.number
+                                            }
+                                            scope.launch { firestoreManager.updateBlockedContacts(email, updatedList) }
+                                        }
+                                    )
                                 }
                             }
                         }
