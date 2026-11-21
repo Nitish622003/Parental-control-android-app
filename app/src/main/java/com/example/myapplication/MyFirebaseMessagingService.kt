@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -23,9 +25,6 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         super.onNewToken(token)
         Log.d("FCMService", "FCM token updated successfully")
 
-        // Parent device? We should update their token in Firestore.
-        // The familyId might not be available here if they aren't logged in yet,
-        // so we'll primarily sync this token when they open the ParentDashboard.
         val familyId = PrefsManager.getFamilyId(applicationContext)
         if (familyId != null) {
             scope.launch {
@@ -36,42 +35,62 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
-        Log.d("FCMService", "Message received from: \${remoteMessage.from}")
+        Log.d("FCMService", "Message received from: ${remoteMessage.from}")
 
-        // Check if message contains a notification payload.
         remoteMessage.notification?.let {
-            Log.d("FCMService", "Message Notification Body: \${it.body}")
+            Log.d("FCMService", "Message Notification Body: ${it.body}")
             sendNotification(it.title ?: "Alert", it.body ?: "")
         }
     }
 
     private fun sendNotification(title: String, messageBody: String) {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
 
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
             PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val channelId = "ParentAlertsChannel"
+        val channelId = "CriticalAlertsChannel"
+        val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+        val vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500)
+
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(messageBody)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(alarmUri)
+            .setVibrate(vibrationPattern)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
 
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Since android Oreo notification channel is needed.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val audioAttributes = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .build()
+
             val channel = NotificationChannel(
                 channelId,
-                "Parent Alerts",
+                "Critical Emergency Alerts",
                 NotificationManager.IMPORTANCE_HIGH
-            )
+            ).apply {
+                description = "High-priority emergency alerts for SOS, speeding warnings, and geofence breaches"
+                setSound(alarmUri, audioAttributes)
+                enableVibration(true)
+                setVibrationPattern(vibrationPattern)
+                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+            }
+
             notificationManager.createNotificationChannel(channel)
         }
 

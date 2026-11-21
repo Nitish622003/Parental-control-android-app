@@ -28,13 +28,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
+            var currentTheme by remember { mutableStateOf(PrefsManager.getThemeMode(this@MainActivity)) }
+
+            MyApplicationTheme(themeMode = currentTheme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     var currentScreen by remember { mutableStateOf("role_selection") }
 
                     if (currentScreen == "role_selection") {
                         RoleSelectionScreen(
                             modifier = Modifier.padding(innerPadding),
+                            currentTheme = currentTheme,
+                            onThemeSelected = { newTheme ->
+                                currentTheme = newTheme
+                                PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                            },
                             onRoleSelected = { role ->
                                 if (role == "Parent") {
                                     currentScreen = "parent_dashboard"
@@ -68,6 +75,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RoleSelectionScreen(
     modifier: Modifier = Modifier,
+    currentTheme: String = "SYSTEM",
+    onThemeSelected: (String) -> Unit = {},
     onRoleSelected: (String) -> Unit
 ) {
     Column(
@@ -79,8 +88,10 @@ fun RoleSelectionScreen(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            ThemeSelectorDropdown(currentTheme = currentTheme, onThemeSelected = onThemeSelected)
             LanguageSelectorDropdown()
         }
         
@@ -159,6 +170,50 @@ fun LanguageSelectorDropdown() {
                     expanded = false
                     currentLang = "hi"
                     LocaleHelper.setLocale(context, "hi")
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun ThemeSelectorDropdown(
+    currentTheme: String,
+    onThemeSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        OutlinedButton(onClick = { expanded = true }) {
+            Text(when (currentTheme) {
+                "LIGHT" -> "☀️ Light"
+                "DARK" -> "🌙 Dark"
+                else -> "🌗 System"
+            })
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("☀️ Light Mode") },
+                onClick = {
+                    expanded = false
+                    onThemeSelected("LIGHT")
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("🌙 Dark Mode") },
+                onClick = {
+                    expanded = false
+                    onThemeSelected("DARK")
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("🌗 System Default") },
+                onClick = {
+                    expanded = false
+                    onThemeSelected("SYSTEM")
                 }
             )
         }

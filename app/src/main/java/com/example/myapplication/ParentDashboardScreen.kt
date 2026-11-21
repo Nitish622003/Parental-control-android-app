@@ -959,6 +959,21 @@ fun DashboardContent(
 
         // Multi-Range Historical Analytics & Usage Chart
         item {
+            val rangeOptions = listOf(
+                "5 Days" to 5,
+                "7 Days" to 7,
+                "15 Days" to 15,
+                "1 Month (30d)" to 30,
+                "6 Months" to 180,
+                "12 Months (1 yr)" to 365,
+                "24 Months (2 yrs)" to 730,
+                "36 Months (3 yrs)" to 1095,
+                "48 Months (4 yrs)" to 1460,
+                "60 Months (5 yrs)" to 1825,
+                "All Time" to -1
+            )
+            val currentLabel = rangeOptions.find { it.second == selectedRangeDays }?.first ?: "7 Days"
+
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -979,20 +994,6 @@ fun DashboardContent(
 
                         // Range Selector Dropdown
                         var dropdownExpanded by remember { mutableStateOf(false) }
-                        val rangeOptions = listOf(
-                            "5 Days" to 5,
-                            "7 Days" to 7,
-                            "15 Days" to 15,
-                            "1 Month (30d)" to 30,
-                            "6 Months" to 180,
-                            "12 Months (1 yr)" to 365,
-                            "24 Months (2 yrs)" to 730,
-                            "36 Months (3 yrs)" to 1095,
-                            "48 Months (4 yrs)" to 1460,
-                            "60 Months (5 yrs)" to 1825,
-                            "All Time" to -1
-                        )
-                        val currentLabel = rangeOptions.find { it.second == selectedRangeDays }?.first ?: "7 Days"
 
                         Box {
                             OutlinedButton(
@@ -1124,6 +1125,37 @@ fun DashboardContent(
                                         modifier = Modifier.fillMaxWidth().height(6.dp),
                                     )
                                 }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        // Export Reports Controls
+                        Text("Export Activity Reports", fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    ActivityReportExporter.exportPdfReport(context, rangeUsageStats, currentLabel, email)
+                                },
+                                enabled = isPro,
+                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                            ) {
+                                Text("📄 Export PDF")
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    ActivityReportExporter.exportCsvReport(context, rangeUsageStats, currentLabel)
+                                },
+                                enabled = isPro,
+                                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            ) {
+                                Text("📊 Export CSV")
                             }
                         }
                     }

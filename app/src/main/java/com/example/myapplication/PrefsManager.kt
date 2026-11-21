@@ -34,4 +34,14 @@ object PrefsManager {
         val bytes = MessageDigest.getInstance("SHA-256").digest(pin.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }
     }
+
+    fun saveThemeMode(context: Context, mode: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString("theme_mode", mode).apply()
+    }
+
+    fun getThemeMode(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
+    }
 }

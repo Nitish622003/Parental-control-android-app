@@ -258,7 +258,43 @@ This document serves as a chronological record of the development process for th
 
 ---
 
-## 📅 Current / Next Phase: All Requested Commercial & Advanced Features Complete! 🚀
+## Phase 28: Export Activity Reports (PDF & CSV Download)
+*   **Tasks Achieved:**
+    *   `[x]` FileProvider Configuration: Created `@xml/file_paths` and declared `FileProvider` in `AndroidManifest.xml` for secure file sharing.
+    *   `[x]` Native Report Exporter: Created `ActivityReportExporter.kt` generating styled PDF documents using `android.graphics.pdf.PdfDocument` and CSV spreadsheets.
+    *   `[x]` Parent Dashboard UI: Added "📄 Export PDF" and "📊 Export CSV" buttons to `ParentDashboardScreen.kt`, launching the system share sheet.
+*   **Execution Summary:** Implemented offline activity report exporting. Parents can generate and share styled PDF reports or raw CSV spreadsheets containing screen time statistics, top app usage, and safety records directly from the Parent Dashboard.
+
+---
+
+## Phase 29: High-Priority Critical Alert Channels (Override DND)
+*   **Tasks Achieved:**
+    *   `[x]` FCM Alarm Channel: Configured `CriticalAlertsChannel` in `MyFirebaseMessagingService.kt` with `IMPORTANCE_HIGH`, `USAGE_ALARM`, and `CATEGORY_ALARM`.
+    *   `[x]` Alarm Ringtone & Vibration: Attached system Alarm URI (`TYPE_ALARM`) and custom vibration pattern (`longArrayOf(0, 500, 200, 500, 200, 500)`).
+    *   `[x]` Heads-Up Full-Screen Banner: Configured `PRIORITY_MAX` so emergency SOS alerts, speeding warnings, and geofence breaches display as high-priority heads-up banners on top of all active apps.
+*   **Execution Summary:** Implemented high-priority emergency notification channels. Emergency SOS alerts and safety warnings bypass Silent/DND modes with alarm ringtones, vibration patterns, and heads-up banners.
+
+---
+
+## Phase 30: Dark / Light Theme & Material You Dynamic Colors
+*   **Tasks Achieved:**
+    *   `[x]` Theme Preference Engine: Added `saveThemeMode` and `getThemeMode` in `PrefsManager.kt`.
+    *   `[x]` Material 3 Theme Component: Updated `MyApplicationTheme` in `Theme.kt` supporting `themeMode` ("LIGHT", "DARK", "SYSTEM") and Android 12+ wallpaper dynamic color schemes (`dynamicLightColorScheme` / `dynamicDarkColorScheme`).
+    *   `[x]` UI Theme Selector: Added `ThemeSelectorDropdown` component in `MainActivity.kt` providing a 3-way theme switcher (☀️ Light, 🌙 Dark, 🌗 System Default).
+*   **Execution Summary:** Implemented runtime theme customization. The application supports seamless Light/Dark mode switching and Material You dynamic color adaptation on Android 12+ devices.
+
+---
+
+## Phase 31: Play Store Release & ProGuard / R8 Build Optimization
+*   **Tasks Achieved:**
+    *   `[x]` ProGuard Keep Rules: Authored `app/proguard-rules.pro` with keep rules for Firestore models, FCM, Coroutines, and Google Maps to prevent reflection minification crashes.
+    *   `[x]` Gradle Minification Config: Configured `isMinifyEnabled = true` and `isShrinkResources = true` under `buildTypes.release` in `app/build.gradle.kts`.
+    *   `[x]` Play Store Compliance Audit: Authored `PLAY_STORE_COMPLIANCE.md` detailing Google Play policy disclosures and justifications for `ACCESSIBILITY_SERVICE`, `RECORD_AUDIO`, `READ_CALL_LOG`, `RECEIVE_SMS`, `READ_CONTACTS`, and `ACCESS_FINE_LOCATION`.
+*   **Execution Summary:** Optimized release build pipeline and established Play Store compliance. Configured ProGuard/R8 rules and resource shrinking for signed release APK/AAB builds and completed Play Store policy disclosures.
+
+---
+
+## 📅 Current / Next Phase: All Application Goals & Release Optimizations Complete! 🏆🚀
 
 *   **Current Task List:**
-    *   `[x]` All features, audio check-ins, device health, speed limits, focus mode, contact blocker, wellbeing badges, localizations, and security audits complete.
+    *   `[x]` All features, screen streaming, audio check-ins, report exporting, alert channels, themes, localizations, security audits, and release optimizations complete.
