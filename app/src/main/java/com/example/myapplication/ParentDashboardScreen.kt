@@ -2,7 +2,9 @@ package com.example.myapplication
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
+import android.util.Base64
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,14 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import android.graphics.BitmapFactory
-import android.util.Base64
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.messaging.FirebaseMessaging
@@ -46,7 +46,7 @@ fun ParentDashboardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.parent_dashboard_title)) },
+                title = { Text(stringResource(R.string.parent_dashboard_title), fontWeight = FontWeight.Bold) },
                 actions = { LanguageSelectorDropdown() },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -163,6 +163,8 @@ fun DashboardContent(
     onNavigateBack: () -> Unit,
     onNavigateToLocation: () -> Unit = {}
 ) {
+    var selectedTab by remember { mutableStateOf(0) }
+
     var blockedApps by remember { mutableStateOf(listOf<String>()) }
     var installedApps by remember { mutableStateOf(listOf<AppInfo>()) }
     var blockedWebsites by remember { mutableStateOf(listOf<String>()) }
@@ -194,7 +196,7 @@ fun DashboardContent(
     var bullyingSensitivity by remember { mutableStateOf("BALANCED") }
     var bullyingAlertsList by remember { mutableStateOf(listOf<FirestoreManager.BullyingAlert>()) }
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
-    var selectedRangeDays by remember { mutableStateOf(7) } // Default 7 days
+    var selectedRangeDays by remember { mutableStateOf(7) }
     var rangeUsageStats by remember { mutableStateOf(FirestoreManager.RangeUsageStats()) }
 
     var newWebsiteInput by remember { mutableStateOf("") }
@@ -208,22 +210,16 @@ fun DashboardContent(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // Request Notification Permission for Android 13+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (isGranted) {
-            Log.d("ParentDashboard", "Notification permission granted.")
-        }
+        if (isGranted) Log.d("ParentDashboard", "Notification permission granted.")
     }
 
     LaunchedEffect(email) {
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                val token = task.result
-                scope.launch {
-                    firestoreManager.updateParentFcmToken(email, token)
-                }
+                scope.launch { firestoreManager.updateParentFcmToken(email, task.result) }
             }
         }
 
@@ -273,16 +269,215 @@ fun DashboardContent(
 
     val isPro = userSubscription.isProActive()
 
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = { Text("🏠") },
+                    label = { Text("Overview") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = { Text("🛡️") },
+                    label = { Text("Rules") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Text("📍") },
+                    label = { Text("Safety") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Text("📹") },
+                    label = { Text("Surveillance") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
+                    icon = { Text("📊") },
+                    label = { Text("Analytics") }
+                )
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+            when (selectedTab) {
+                0 -> OverviewTab(
+                    email = email,
+                    userSubscription = userSubscription,
+                    isPro = isPro,
+                    isRemoteLocked = isRemoteLocked,
+                    deviceHealth = deviceHealth,
+                    usageStats = usageStats,
+                    dailyLimitMinutes = dailyLimitMinutes,
+                    installedApps = installedApps,
+                    onDailyLimitChanged = { newLimit ->
+                        dailyLimitMinutes = newLimit
+                        scope.launch { firestoreManager.updateDailyLimit(email, newLimit) }
+                    },
+                    onRemoteLockChanged = { checked ->
+                        scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) }
+                    },
+                    onUpgradePro = { scope.launch { firestoreManager.upgradeToPro(email) } },
+                    onSignOut = onSignOut,
+                    onNavigateBack = onNavigateBack
+                )
+                1 -> RulesTab(
+                    isPro = isPro,
+                    email = email,
+                    installedApps = installedApps,
+                    blockedApps = blockedApps,
+                    categoryTimeLimits = categoryTimeLimits,
+                    alwaysAllowedApps = alwaysAllowedApps,
+                    blockedWebsites = blockedWebsites,
+                    blockedKeywords = blockedKeywords,
+                    isForceSafeSearchEnabled = isForceSafeSearchEnabled,
+                    bedtimeSchedule = bedtimeSchedule,
+                    focusSchedule = focusSchedule,
+                    appTimeLimits = appTimeLimits,
+                    usageStats = usageStats,
+                    newWebsiteInput = newWebsiteInput,
+                    onNewWebsiteChanged = { newWebsiteInput = it },
+                    newKeywordInput = newKeywordInput,
+                    onNewKeywordChanged = { newKeywordInput = it },
+                    appToSetLimitFor = appToSetLimitFor,
+                    onSetLimitClick = { app ->
+                        limitSliderValue = (appTimeLimits[app.packageName] ?: 30).toFloat()
+                        appToSetLimitFor = app
+                    },
+                    firestoreManager = firestoreManager,
+                    scope = scope
+                )
+                2 -> SafetyTab(
+                    isPro = isPro,
+                    email = email,
+                    maxSpeedLimitKmH = maxSpeedLimitKmH,
+                    onNavigateToLocation = onNavigateToLocation,
+                    firestoreManager = firestoreManager,
+                    scope = scope
+                )
+                3 -> SurveillanceTab(
+                    isPro = isPro,
+                    email = email,
+                    isLiveStreamingActive = isLiveStreamingActive,
+                    liveScreenFrame = liveScreenFrame,
+                    audioSnippet = audioSnippet,
+                    isAudioPlaying = isAudioPlaying,
+                    onAudioPlayChanged = { isAudioPlaying = it },
+                    smsLogs = smsLogs,
+                    callLogs = callLogs,
+                    contactsList = contactsList,
+                    blockedNumbersList = blockedNumbersList,
+                    bullyingSensitivity = bullyingSensitivity,
+                    bullyingAlertsList = bullyingAlertsList,
+                    firestoreManager = firestoreManager,
+                    scope = scope
+                )
+                4 -> AnalyticsTab(
+                    isPro = isPro,
+                    email = email,
+                    parentPin = parentPin,
+                    pinInput = pinInput,
+                    onPinInputChanged = { pinInput = it },
+                    selectedRangeDays = selectedRangeDays,
+                    onRangeDaysSelected = { selectedRangeDays = it },
+                    rangeUsageStats = rangeUsageStats,
+                    choresList = choresList,
+                    newChoreTitle = newChoreTitle,
+                    onChoreTitleChanged = { newChoreTitle = it },
+                    newChoreBonusMins = newChoreBonusMins,
+                    onChoreBonusMinsChanged = { newChoreBonusMins = it },
+                    wellbeingStreak = wellbeingStreak,
+                    dailyLimitMinutes = dailyLimitMinutes,
+                    installedApps = installedApps,
+                    firestoreManager = firestoreManager,
+                    scope = scope,
+                    onSignOut = onSignOut,
+                    onNavigateBack = onNavigateBack
+                )
+            }
+        }
+    }
+
+    // App Limit Dialog
+    if (appToSetLimitFor != null) {
+        val app = appToSetLimitFor!!
+        AlertDialog(
+            onDismissRequest = { appToSetLimitFor = null },
+            title = { Text("Set limit for ${app.name}") },
+            text = {
+                Column {
+                    Text("Daily Allowance: ${limitSliderValue.toInt()} minutes")
+                    Slider(
+                        value = limitSliderValue,
+                        onValueChange = { limitSliderValue = it },
+                        valueRange = 5f..240f,
+                        steps = 46
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val updatedLimits = appTimeLimits.toMutableMap()
+                    updatedLimits[app.packageName] = limitSliderValue.toInt()
+                    scope.launch {
+                        firestoreManager.updateAppTimeLimits(email, updatedLimits)
+                        appToSetLimitFor = null
+                    }
+                }) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = {
+                    val updatedLimits = appTimeLimits.toMutableMap()
+                    updatedLimits.remove(app.packageName)
+                    scope.launch {
+                        firestoreManager.updateAppTimeLimits(email, updatedLimits)
+                        appToSetLimitFor = null
+                    }
+                }) {
+                    Text("Remove Limit", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        )
+    }
+}
+
+// ============================================================================
+// TAB 1: OVERVIEW TAB
+// ============================================================================
+@Composable
+fun OverviewTab(
+    email: String,
+    userSubscription: FirestoreManager.UserSubscription,
+    isPro: Boolean,
+    isRemoteLocked: Boolean,
+    deviceHealth: FirestoreManager.DeviceHealth?,
+    usageStats: Map<String, Long>,
+    dailyLimitMinutes: Int,
+    installedApps: List<AppInfo>,
+    onDailyLimitChanged: (Int) -> Unit,
+    onRemoteLockChanged: (Boolean) -> Unit,
+    onUpgradePro: () -> Unit,
+    onSignOut: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Profile & Subscription Banner
+        // Account Profile & Pro Trial Banner
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.logged_in_as))
-                    Text(email, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.logged_in_as), style = MaterialTheme.typography.labelSmall)
+                    Text(email, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     val statusText = when {
@@ -293,7 +488,7 @@ fun DashboardContent(
 
                     Surface(
                         color = if (isPro) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = MaterialTheme.shapes.small,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -303,26 +498,15 @@ fun DashboardContent(
                         ) {
                             Text(statusText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             if (userSubscription.tier != "PRO") {
-                                Button(onClick = { scope.launch { firestoreManager.upgradeToPro(email) } }) {
-                                    Text(stringResource(R.string.upgrade_to_pro))
-                                }
+                                Button(onClick = onUpgradePro) { Text(stringResource(R.string.upgrade_to_pro)) }
                             }
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Button(onClick = onSignOut) { Text(stringResource(R.string.sign_out)) }
-                        OutlinedButton(onClick = onNavigateBack) { Text(stringResource(R.string.back)) }
                     }
                 }
             }
         }
 
-        // Child Device Health & Live Status
+        // Child Device Health & Live Active Status
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -331,13 +515,11 @@ fun DashboardContent(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     if (deviceHealth != null) {
-                        val health = deviceHealth!!
-                        val secondsAgo = ((System.currentTimeMillis() - health.lastActiveTimestamp) / 1000).coerceAtLeast(0)
+                        val secondsAgo = ((System.currentTimeMillis() - deviceHealth.lastActiveTimestamp) / 1000).coerceAtLeast(0)
                         val minsAgo = secondsAgo / 60
 
-                        // 1. Activity Status Badge
                         Surface(
-                            color = if (health.isScreenOn) androidx.compose.ui.graphics.Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (deviceHealth.isScreenOn) androidx.compose.ui.graphics.Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant,
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -345,17 +527,17 @@ fun DashboardContent(
                                 modifier = Modifier.padding(12.dp).fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val appInfo = installedApps.find { it.packageName == health.activeAppName }
-                                val activeName = appInfo?.name ?: health.activeAppName
-                                val statusTitle = if (health.isScreenOn) "🟢 Currently Active" else "💤 Idle (Screen OFF)"
-                                val statusDesc = if (health.isScreenOn) {
+                                val appInfo = installedApps.find { it.packageName == deviceHealth.activeAppName }
+                                val activeName = appInfo?.name ?: deviceHealth.activeAppName
+                                val statusTitle = if (deviceHealth.isScreenOn) "🟢 Currently Active" else "💤 Idle (Screen OFF)"
+                                val statusDesc = if (deviceHealth.isScreenOn) {
                                     if (activeName.isNotBlank()) "Using $activeName ($secondsAgo s ago)" else "Screen ON ($secondsAgo s ago)"
                                 } else {
                                     "Last active $minsAgo mins ago"
                                 }
 
                                 Column {
-                                    Text(statusTitle, fontWeight = FontWeight.Bold, color = if (health.isScreenOn) androidx.compose.ui.graphics.Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface)
+                                    Text(statusTitle, fontWeight = FontWeight.Bold, color = if (deviceHealth.isScreenOn) androidx.compose.ui.graphics.Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface)
                                     Text(statusDesc, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -363,40 +545,37 @@ fun DashboardContent(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // 2. Battery & Connection Metrics Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Battery Gauge
                             val batteryColor = when {
-                                health.batteryLevel > 50 -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
-                                health.batteryLevel > 20 -> androidx.compose.ui.graphics.Color(0xFFFF9800)
+                                deviceHealth.batteryLevel > 50 -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
+                                deviceHealth.batteryLevel > 20 -> androidx.compose.ui.graphics.Color(0xFFFF9800)
                                 else -> androidx.compose.ui.graphics.Color(0xFFF44336)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = if (health.isCharging) "⚡ ${health.batteryLevel}%" else "🔋 ${health.batteryLevel}%",
+                                    text = if (deviceHealth.isCharging) "⚡ ${deviceHealth.batteryLevel}%" else "🔋 ${deviceHealth.batteryLevel}%",
                                     fontWeight = FontWeight.Bold,
                                     color = batteryColor,
                                     style = MaterialTheme.typography.titleMedium
                                 )
-                                if (health.isCharging) {
+                                if (deviceHealth.isCharging) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text("(Charging)", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
 
-                            // Connection Type
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("📶 ${health.connectionType}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text("📶 ${deviceHealth.connectionType}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
-                        if (health.batteryLevel < 15) {
+                        if (deviceHealth.batteryLevel < 15) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("⚠️ Low Battery Warning: Child's battery is at ${health.batteryLevel}%!", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                            Text("⚠️ Low Battery Warning: Child's battery is at ${deviceHealth.batteryLevel}%!", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         }
                     } else {
                         Text("Waiting for child device status check...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -405,41 +584,7 @@ fun DashboardContent(
             }
         }
 
-        // Vehicle Speed & Driving Safety
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Vehicle Speed & Driving Safety", style = MaterialTheme.typography.titleLarge)
-                        if (!isPro) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
-                        }
-                    }
-                    Text("Monitor child speed & set high-speed warning threshold", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text("Max Allowed Speed Threshold: $maxSpeedLimitKmH km/h", fontWeight = FontWeight.SemiBold)
-                    Slider(
-                        value = maxSpeedLimitKmH.toFloat(),
-                        enabled = isPro,
-                        onValueChange = { maxSpeedLimitKmH = it.toInt() },
-                        onValueChangeFinished = {
-                            scope.launch { firestoreManager.updateMaxSpeedLimit(email, maxSpeedLimitKmH) }
-                        },
-                        valueRange = 30f..140f,
-                        steps = 21
-                    )
-
-                    if (!isPro) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-
-        // 2. Instant Remote Lock
+        // Instant Remote Lock
         item {
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -471,7 +616,7 @@ fun DashboardContent(
                         Switch(
                             checked = isRemoteLocked,
                             enabled = isPro,
-                            onCheckedChange = { checked -> scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) } }
+                            onCheckedChange = onRemoteLockChanged
                         )
                     }
                     if (!isPro) {
@@ -481,393 +626,7 @@ fun DashboardContent(
             }
         }
 
-        // Remote Screen View & Stream
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Live Screen View & Stream", style = MaterialTheme.typography.titleLarge)
-                        if (!isPro) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
-                        }
-                    }
-                    Text("View your child's screen in real-time or take a quick snapshot", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch { firestoreManager.requestQuickScreenshot(email) }
-                            },
-                            enabled = isPro,
-                            modifier = Modifier.weight(1f).padding(end = 4.dp)
-                        ) {
-                            Text("📸 Quick Snapshot")
-                        }
-
-                        Button(
-                            onClick = {
-                                val nextState = !isLiveStreamingActive
-                                scope.launch { firestoreManager.setLiveStreamActive(email, nextState) }
-                            },
-                            enabled = isPro,
-                            colors = if (isLiveStreamingActive) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors(),
-                            modifier = Modifier.weight(1f).padding(start = 4.dp)
-                        ) {
-                            Text(if (isLiveStreamingActive) "⏹️ Stop Stream" else "🔴 Start Live Stream")
-                        }
-                    }
-
-                    if (!isPro) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
-
-                    // Display Frame
-                    if (liveScreenFrame != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        val (base64Frame, timestamp) = liveScreenFrame!!
-                        val secondsAgo = ((System.currentTimeMillis() - timestamp) / 1000).coerceAtLeast(0)
-
-                        val decodedBitmap = remember(base64Frame) {
-                            try {
-                                val bytes = Base64.decode(base64Frame, Base64.DEFAULT)
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            } catch (e: Exception) {
-                                null
-                            }
-                        }
-
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth().height(280.dp)
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                if (decodedBitmap != null) {
-                                    androidx.compose.foundation.Image(
-                                        bitmap = decodedBitmap.asImageBitmap(),
-                                        contentDescription = "Child Screen Stream",
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                    Surface(
-                                        color = if (isLiveStreamingActive) MaterialTheme.colorScheme.error.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
-                                        shape = MaterialTheme.shapes.small,
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
-                                    ) {
-                                        Text(
-                                            text = if (isLiveStreamingActive) "🔴 LIVE STREAM (${secondsAgo}s ago)" else "📸 Snapshot (${secondsAgo}s ago)",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = androidx.compose.ui.graphics.Color.White,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                } else {
-                                    Text("Waiting for screen frame...", style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Screen Time Rewards & Chores
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Screen Time Rewards (\"Chores for Minutes\")", style = MaterialTheme.typography.titleLarge)
-                    Text("Assign tasks & reward completed chores with bonus screen time", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Add Chore Input Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = newChoreTitle,
-                            onValueChange = { if (it.length <= 100) newChoreTitle = it },
-                            label = { Text("Chore (e.g. Finish Math Homework)") },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                if (newChoreTitle.isNotBlank()) {
-                                    scope.launch {
-                                        firestoreManager.addChoreTask(email, newChoreTitle.trim(), newChoreBonusMins)
-                                        newChoreTitle = ""
-                                    }
-                                }
-                            },
-                            enabled = newChoreTitle.isNotBlank()
-                        ) {
-                            Text("Add Task")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Reward Selector Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Reward Minutes: +${newChoreBonusMins}m", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                        Row {
-                            listOf(15, 30, 45, 60).forEach { mins ->
-                                FilterChip(
-                                    selected = newChoreBonusMins == mins,
-                                    onClick = { newChoreBonusMins = mins },
-                                    label = { Text("+${mins}m") },
-                                    modifier = Modifier.padding(horizontal = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Active Chores List
-                    if (choresList.isEmpty()) {
-                        Text("No active chores assigned.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        choresList.forEach { chore ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(chore.title, fontWeight = FontWeight.SemiBold)
-                                    Text("Reward: +${chore.bonusMinutes} mins", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                }
-
-                                when {
-                                    chore.isApprovedByParent -> {
-                                        Surface(color = androidx.compose.ui.graphics.Color(0xFFE8F5E9), shape = MaterialTheme.shapes.small) {
-                                            Text("✅ Granted (+${chore.bonusMinutes}m)", color = androidx.compose.ui.graphics.Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
-                                        }
-                                    }
-                                    chore.isCompletedByChild -> {
-                                        Button(
-                                            onClick = {
-                                                scope.launch {
-                                                    firestoreManager.updateChoreStatus(email, chore.id, isCompleted = true, isApproved = true)
-                                                    // Grant bonus time directly to daily limit!
-                                                    val newLimit = dailyLimitMinutes + chore.bonusMinutes
-                                                    firestoreManager.updateDailyLimit(email, newLimit)
-                                                }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF2E7D32))
-                                        ) {
-                                            Text("Approve & Grant +${chore.bonusMinutes}m")
-                                        }
-                                    }
-                                    else -> {
-                                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small) {
-                                            Text("In Progress by Child", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Digital Wellbeing & Achievement Badges
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Digital Wellbeing & Achievement Badges", style = MaterialTheme.typography.titleLarge)
-                    Text("Child's habit streaks & unlocked digital trophies", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(end = 4.dp)) {
-                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("🔥 Under Limit Streak", style = MaterialTheme.typography.labelSmall)
-                                Text("${wellbeingStreak.underLimitStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(start = 4.dp)) {
-                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("🌙 Bedtime Streak", style = MaterialTheme.typography.labelSmall)
-                                Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Unlocked Achievement Badges:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val badgeNames = mapOf(
-                        "3_DAY_MASTER" to "🏆 3-Day Screen Time Master",
-                        "7_DAY_CHAMP" to "🌟 7-Day Digital Wellbeing Champ",
-                        "BEDTIME_HERO" to "🌙 Bedtime Hero Badge"
-                    )
-
-                    if (wellbeingStreak.earnedBadges.isEmpty()) {
-                        Text("No achievement badges unlocked yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        wellbeingStreak.earnedBadges.forEach { badgeKey ->
-                            badgeNames[badgeKey]?.let { badgeTitle ->
-                                Surface(
-                                    color = androidx.compose.ui.graphics.Color(0xFFE8F5E9),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                ) {
-                                    Text(badgeTitle, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF2E7D32), modifier = Modifier.padding(10.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Remote Audio Check-In
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Remote Audio Check-In", style = MaterialTheme.typography.titleLarge)
-                        if (!isPro) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
-                        }
-                    }
-                    Text("Request a 10-second ambient audio recording from child's mic", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    var isAudioRequesting by remember { mutableStateOf(false) }
-
-                    Button(
-                        onClick = {
-                            isAudioRequesting = true
-                            scope.launch {
-                                firestoreManager.requestAudioCheckIn(email)
-                                isAudioRequesting = false
-                            }
-                        },
-                        enabled = isPro && !isAudioRequesting,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isAudioRequesting) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
-                        } else {
-                            Text("🎙️ Request 10s Ambient Audio")
-                        }
-                    }
-
-                    if (!isPro) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
-
-                    if (audioSnippet != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        val (base64M4a, timestamp) = audioSnippet!!
-                        val minsAgo = ((System.currentTimeMillis() - timestamp) / (1000 * 60)).coerceAtLeast(0)
-
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Audio Snippet Received", fontWeight = FontWeight.Bold)
-                                    Text("Recorded $minsAgo mins ago", style = MaterialTheme.typography.bodySmall)
-                                }
-
-                                Button(
-                                    onClick = {
-                                        try {
-                                            val bytes = Base64.decode(base64M4a, Base64.DEFAULT)
-                                            val tempFile = java.io.File(context.cacheDir, "play_checkin.m4a")
-                                            tempFile.writeBytes(bytes)
-
-                                            val player = android.media.MediaPlayer()
-                                            player.setDataSource(tempFile.absolutePath)
-                                            player.prepare()
-                                            player.start()
-                                            isAudioPlaying = true
-                                            player.setOnCompletionListener {
-                                                isAudioPlaying = false
-                                                player.release()
-                                            }
-                                        } catch (e: Exception) {
-                                            Log.e("ParentDashboard", "Error playing audio", e)
-                                        }
-                                    }
-                                ) {
-                                    Text(if (isAudioPlaying) "🔊 Playing..." else "▶️ Play Audio")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Parent Security PIN
-        item {
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Parent Security PIN", style = MaterialTheme.typography.titleLarge)
-                    Text("Protects System Settings and allows overlay unlock on child device", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = pinInput,
-                            onValueChange = { if (it.length <= 4 && it.all { char -> char.isDigit() }) pinInput = it },
-                            label = { Text("4-Digit PIN") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                if (pinInput.length == 4) {
-                                    scope.launch {
-                                        firestoreManager.updateParentPin(email, pinInput)
-                                        PrefsManager.saveParentPin(context, pinInput)
-                                    }
-                                }
-                            },
-                            enabled = pinInput.length == 4
-                        ) {
-                            Text("Save PIN")
-                        }
-                    }
-                    if (parentPin != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("✅ Parent PIN Active", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-
-        // 4. Global Screen Time Limit
+        // Screen Time Allowance
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -888,27 +647,48 @@ fun DashboardContent(
                     Text(stringResource(R.string.daily_allowance, dailyLimitMinutes))
                     Slider(
                         value = dailyLimitMinutes.toFloat(),
-                        onValueChange = { dailyLimitMinutes = it.toInt() },
-                        onValueChangeFinished = {
-                            scope.launch { firestoreManager.updateDailyLimit(email, dailyLimitMinutes) }
-                        },
+                        onValueChange = { onDailyLimitChanged(it.toInt()) },
                         valueRange = 15f..480f,
                         steps = 30
                     )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Button(
-                        onClick = onNavigateToLocation,
-                        enabled = isPro
-                    ) {
-                        Text(stringResource(R.string.view_live_map) + if (!isPro) " (👑 PRO)" else "")
-                    }
                 }
             }
         }
+    }
+}
 
-        // Category-Based Time Limits
+// ============================================================================
+// TAB 2: PROTECTION RULES TAB
+// ============================================================================
+@Composable
+fun RulesTab(
+    isPro: Boolean,
+    email: String,
+    installedApps: List<AppInfo>,
+    blockedApps: List<String>,
+    categoryTimeLimits: Map<String, Int>,
+    alwaysAllowedApps: List<String>,
+    blockedWebsites: List<String>,
+    blockedKeywords: List<String>,
+    isForceSafeSearchEnabled: Boolean,
+    bedtimeSchedule: FirestoreManager.BedtimeSchedule,
+    focusSchedule: FirestoreManager.FocusSchedule,
+    appTimeLimits: Map<String, Int>,
+    usageStats: Map<String, Long>,
+    newWebsiteInput: String,
+    onNewWebsiteChanged: (String) -> Unit,
+    newKeywordInput: String,
+    onNewKeywordChanged: (String) -> Unit,
+    appToSetLimitFor: AppInfo?,
+    onSetLimitClick: (AppInfo) -> Unit,
+    firestoreManager: FirestoreManager,
+    scope: kotlinx.coroutines.CoroutineScope
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Category Limits
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -925,7 +705,6 @@ fun DashboardContent(
                     val categories = listOf("Games", "Social Media", "Entertainment", "Education")
                     categories.forEach { cat ->
                         val limit = categoryTimeLimits[cat] ?: 60
-                        // Calculate total used minutes for this category
                         val categoryApps = installedApps.filter { it.category == cat }.map { it.packageName }
                         val usedMs = usageStats.filterKeys { categoryApps.contains(it) }.values.sum()
                         val usedMins = usedMs / (1000 * 60)
@@ -944,10 +723,7 @@ fun DashboardContent(
                                 onValueChange = { newVal ->
                                     val updated = categoryTimeLimits.toMutableMap()
                                     updated[cat] = newVal.toInt()
-                                    categoryTimeLimits = updated
-                                },
-                                onValueChangeFinished = {
-                                    scope.launch { firestoreManager.updateCategoryTimeLimits(email, categoryTimeLimits) }
+                                    scope.launch { firestoreManager.updateCategoryTimeLimits(email, updated) }
                                 },
                                 valueRange = 15f..240f,
                                 steps = 14
@@ -961,213 +737,7 @@ fun DashboardContent(
             }
         }
 
-        // Multi-Range Historical Analytics & Usage Chart
-        item {
-            val rangeOptions = listOf(
-                "5 Days" to 5,
-                "7 Days" to 7,
-                "15 Days" to 15,
-                "1 Month (30d)" to 30,
-                "6 Months" to 180,
-                "12 Months (1 yr)" to 365,
-                "24 Months (2 yrs)" to 730,
-                "36 Months (3 yrs)" to 1095,
-                "48 Months (4 yrs)" to 1460,
-                "60 Months (5 yrs)" to 1825,
-                "All Time" to -1
-            )
-            val currentLabel = rangeOptions.find { it.second == selectedRangeDays }?.first ?: "7 Days"
-
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Historical Analytics", style = MaterialTheme.typography.titleLarge)
-                                if (!isPro) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
-                                }
-                            }
-                            Text("Usage trends & history across timeframes", style = MaterialTheme.typography.bodySmall)
-                        }
-
-                        // Range Selector Dropdown
-                        var dropdownExpanded by remember { mutableStateOf(false) }
-
-                        Box {
-                            OutlinedButton(
-                                onClick = { if (isPro) dropdownExpanded = true },
-                                enabled = isPro
-                            ) {
-                                Text("📅 $currentLabel")
-                            }
-                            DropdownMenu(
-                                expanded = dropdownExpanded,
-                                onDismissRequest = { dropdownExpanded = false }
-                            ) {
-                                rangeOptions.forEach { (label, days) ->
-                                    DropdownMenuItem(
-                                        text = { Text(label) },
-                                        onClick = {
-                                            selectedRangeDays = days
-                                            dropdownExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (!isPro) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    } else {
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Summary Statistics
-                        val totalMinsAll = rangeUsageStats.totalMs / (1000 * 60)
-                        val totalHrs = totalMinsAll / 60
-                        val totalRemMins = totalMinsAll % 60
-
-                        val avgMinsAll = rangeUsageStats.dailyAverageMs / (1000 * 60)
-                        val avgHrs = avgMinsAll / 60
-                        val avgRemMins = avgMinsAll % 60
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.weight(1f).padding(end = 4.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Total Screen Time", style = MaterialTheme.typography.labelSmall)
-                                    Text("${totalHrs}h ${totalRemMins}m", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.weight(1f).padding(start = 4.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Daily Average", style = MaterialTheme.typography.labelSmall)
-                                    Text("${avgHrs}h ${avgRemMins}m", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Custom Canvas Bar Chart for Daily Trends
-                        Text("Daily Usage Trend", fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        val dailyPoints = rangeUsageStats.dailyTotals.toList().takeLast(14)
-                        val maxDailyMs = (dailyPoints.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(1L)
-                        val primaryColor = MaterialTheme.colorScheme.primary
-
-                        if (dailyPoints.isEmpty()) {
-                            Text("No historical activity logs recorded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
-                                val width = size.width
-                                val height = size.height
-                                val barCount = dailyPoints.size
-                                val barWidth = (width / (barCount * 1.8f)).coerceAtLeast(12f)
-                                val spacing = (width - (barCount * barWidth)) / (barCount + 1)
-
-                                dailyPoints.forEachIndexed { index, (dateKey, ms) ->
-                                    val barHeight = (ms.toFloat() / maxDailyMs.toFloat()) * (height - 30f)
-                                    val left = spacing + index * (barWidth + spacing)
-                                    val top = height - 20f - barHeight
-
-                                    drawRoundRect(
-                                        color = primaryColor,
-                                        topLeft = Offset(left, top),
-                                        size = Size(barWidth, barHeight.coerceAtLeast(4f)),
-                                        cornerRadius = CornerRadius(6f, 6f)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Top Apps in Range
-                        Text("Top Apps Used in Selected Range", fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        val sortedAppTotals = rangeUsageStats.appTotals.toList().sortedByDescending { it.second }.take(5)
-                        if (sortedAppTotals.isEmpty()) {
-                            Text("No app activity logged.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            val topMaxMs = (sortedAppTotals.firstOrNull()?.second ?: 1L).coerceAtLeast(1L)
-                            sortedAppTotals.forEach { (pkg, ms) ->
-                                val appInfo = installedApps.find { it.packageName == pkg }
-                                val displayName = appInfo?.name ?: pkg
-                                val appMins = ms / (1000 * 60)
-                                val appHrs = appMins / 60
-                                val remMins = appMins % 60
-                                val progress = (ms.toFloat() / topMaxMs.toFloat()).coerceIn(0f, 1f)
-
-                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-                                        Text(if (appHrs > 0) "${appHrs}h ${remMins}m" else "${remMins}m", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    LinearProgressIndicator(
-                                        progress = { progress },
-                                        modifier = Modifier.fillMaxWidth().height(6.dp),
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Export Reports Controls
-                        Text("Export Activity Reports", fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    ActivityReportExporter.exportPdfReport(context, rangeUsageStats, currentLabel, email)
-                                },
-                                enabled = isPro,
-                                modifier = Modifier.weight(1f).padding(end = 4.dp)
-                            ) {
-                                Text("📄 Export PDF")
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    ActivityReportExporter.exportCsvReport(context, rangeUsageStats, currentLabel)
-                                },
-                                enabled = isPro,
-                                modifier = Modifier.weight(1f).padding(start = 4.dp)
-                            ) {
-                                Text("📊 Export CSV")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. Bedtime / Schedule Mode
+        // Bedtime Schedule Mode
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -1289,7 +859,7 @@ fun DashboardContent(
             }
         }
 
-        // Forced SafeSearch & Restricted Mode
+        // Forced SafeSearch
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -1324,7 +894,7 @@ fun DashboardContent(
             }
         }
 
-        // 6. Web Filtering (Chrome)
+        // Chrome Web Filtering
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -1334,7 +904,7 @@ fun DashboardContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = newWebsiteInput,
-                            onValueChange = { if (it.length <= 100) newWebsiteInput = it },
+                            onValueChange = onNewWebsiteChanged,
                             label = { Text(stringResource(R.string.web_filtering_hint)) },
                             modifier = Modifier.weight(1f)
                         )
@@ -1345,7 +915,7 @@ fun DashboardContent(
                                     val newSites = blockedWebsites + newWebsiteInput.lowercase()
                                     scope.launch {
                                         firestoreManager.updateBlockedWebsites(email, newSites)
-                                        newWebsiteInput = ""
+                                        onNewWebsiteChanged("")
                                     }
                                 }
                             }
@@ -1379,63 +949,276 @@ fun DashboardContent(
             }
         }
 
-        // 7. YouTube Content Filtering
+        // App Blocker Header
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.app_blocker_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.app_blocker_desc), style = MaterialTheme.typography.bodySmall)
+                    if (!isPro && blockedApps.size >= 3) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(stringResource(R.string.free_app_limit_reached), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+
+        items(installedApps) { app ->
+            val isBlocked = blockedApps.contains(app.packageName)
+            val isAlwaysAllowed = alwaysAllowedApps.contains(app.packageName)
+            val currentLimit = appTimeLimits[app.packageName]
+            val usageMinutes = (usageStats[app.packageName] ?: 0L) / (1000 * 60)
+
+            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(app.name, fontWeight = FontWeight.SemiBold)
+                            Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            if (isAlwaysAllowed) {
+                                Text(stringResource(R.string.always_allowed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            } else if (currentLimit != null) {
+                                Text("Limit: ${currentLimit}m (Used: ${usageMinutes}m)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            } else {
+                                Text("Used today: ${usageMinutes}m", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.exempt), style = MaterialTheme.typography.bodySmall)
+                            Checkbox(
+                                checked = isAlwaysAllowed,
+                                onCheckedChange = { checked ->
+                                    val newAllowed = if (checked) alwaysAllowedApps + app.packageName else alwaysAllowedApps - app.packageName
+                                    scope.launch { firestoreManager.updateAlwaysAllowedApps(email, newAllowed) }
+                                }
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Text(stringResource(R.string.block), style = MaterialTheme.typography.bodySmall)
+                            Switch(
+                                checked = isBlocked,
+                                onCheckedChange = { checked ->
+                                    if (!isPro && !isBlocked && blockedApps.size >= 3) {
+                                        // Gated
+                                    } else {
+                                        val newApps = if (checked) blockedApps + app.packageName else blockedApps - app.packageName
+                                        scope.launch { firestoreManager.updateBlockedApps(email, newApps) }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { onSetLimitClick(app) },
+                        enabled = !isAlwaysAllowed && isPro,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (currentLimit == null) stringResource(R.string.set_time_limit) else stringResource(R.string.edit_time_limit))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// TAB 3: LOCATION & SAFETY TAB
+// ============================================================================
+@Composable
+fun SafetyTab(
+    isPro: Boolean,
+    email: String,
+    maxSpeedLimitKmH: Int,
+    onNavigateToLocation: () -> Unit,
+    firestoreManager: FirestoreManager,
+    scope: kotlinx.coroutines.CoroutineScope
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Live GPS Map Entry
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Interactive GPS Location & Geofencing", style = MaterialTheme.typography.titleLarge)
+                    Text("View real-time coordinates and manage safe zones", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = onNavigateToLocation,
+                        enabled = isPro,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text("🗺️ Open Live GPS Map & Geofences" + if (!isPro) " (👑 PRO)" else "")
+                    }
+                }
+            }
+        }
+
+        // Vehicle Speed & Driving Safety
+        item {
+            var currentSpeedThreshold by remember(maxSpeedLimitKmH) { mutableStateOf(maxSpeedLimitKmH) }
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.youtube_filtering_title), style = MaterialTheme.typography.titleLarge)
+                        Text("Vehicle Speed & Driving Safety", style = MaterialTheme.typography.titleLarge)
                         if (!isPro) {
                             Spacer(modifier = Modifier.width(8.dp))
                             SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
                         }
                     }
-                    Text(stringResource(R.string.youtube_filtering_desc), style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Monitor child speed & set high-speed warning threshold", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = newKeywordInput,
-                            onValueChange = { if (it.length <= 100) newKeywordInput = it },
-                            label = { Text(stringResource(R.string.youtube_hint)) },
-                            enabled = isPro,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                if (newKeywordInput.isNotBlank() && !blockedKeywords.contains(newKeywordInput.trim().lowercase())) {
-                                    val newKeywords = blockedKeywords + newKeywordInput.trim().lowercase()
-                                    scope.launch {
-                                        firestoreManager.updateBlockedKeywords(email, newKeywords)
-                                        newKeywordInput = ""
-                                    }
-                                }
-                            },
-                            enabled = isPro
-                        ) {
-                            Text(stringResource(R.string.add))
-                        }
-                    }
+                    Text("Max Allowed Speed Threshold: $currentSpeedThreshold km/h", fontWeight = FontWeight.SemiBold)
+                    Slider(
+                        value = currentSpeedThreshold.toFloat(),
+                        enabled = isPro,
+                        onValueChange = { currentSpeedThreshold = it.toInt() },
+                        onValueChangeFinished = {
+                            scope.launch { firestoreManager.updateMaxSpeedLimit(email, currentSpeedThreshold) }
+                        },
+                        valueRange = 30f..140f,
+                        steps = 21
+                    )
 
                     if (!isPro) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
+                }
+            }
+        }
+    }
+}
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    blockedKeywords.forEach { keyword ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+// ============================================================================
+// TAB 4: LIVE SURVEILLANCE TAB
+// ============================================================================
+@Composable
+fun SurveillanceTab(
+    isPro: Boolean,
+    email: String,
+    isLiveStreamingActive: Boolean,
+    liveScreenFrame: Pair<String, Long>?,
+    audioSnippet: Pair<String, Long>?,
+    isAudioPlaying: Boolean,
+    onAudioPlayChanged: (Boolean) -> Unit,
+    smsLogs: List<FirestoreManager.SmsLogEntry>,
+    callLogs: List<FirestoreManager.CallLogEntry>,
+    contactsList: List<FirestoreManager.ContactItem>,
+    blockedNumbersList: List<String>,
+    bullyingSensitivity: String,
+    bullyingAlertsList: List<FirestoreManager.BullyingAlert>,
+    firestoreManager: FirestoreManager,
+    scope: kotlinx.coroutines.CoroutineScope
+) {
+    val context = LocalContext.current
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Live Screen Stream & Snapshot
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Live Screen View & Stream", style = MaterialTheme.typography.titleLarge)
+                        if (!isPro) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                        }
+                    }
+                    Text("View your child's screen in real-time or take a quick snapshot", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        OutlinedButton(
+                            onClick = { scope.launch { firestoreManager.requestQuickScreenshot(email) } },
+                            enabled = isPro,
+                            modifier = Modifier.weight(1f).padding(end = 4.dp)
                         ) {
-                            Text(keyword)
-                            TextButton(onClick = {
-                                val newKeywords = blockedKeywords - keyword
-                                scope.launch { firestoreManager.updateBlockedKeywords(email, newKeywords) }
-                            }) {
-                                Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
+                            Text("📸 Quick Snapshot")
+                        }
+
+                        Button(
+                            onClick = {
+                                val nextState = !isLiveStreamingActive
+                                scope.launch { firestoreManager.setLiveStreamActive(email, nextState) }
+                            },
+                            enabled = isPro,
+                            colors = if (isLiveStreamingActive) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors(),
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        ) {
+                            Text(if (isLiveStreamingActive) "⏹️ Stop Stream" else "🔴 Start Live Stream")
+                        }
+                    }
+
+                    if (!isPro) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+
+                    if (liveScreenFrame != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        val (base64Frame, timestamp) = liveScreenFrame
+                        val secondsAgo = ((System.currentTimeMillis() - timestamp) / 1000).coerceAtLeast(0)
+
+                        val decodedBitmap = remember(base64Frame) {
+                            try {
+                                val bytes = Base64.decode(base64Frame, Base64.DEFAULT)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            } catch (e: Exception) {
+                                null
+                            }
+                        }
+
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth().height(280.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (decodedBitmap != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = decodedBitmap.asImageBitmap(),
+                                        contentDescription = "Child Screen Stream",
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Surface(
+                                        color = if (isLiveStreamingActive) MaterialTheme.colorScheme.error.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+                                        shape = MaterialTheme.shapes.small,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isLiveStreamingActive) "🔴 LIVE STREAM (${secondsAgo}s ago)" else "📸 Snapshot (${secondsAgo}s ago)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = androidx.compose.ui.graphics.Color.White,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                } else {
+                                    Text("Waiting for screen frame...", style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
@@ -1443,9 +1226,92 @@ fun DashboardContent(
             }
         }
 
-        // Smart Anti-Bullying & Harassment Protection
+        // Remote Ambient Audio Check-In
         item {
-            val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Remote Audio Check-In", style = MaterialTheme.typography.titleLarge)
+                        if (!isPro) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                        }
+                    }
+                    Text("Request a 10-second ambient audio recording from child's mic", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    var isAudioRequesting by remember { mutableStateOf(false) }
+
+                    Button(
+                        onClick = {
+                            isAudioRequesting = true
+                            scope.launch {
+                                firestoreManager.requestAudioCheckIn(email)
+                                isAudioRequesting = false
+                            }
+                        },
+                        enabled = isPro && !isAudioRequesting,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isAudioRequesting) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
+                        } else {
+                            Text("🎙️ Request 10s Ambient Audio")
+                        }
+                    }
+
+                    if (audioSnippet != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        val (base64M4a, timestamp) = audioSnippet
+                        val minsAgo = ((System.currentTimeMillis() - timestamp) / (1000 * 60)).coerceAtLeast(0)
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Audio Snippet Received", fontWeight = FontWeight.Bold)
+                                    Text("Recorded $minsAgo mins ago", style = MaterialTheme.typography.bodySmall)
+                                }
+
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val bytes = Base64.decode(base64M4a, Base64.DEFAULT)
+                                            val tempFile = java.io.File(context.cacheDir, "play_checkin.m4a")
+                                            tempFile.writeBytes(bytes)
+
+                                            val player = android.media.MediaPlayer()
+                                            player.setDataSource(tempFile.absolutePath)
+                                            player.prepare()
+                                            player.start()
+                                            onAudioPlayChanged(true)
+                                            player.setOnCompletionListener {
+                                                onAudioPlayChanged(false)
+                                                player.release()
+                                            }
+                                        } catch (e: Exception) {
+                                            Log.e("ParentDashboard", "Error playing audio", e)
+                                        }
+                                    }
+                                ) {
+                                    Text(if (isAudioPlaying) "🔊 Playing..." else "▶️ Play Audio")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Anti-Bullying Feed
+        item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1458,66 +1324,60 @@ fun DashboardContent(
                     Text("Filters playful banter & flags targeted attacks or persistent harassment", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    var currentSensitivity by remember(bullyingSensitivity) { mutableStateOf(bullyingSensitivity) }
                     Text("Detection Sensitivity Level:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         FilterChip(
-                            selected = bullyingSensitivity == "STRICT",
+                            selected = currentSensitivity == "STRICT",
                             enabled = isPro,
                             onClick = {
-                                bullyingSensitivity = "STRICT"
+                                currentSensitivity = "STRICT"
                                 scope.launch { firestoreManager.updateBullyingSensitivity(email, "STRICT") }
                             },
                             label = { Text("Strict") }
                         )
                         FilterChip(
-                            selected = bullyingSensitivity == "BALANCED",
+                            selected = currentSensitivity == "BALANCED",
                             enabled = isPro,
                             onClick = {
-                                bullyingSensitivity = "BALANCED"
+                                currentSensitivity = "BALANCED"
                                 scope.launch { firestoreManager.updateBullyingSensitivity(email, "BALANCED") }
                             },
-                            label = { Text("Balanced (Default)") }
+                            label = { Text("Balanced") }
                         )
                         FilterChip(
-                            selected = bullyingSensitivity == "SEVERE_ONLY",
+                            selected = currentSensitivity == "SEVERE_ONLY",
                             enabled = isPro,
                             onClick = {
-                                bullyingSensitivity = "SEVERE_ONLY"
+                                currentSensitivity = "SEVERE_ONLY"
                                 scope.launch { firestoreManager.updateBullyingSensitivity(email, "SEVERE_ONLY") }
                             },
                             label = { Text("Severe Only") }
                         )
                     }
 
-                    if (!isPro) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    } else {
+                    if (isPro && bullyingAlertsList.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Flagged Harassment & Bullying Incidents (${bullyingAlertsList.size}):", fontWeight = FontWeight.Bold)
+                        Text("Flagged Incidents (${bullyingAlertsList.size}):", fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        if (bullyingAlertsList.isEmpty()) {
-                            Text("No toxic language or harassment incidents detected.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            bullyingAlertsList.take(5).forEach { alert ->
-                                Surface(
-                                    color = if (alert.severity == "HIGH") androidx.compose.ui.graphics.Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text("From: ${alert.sender}", fontWeight = FontWeight.Bold, color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                                            Text(dateFormat.format(Date(alert.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text("\"${alert.messageSnippet}\"", style = MaterialTheme.typography.bodySmall)
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text("Category: ${alert.category}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                        bullyingAlertsList.take(5).forEach { alert ->
+                            Surface(
+                                color = if (alert.severity == "HIGH") androidx.compose.ui.graphics.Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("From: ${alert.sender}", fontWeight = FontWeight.Bold, color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                        Text(dateFormat.format(Date(alert.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text("\"${alert.messageSnippet}\"", style = MaterialTheme.typography.bodySmall)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text("Category: ${alert.category}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -1526,9 +1386,8 @@ fun DashboardContent(
             }
         }
 
-        // 8. Call & SMS Logs
+        // Call & SMS Logs
         item {
-            val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1588,7 +1447,7 @@ fun DashboardContent(
             }
         }
 
-        // Trusted Contacts Manager & Call Blocker
+        // Trusted Contacts & Call Blocker
         item {
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -1626,11 +1485,7 @@ fun DashboardContent(
                                         checked = isBlocked,
                                         enabled = isPro,
                                         onCheckedChange = { checked ->
-                                            val updatedList = if (checked) {
-                                                blockedNumbersList + contact.number
-                                            } else {
-                                                blockedNumbersList - contact.number
-                                            }
+                                            val updatedList = if (checked) blockedNumbersList + contact.number else blockedNumbersList - contact.number
                                             scope.launch { firestoreManager.updateBlockedContacts(email, updatedList) }
                                         }
                                     )
@@ -1641,139 +1496,447 @@ fun DashboardContent(
                 }
             }
         }
+    }
+}
 
-        // 9. App Blocker & Limits Section
+// ============================================================================
+// TAB 5: ANALYTICS & CHORES TAB
+// ============================================================================
+@Composable
+fun AnalyticsTab(
+    isPro: Boolean,
+    email: String,
+    parentPin: String?,
+    pinInput: String,
+    onPinInputChanged: (String) -> Unit,
+    selectedRangeDays: Int,
+    onRangeDaysSelected: (Int) -> Unit,
+    rangeUsageStats: FirestoreManager.RangeUsageStats,
+    choresList: List<FirestoreManager.ChoreTask>,
+    newChoreTitle: String,
+    onChoreTitleChanged: (String) -> Unit,
+    newChoreBonusMins: Int,
+    onChoreBonusMinsChanged: (Int) -> Unit,
+    wellbeingStreak: FirestoreManager.WellbeingStreak,
+    dailyLimitMinutes: Int,
+    installedApps: List<AppInfo>,
+    firestoreManager: FirestoreManager,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onSignOut: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    val context = LocalContext.current
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Multi-Range Historical Analytics
         item {
+            val rangeOptions = listOf(
+                "5 Days" to 5,
+                "7 Days" to 7,
+                "15 Days" to 15,
+                "1 Month (30d)" to 30,
+                "6 Months" to 180,
+                "12 Months (1 yr)" to 365,
+                "24 Months (2 yrs)" to 730,
+                "36 Months (3 yrs)" to 1095,
+                "48 Months (4 yrs)" to 1460,
+                "60 Months (5 yrs)" to 1825,
+                "All Time" to -1
+            )
+            val currentLabel = rangeOptions.find { it.second == selectedRangeDays }?.first ?: "7 Days"
+
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.app_blocker_title), style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.app_blocker_desc), style = MaterialTheme.typography.bodySmall)
-                    if (!isPro && blockedApps.size >= 3) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(stringResource(R.string.free_app_limit_reached), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-
-        items(installedApps) { app ->
-            val isBlocked = blockedApps.contains(app.packageName)
-            val isAlwaysAllowed = alwaysAllowedApps.contains(app.packageName)
-            val currentLimit = appTimeLimits[app.packageName]
-            val usageMinutes = (usageStats[app.packageName] ?: 0L) / (1000 * 60)
-
-            ElevatedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(app.name, fontWeight = FontWeight.SemiBold)
-                            Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(modifier = Modifier.height(4.dp))
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Historical Analytics", style = MaterialTheme.typography.titleLarge)
+                                if (!isPro) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                                }
+                            }
+                            Text("Usage trends & history across timeframes", style = MaterialTheme.typography.bodySmall)
+                        }
 
-                            if (isAlwaysAllowed) {
-                                Text(stringResource(R.string.always_allowed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            } else if (currentLimit != null) {
-                                Text("Limit: ${currentLimit}m (Used: ${usageMinutes}m)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            } else {
-                                Text("Used today: ${usageMinutes}m", style = MaterialTheme.typography.bodySmall)
+                        var dropdownExpanded by remember { mutableStateOf(false) }
+
+                        Box {
+                            OutlinedButton(
+                                onClick = { if (isPro) dropdownExpanded = true },
+                                enabled = isPro
+                            ) {
+                                Text("📅 $currentLabel")
+                            }
+                            DropdownMenu(
+                                expanded = dropdownExpanded,
+                                onDismissRequest = { dropdownExpanded = false }
+                            ) {
+                                rangeOptions.forEach { (label, days) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = {
+                                            onRangeDaysSelected(days)
+                                            dropdownExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!isPro) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        val totalMinsAll = rangeUsageStats.totalMs / (1000 * 60)
+                        val totalHrs = totalMinsAll / 60
+                        val totalRemMins = totalMinsAll % 60
+
+                        val avgMinsAll = rangeUsageStats.dailyAverageMs / (1000 * 60)
+                        val avgHrs = avgMinsAll / 60
+                        val avgRemMins = avgMinsAll % 60
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Total Screen Time", style = MaterialTheme.typography.labelSmall)
+                                    Text("${totalHrs}h ${totalRemMins}m", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Daily Average", style = MaterialTheme.typography.labelSmall)
+                                    Text("${avgHrs}h ${avgRemMins}m", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                }
                             }
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.exempt), style = MaterialTheme.typography.bodySmall)
-                            Checkbox(
-                                checked = isAlwaysAllowed,
-                                onCheckedChange = { checked ->
-                                    val newAllowed = if (checked) {
-                                        alwaysAllowedApps + app.packageName
-                                    } else {
-                                        alwaysAllowedApps - app.packageName
-                                    }
-                                    scope.launch { firestoreManager.updateAlwaysAllowedApps(email, newAllowed) }
-                                }
-                            )
+                        Spacer(modifier = Modifier.height(20.dp))
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                        Text("Daily Usage Trend", fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                            Text(stringResource(R.string.block), style = MaterialTheme.typography.bodySmall)
-                            Switch(
-                                checked = isBlocked,
-                                onCheckedChange = { checked ->
-                                    if (!isPro && !isBlocked && blockedApps.size >= 3) {
-                                        // Blocked by free plan limit
-                                    } else {
-                                        val newApps = if (checked) {
-                                            blockedApps + app.packageName
-                                        } else {
-                                            blockedApps - app.packageName
-                                        }
-                                        scope.launch { firestoreManager.updateBlockedApps(email, newApps) }
-                                    }
+                        val dailyPoints = rangeUsageStats.dailyTotals.toList().takeLast(14)
+                        val maxDailyMs = (dailyPoints.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(1L)
+                        val primaryColor = MaterialTheme.colorScheme.primary
+
+                        if (dailyPoints.isEmpty()) {
+                            Text("No historical activity logs recorded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
+                                val width = size.width
+                                val height = size.height
+                                val barCount = dailyPoints.size
+                                val barWidth = (width / (barCount * 1.8f)).coerceAtLeast(12f)
+                                val spacing = (width - (barCount * barWidth)) / (barCount + 1)
+
+                                dailyPoints.forEachIndexed { index, (_, ms) ->
+                                    val barHeight = (ms.toFloat() / maxDailyMs.toFloat()) * (height - 30f)
+                                    val left = spacing + index * (barWidth + spacing)
+                                    val top = height - 20f - barHeight
+
+                                    drawRoundRect(
+                                        color = primaryColor,
+                                        topLeft = Offset(left, top),
+                                        size = Size(barWidth, barHeight.coerceAtLeast(4f)),
+                                        cornerRadius = CornerRadius(6f, 6f)
+                                    )
                                 }
-                            )
+                            }
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            limitSliderValue = (currentLimit ?: 30).toFloat()
-                            appToSetLimitFor = app
-                        },
-                        enabled = !isAlwaysAllowed && isPro,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (currentLimit == null) stringResource(R.string.set_time_limit) else stringResource(R.string.edit_time_limit))
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text("Top Apps Used in Selected Range", fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val sortedAppTotals = rangeUsageStats.appTotals.toList().sortedByDescending { it.second }.take(5)
+                        if (sortedAppTotals.isEmpty()) {
+                            Text("No app activity logged.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            val topMaxMs = (sortedAppTotals.firstOrNull()?.second ?: 1L).coerceAtLeast(1L)
+                            sortedAppTotals.forEach { (pkg, ms) ->
+                                val appInfo = installedApps.find { it.packageName == pkg }
+                                val displayName = appInfo?.name ?: pkg
+                                val appMins = ms / (1000 * 60)
+                                val appHrs = appMins / 60
+                                val remMins = appMins % 60
+                                val progress = (ms.toFloat() / topMaxMs.toFloat()).coerceIn(0f, 1f)
+
+                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(displayName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                                        Text(if (appHrs > 0) "${appHrs}h ${remMins}m" else "${remMins}m", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    LinearProgressIndicator(
+                                        progress = { progress },
+                                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text("Export Activity Reports", fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    ActivityReportExporter.exportPdfReport(context, rangeUsageStats, currentLabel, email)
+                                },
+                                enabled = isPro,
+                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                            ) {
+                                Text("📄 Export PDF")
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    ActivityReportExporter.exportCsvReport(context, rangeUsageStats, currentLabel)
+                                },
+                                enabled = isPro,
+                                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            ) {
+                                Text("📊 Export CSV")
+                            }
+                        }
                     }
                 }
             }
         }
-    }
 
-    // Dialog for setting app-specific limits
-    if (appToSetLimitFor != null) {
-        val app = appToSetLimitFor!!
-        AlertDialog(
-            onDismissRequest = { appToSetLimitFor = null },
-            title = { Text("Set limit for ${app.name}") },
-            text = {
-                Column {
-                    Text("Daily Allowance: ${limitSliderValue.toInt()} minutes")
-                    Slider(
-                        value = limitSliderValue,
-                        onValueChange = { limitSliderValue = it },
-                        valueRange = 5f..240f,
-                        steps = 46
-                    )
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val updatedLimits = appTimeLimits.toMutableMap()
-                    updatedLimits[app.packageName] = limitSliderValue.toInt()
-                    scope.launch {
-                        firestoreManager.updateAppTimeLimits(email, updatedLimits)
-                        appToSetLimitFor = null
+        // Screen Time Rewards ("Chores for Minutes")
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Screen Time Rewards (\"Chores for Minutes\")", style = MaterialTheme.typography.titleLarge)
+                    Text("Assign tasks & reward completed chores with bonus screen time", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = newChoreTitle,
+                            onValueChange = { if (it.length <= 100) onChoreTitleChanged(it) },
+                            label = { Text("Chore (e.g. Finish Math Homework)") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (newChoreTitle.isNotBlank()) {
+                                    scope.launch {
+                                        firestoreManager.addChoreTask(email, newChoreTitle.trim(), newChoreBonusMins)
+                                        onChoreTitleChanged("")
+                                    }
+                                }
+                            },
+                            enabled = newChoreTitle.isNotBlank()
+                        ) {
+                            Text("Add Task")
+                        }
                     }
-                }) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = {
-                    val updatedLimits = appTimeLimits.toMutableMap()
-                    updatedLimits.remove(app.packageName)
-                    scope.launch {
-                        firestoreManager.updateAppTimeLimits(email, updatedLimits)
-                        appToSetLimitFor = null
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Reward Minutes: +${newChoreBonusMins}m", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        Row {
+                            listOf(15, 30, 45, 60).forEach { mins ->
+                                FilterChip(
+                                    selected = newChoreBonusMins == mins,
+                                    onClick = { onChoreBonusMinsChanged(mins) },
+                                    label = { Text("+${mins}m") },
+                                    modifier = Modifier.padding(horizontal = 2.dp)
+                                )
+                            }
+                        }
                     }
-                }) {
-                    Text("Remove Limit", color = MaterialTheme.colorScheme.error)
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    if (choresList.isEmpty()) {
+                        Text("No active chores assigned.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        choresList.forEach { chore ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(chore.title, fontWeight = FontWeight.SemiBold)
+                                    Text("Reward: +${chore.bonusMinutes} mins", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                }
+
+                                when {
+                                    chore.isApprovedByParent -> {
+                                        Surface(color = androidx.compose.ui.graphics.Color(0xFFE8F5E9), shape = MaterialTheme.shapes.small) {
+                                            Text("✅ Granted (+${chore.bonusMinutes}m)", color = androidx.compose.ui.graphics.Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
+                                        }
+                                    }
+                                    chore.isCompletedByChild -> {
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    firestoreManager.updateChoreStatus(email, chore.id, isCompleted = true, isApproved = true)
+                                                    val newLimit = dailyLimitMinutes + chore.bonusMinutes
+                                                    firestoreManager.updateDailyLimit(email, newLimit)
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF2E7D32))
+                                        ) {
+                                            Text("Approve & Grant +${chore.bonusMinutes}m")
+                                        }
+                                    }
+                                    else -> {
+                                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small) {
+                                            Text("In Progress by Child", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        )
+        }
+
+        // Digital Wellbeing & Achievement Badges
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Digital Wellbeing & Achievement Badges", style = MaterialTheme.typography.titleLarge)
+                    Text("Child's habit streaks & unlocked digital trophies", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("🔥 Under Limit Streak", style = MaterialTheme.typography.labelSmall)
+                                Text("${wellbeingStreak.underLimitStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("🌙 Bedtime Streak", style = MaterialTheme.typography.labelSmall)
+                                Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Unlocked Achievement Badges:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val badgeNames = mapOf(
+                        "3_DAY_MASTER" to "🏆 3-Day Screen Time Master",
+                        "7_DAY_CHAMP" to "🌟 7-Day Digital Wellbeing Champ",
+                        "BEDTIME_HERO" to "🌙 Bedtime Hero Badge"
+                    )
+
+                    if (wellbeingStreak.earnedBadges.isEmpty()) {
+                        Text("No achievement badges unlocked yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        wellbeingStreak.earnedBadges.forEach { badgeKey ->
+                            badgeNames[badgeKey]?.let { badgeTitle ->
+                                Surface(
+                                    color = androidx.compose.ui.graphics.Color(0xFFE8F5E9),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Text(badgeTitle, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF2E7D32), modifier = Modifier.padding(10.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Parent Security PIN & Account Actions
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Parent Security PIN & Settings", style = MaterialTheme.typography.titleLarge)
+                    Text("Protects System Settings and allows overlay unlock on child device", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = pinInput,
+                            onValueChange = { if (it.length <= 4 && it.all { char -> char.isDigit() }) onPinInputChanged(it) },
+                            label = { Text("4-Digit PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (pinInput.length == 4) {
+                                    scope.launch {
+                                        firestoreManager.updateParentPin(email, pinInput)
+                                        PrefsManager.saveParentPin(context, pinInput)
+                                    }
+                                }
+                            },
+                            enabled = pinInput.length == 4
+                        ) {
+                            Text("Save PIN")
+                        }
+                    }
+                    if (parentPin != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("✅ Parent PIN Active", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Button(onClick = onSignOut) { Text(stringResource(R.string.sign_out)) }
+                        OutlinedButton(onClick = onNavigateBack) { Text("Switch Role") }
+                    }
+                }
+            }
+        }
     }
 }

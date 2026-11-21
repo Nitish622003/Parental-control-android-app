@@ -401,6 +401,66 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Device Admin & Role Reset Action
+                        var showDeactivatePinDialog by remember { mutableStateOf(false) }
+                        var enteredPin by remember { mutableStateOf("") }
+
+                        OutlinedButton(
+                            onClick = { showDeactivatePinDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("🔓 Deactivate Admin & Switch Role")
+                        }
+
+                        if (showDeactivatePinDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDeactivatePinDialog = false },
+                                title = { Text("Enter Parent PIN") },
+                                text = {
+                                    Column {
+                                        Text("Enter 4-Digit Parent PIN to deactivate Device Admin and switch roles:")
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedTextField(
+                                            value = enteredPin,
+                                            onValueChange = { if (it.length <= 4 && it.all { char -> char.isDigit() }) enteredPin = it },
+                                            label = { Text("Parent PIN") },
+                                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            if (PrefsManager.verifyParentPin(context, enteredPin)) {
+                                                showDeactivatePinDialog = false
+                                                // Deactivate Device Admin
+                                                val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                                                val comp = ComponentName(context, MyDeviceAdminReceiver::class.java)
+                                                if (dpm.isAdminActive(comp)) {
+                                                    dpm.removeActiveAdmin(comp)
+                                                }
+                                                // Reset local family ID and navigate back
+                                                PrefsManager.saveFamilyId(context, "")
+                                                onNavigateBack()
+                                            } else {
+                                                android.widget.Toast.makeText(context, "Incorrect PIN!", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        enabled = enteredPin.length == 4
+                                    ) {
+                                        Text("Confirm Deactivate")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeactivatePinDialog = false }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             } else {
