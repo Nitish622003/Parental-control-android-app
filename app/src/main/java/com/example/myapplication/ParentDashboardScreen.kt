@@ -191,6 +191,8 @@ fun DashboardContent(
     var callLogs by remember { mutableStateOf(listOf<FirestoreManager.CallLogEntry>()) }
     var contactsList by remember { mutableStateOf(listOf<FirestoreManager.ContactItem>()) }
     var blockedNumbersList by remember { mutableStateOf(listOf<String>()) }
+    var bullyingSensitivity by remember { mutableStateOf("BALANCED") }
+    var bullyingAlertsList by remember { mutableStateOf(listOf<FirestoreManager.BullyingAlert>()) }
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
     var selectedRangeDays by remember { mutableStateOf(7) } // Default 7 days
     var rangeUsageStats by remember { mutableStateOf(FirestoreManager.RangeUsageStats()) }
@@ -255,6 +257,8 @@ fun DashboardContent(
         launch { firestoreManager.getMaxSpeedLimitFlow(email).collect { maxSpeedLimitKmH = it } }
         launch { firestoreManager.getChoreTasksFlow(email).collect { choresList = it } }
         launch { firestoreManager.getWellbeingStreakFlow(email).collect { wellbeingStreak = it } }
+        launch { firestoreManager.getBullyingSensitivityFlow(email).collect { bullyingSensitivity = it } }
+        launch { firestoreManager.getBullyingAlertsFlow(email).collect { bullyingAlertsList = it } }
         launch { firestoreManager.getSubscriptionStatusFlow(email).collect { userSubscription = it } }
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
     }
@@ -1432,6 +1436,89 @@ fun DashboardContent(
                                 scope.launch { firestoreManager.updateBlockedKeywords(email, newKeywords) }
                             }) {
                                 Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Smart Anti-Bullying & Harassment Protection
+        item {
+            val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Anti-Bullying & Harassment Protection", style = MaterialTheme.typography.titleLarge)
+                        if (!isPro) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            SuggestionChip(onClick = {}, label = { Text(stringResource(R.string.pro_badge)) })
+                        }
+                    }
+                    Text("Filters playful banter & flags targeted attacks or persistent harassment", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text("Detection Sensitivity Level:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        FilterChip(
+                            selected = bullyingSensitivity == "STRICT",
+                            enabled = isPro,
+                            onClick = {
+                                bullyingSensitivity = "STRICT"
+                                scope.launch { firestoreManager.updateBullyingSensitivity(email, "STRICT") }
+                            },
+                            label = { Text("Strict") }
+                        )
+                        FilterChip(
+                            selected = bullyingSensitivity == "BALANCED",
+                            enabled = isPro,
+                            onClick = {
+                                bullyingSensitivity = "BALANCED"
+                                scope.launch { firestoreManager.updateBullyingSensitivity(email, "BALANCED") }
+                            },
+                            label = { Text("Balanced (Default)") }
+                        )
+                        FilterChip(
+                            selected = bullyingSensitivity == "SEVERE_ONLY",
+                            enabled = isPro,
+                            onClick = {
+                                bullyingSensitivity = "SEVERE_ONLY"
+                                scope.launch { firestoreManager.updateBullyingSensitivity(email, "SEVERE_ONLY") }
+                            },
+                            label = { Text("Severe Only") }
+                        )
+                    }
+
+                    if (!isPro) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.pro_feature_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Flagged Harassment & Bullying Incidents (${bullyingAlertsList.size}):", fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        if (bullyingAlertsList.isEmpty()) {
+                            Text("No toxic language or harassment incidents detected.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            bullyingAlertsList.take(5).forEach { alert ->
+                                Surface(
+                                    color = if (alert.severity == "HIGH") androidx.compose.ui.graphics.Color(0xFFFFF0F0) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("From: ${alert.sender}", fontWeight = FontWeight.Bold, color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                            Text(dateFormat.format(Date(alert.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text("\"${alert.messageSnippet}\"", style = MaterialTheme.typography.bodySmall)
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text("Category: ${alert.category}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
                             }
                         }
                     }

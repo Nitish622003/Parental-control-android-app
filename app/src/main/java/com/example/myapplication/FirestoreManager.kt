@@ -1284,4 +1284,85 @@ class FirestoreManager {
             }
         awaitClose { subscription.remove() }
     }
+
+    // --- Anti-Bullying & Harassment Protection ---
+
+    data class BullyingAlert(
+        val sender: String = "",
+        val messageSnippet: String = "",
+        val category: String = "",
+        val severity: String = "MEDIUM",
+        val timestamp: Long = System.currentTimeMillis()
+    )
+
+    suspend fun updateBullyingSensitivity(familyId: String, sensitivity: String) {
+        try {
+            val data = hashMapOf("bullyingSensitivity" to sensitivity)
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated bullying sensitivity")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating bullying sensitivity", e)
+        }
+    }
+
+    fun getBullyingSensitivityFlow(familyId: String): Flow<String> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val sensitivity = snapshot.getString("bullyingSensitivity") ?: "BALANCED"
+                    trySend(sensitivity)
+                } else {
+                    trySend("BALANCED")
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun logBullyingAlert(familyId: String, alert: BullyingAlert) {
+        try {
+            val alertData = hashMapOf(
+                "type" to "BULLYING",
+                "sender" to alert.sender,
+                "messageSnippet" to alert.messageSnippet,
+                "category" to alert.category,
+                "severity" to alert.severity,
+                "timestamp" to alert.timestamp
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("alerts").add(alertData).await()
+            Log.d("FirestoreManager", "Successfully logged bullying alert")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error logging bullying alert", e)
+        }
+    }
+
+    fun getBullyingAlertsFlow(familyId: String): Flow<List<BullyingAlert>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("alerts")
+            .whereEqualTo("type", "BULLYING")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen failed.", error)
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null) {
+                    val alerts = snapshot.documents.mapNotNull { doc ->
+                        val sender = doc.getString("sender") ?: ""
+                        val snippet = doc.getString("messageSnippet") ?: ""
+                        val category = doc.getString("category") ?: ""
+                        val severity = doc.getString("severity") ?: "MEDIUM"
+                        val timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis()
+                        if (snippet.isNotBlank()) BullyingAlert(sender, snippet, category, severity, timestamp) else null
+                    }
+                    trySend(alerts.sortedByDescending { it.timestamp })
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
 }

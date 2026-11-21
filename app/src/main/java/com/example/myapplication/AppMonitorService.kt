@@ -63,6 +63,7 @@ class AppMonitorService : AccessibilityService() {
     private var lastActiveTime = System.currentTimeMillis()
     private var deviceHealthReceiver: BroadcastReceiver? = null
     private var wellbeingStreak = FirestoreManager.WellbeingStreak()
+    private var bullyingSensitivity = "BALANCED"
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -239,6 +240,14 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getWellbeingStreakFlow(familyId).collectLatest { streak ->
                     Log.d("AppMonitor", "Received new wellbeing streak: $streak")
                     wellbeingStreak = streak
+                }
+            }
+
+            // Listen to Firestore for Bullying Sensitivity
+            serviceScope.launch {
+                firestoreManager.getBullyingSensitivityFlow(familyId).collectLatest { sensitivity ->
+                    Log.d("AppMonitor", "Received new bullying sensitivity: $sensitivity")
+                    bullyingSensitivity = sensitivity
                 }
             }
 
