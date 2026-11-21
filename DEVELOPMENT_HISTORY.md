@@ -323,7 +323,16 @@ This document serves as a chronological record of the development process for th
 
 ---
 
-## 📅 Current / Next Phase: Application Fully Modernized & Commercialized! 🏆🚀
+## Phase 35: Text Overflow Prevention, Layout Wrapping & Developer Exit Mode
+*   **Tasks Achieved:**
+    *   `[x]` Developer Exit Mode: Added a prominent **"🚪 Dev Exit"** button to the top bar of `ChildSetupScreen.kt` allowing 1-tap role switching during testing.
+    *   `[x]` Text Overflow Prevention: Applied `maxLines = 1` or `2` and `overflow = TextOverflow.Ellipsis` across card titles, app package names, URLs, and status labels in `ParentDashboardScreen.kt`.
+    *   `[x]` Layout Wrapping & Weighting: Wrapped title text blocks in `Column(modifier = Modifier.weight(1f))` to ensure trailing switches, buttons, and badges never get squished or pushed off-screen.
+*   **Execution Summary:** Fixed text overflow and layout wrapping issues across all screens. Introduced a 1-tap Developer Exit button on the Child screen to allow instant role switching during development.
+
+---
+
+## 📅 Current / Next Phase: Application Fully Modernized, Tested & Commercialized! 🏆🚀
 
 *   **Current Task List:**
-    *   `[x]` All 34 development phases, 5-tab navigation, hero status dashboard, localizations, security audits, and release optimizations complete.
+    *   `[x]` All 35 development phases, text overflow fixes, 1-tap dev exit button, 5-tab navigation, localizations, security audits, and release optimizations complete.

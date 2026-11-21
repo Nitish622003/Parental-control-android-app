@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,8 +64,16 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.child_setup_title)) },
-                actions = { LanguageSelectorDropdown() },
+                title = { Text(stringResource(R.string.child_setup_title), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
+                actions = {
+                    OutlinedButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        Text("🚪 Dev Exit", style = MaterialTheme.typography.labelSmall)
+                    }
+                    LanguageSelectorDropdown()
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
