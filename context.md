@@ -106,6 +106,10 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - High-level coordinator with top app bar (showing `CountryBadge` and language switcher), sub-header device switcher bar (`DeviceSelectorDropdown`), auth state gate, and docked 48dp bottom navigation bar coordinating the 5 tabs.
 - **[DeviceSelectorDropdown.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DeviceSelectorDropdown.kt)**:
   - Microservice-style isolated UI component for multi-child device switching. Shows active child name with country flag, live online/offline color indicator, battery level, network type, and a direct "Pair New Device..." trigger.
+- **[AppInstallApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppInstallApprovalCard.kt)**:
+  - Micro-component card notifying parents of newly installed or uninstalled child apps with instant 1-tap "Allow App" and "Block Instantly" controls.
+- **[BatteryOptimizationHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BatteryOptimizationHelper.kt)**:
+  - Utility requesting OEM battery optimization whitelist (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) so child companion service survives Samsung/Xiaomi/Oppo aggressive task-killers.
 - **[LoginSection.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/LoginSection.kt)**:
   - Dedicated authentication UI component for email/password sign-in and Google Sign-In.
 - **[ProUpgradeModal.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ProUpgradeModal.kt)**:

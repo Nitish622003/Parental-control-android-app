@@ -124,6 +124,8 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     var isClaimingCode by remember { mutableStateOf(false) }
     var pairingErrorMessage by remember { mutableStateOf<String?>(null) }
 
+    var isBatteryOptIgnored by remember { mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)) }
+
     val grantedCount = listOf(
         hasUsageStatsPermission,
         hasOverlayPermission,
@@ -131,7 +133,8 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
         hasLocationPermission && hasBackgroundLocationPermission,
         hasTelephonyPermissions,
         hasMicrophonePermission,
-        hasContactsPermission
+        hasContactsPermission,
+        isBatteryOptIgnored
     ).count { it }
 
     val firestoreManager = remember { FirestoreManager() }
@@ -523,13 +526,13 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (grantedCount == 7) BrandEmeraldContainer else BrandIndigoContainer
+                                    color = if (grantedCount == 8) BrandEmeraldContainer else BrandIndigoContainer
                                 ) {
                                     Text(
-                                        text = "$grantedCount of 7 Active",
+                                        text = "$grantedCount of 8 Active",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (grantedCount == 7) BrandOnEmeraldContainer else BrandOnIndigoContainer,
+                                        color = if (grantedCount == 8) BrandOnEmeraldContainer else BrandOnIndigoContainer,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
@@ -538,7 +541,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(14.dp))
 
                             LinearProgressIndicator(
-                                progress = { grantedCount.toFloat() / 7f },
+                                progress = { grantedCount.toFloat() / 8f },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
@@ -635,6 +638,19 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                         icon = Icons.Rounded.Contacts,
                         isGranted = hasContactsPermission,
                         onClick = { contactsLauncher.launch(Manifest.permission.READ_CONTACTS) }
+                    )
+                }
+
+                item {
+                    PermissionCard(
+                        title = "Unrestricted Battery Background",
+                        description = "Prevents system task-killers from freezing protection when phone is locked.",
+                        icon = Icons.Rounded.BatteryChargingFull,
+                        isGranted = isBatteryOptIgnored,
+                        onClick = {
+                            BatteryOptimizationHelper.requestIgnoreBatteryOptimization(context)
+                            isBatteryOptIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
+                        }
                     )
                 }
 

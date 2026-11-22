@@ -193,6 +193,7 @@ fun DashboardContent(
     var bullyingAlertsList by remember { mutableStateOf(listOf<FirestoreManager.BullyingAlert>()) }
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
     var connectedDevices by remember { mutableStateOf(listOf<FirestoreManager.ChildDeviceInfo>()) }
+    var appInstallAlerts by remember { mutableStateOf(listOf<FirestoreManager.AppInstallAlert>()) }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
     val activeChildDevice = remember(connectedDevices, selectedDeviceId) {
         connectedDevices.find { it.deviceId == selectedDeviceId } ?: connectedDevices.firstOrNull()
@@ -262,6 +263,7 @@ fun DashboardContent(
         launch { firestoreManager.getConnectedDevicesFlow(email).collect { connectedDevices = it } }
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
         launch { firestoreManager.getActivePairingCodeFlow(email).collect { activePairingCode = it } }
+        launch { firestoreManager.getAppInstallAlertsFlow(email).collect { appInstallAlerts = it } }
     }
 
     LaunchedEffect(email, selectedRangeDays) {
@@ -405,6 +407,14 @@ fun DashboardContent(
                     connectedDevices = connectedDevices,
                     selectedDeviceId = activeChildDevice?.deviceId,
                     onSelectDevice = { selectedDeviceId = it },
+                    appInstallAlerts = appInstallAlerts,
+                    onReviewAppInstall = { alertId, pkg, shouldBlock ->
+                        scope.launch {
+                            firestoreManager.reviewAppInstall(email, alertId, pkg, shouldBlock)
+                            val statusMsg = if (shouldBlock) "App blocked on child device!" else "App allowed."
+                            android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     activePairingCode = activePairingCode,
                     isEmailVerified = isEmailVerified,
                     onGeneratePairingCode = {

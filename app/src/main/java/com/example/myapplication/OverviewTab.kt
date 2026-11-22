@@ -45,6 +45,8 @@ fun OverviewTab(
     connectedDevices: List<FirestoreManager.ChildDeviceInfo> = emptyList(),
     selectedDeviceId: String? = null,
     onSelectDevice: (String) -> Unit = {},
+    appInstallAlerts: List<FirestoreManager.AppInstallAlert> = emptyList(),
+    onReviewAppInstall: (String, String, Boolean) -> Unit = { _, _, _ -> },
     activePairingCode: FirestoreManager.PairingCodeInfo? = null,
     isEmailVerified: Boolean = true,
     onGeneratePairingCode: () -> Unit = {},
@@ -602,6 +604,49 @@ fun OverviewTab(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // ====================================================================
+        // NEW APP INSTALL NOTIFICATIONS & INSTANT APPROVAL (Micro-Component)
+        // ====================================================================
+        val pendingAppAlerts = appInstallAlerts.filter { it.actionTaken == "PENDING" && it.isInstall }
+        if (pendingAppAlerts.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "APP INSTALL ALERTS (${pendingAppAlerts.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandAmber
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = BrandAmberContainer
+                        ) {
+                            Text(
+                                text = "Action Required",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandOnAmberContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    pendingAppAlerts.forEach { alert ->
+                        AppInstallApprovalCard(
+                            alert = alert,
+                            onAllow = { onReviewAppInstall(alert.id, alert.packageName, false) },
+                            onBlock = { onReviewAppInstall(alert.id, alert.packageName, true) }
+                        )
                     }
                 }
             }

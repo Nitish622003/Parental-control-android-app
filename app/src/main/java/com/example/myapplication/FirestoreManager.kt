@@ -739,8 +739,18 @@ class FirestoreManager {
         }
     }
     
-    // --- App Install/Uninstall Alerts ---
-    
+    // --- App Install/Uninstall Alerts & Approval ---
+
+    data class AppInstallAlert(
+        val id: String = "",
+        val appName: String = "",
+        val packageName: String = "",
+        val isInstall: Boolean = true,
+        val timestamp: Long = 0L,
+        val isReviewed: Boolean = false,
+        val actionTaken: String = "PENDING" // "ALLOWED", "BLOCKED", "PENDING"
+    )
+
     suspend fun sendAppChangeAlert(familyId: String, appName: String, packageName: String, isInstall: Boolean) {
         try {
             val alertData = hashMapOf(
@@ -748,12 +758,71 @@ class FirestoreManager {
                 "appName" to appName,
                 "packageName" to packageName,
                 "isInstall" to isInstall,
-                "timestamp" to System.currentTimeMillis()
+                "timestamp" to System.currentTimeMillis(),
+                "isReviewed" to false,
+                "actionTaken" to "PENDING"
             )
             rulesCollection.document(sanitizeDocId(familyId)).collection("alerts").add(alertData).await()
             Log.d("FirestoreManager", "Successfully logged App Change alert")
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error logging App Change alert", e)
+        }
+    }
+
+    fun getAppInstallAlertsFlow(familyId: String): Flow<List<AppInstallAlert>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .collection("alerts")
+            .whereEqualTo("type", "APP_CHANGE")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to app alerts", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val alerts = snapshot.documents.mapNotNull { doc ->
+                        val appName = doc.getString("appName") ?: return@mapNotNull null
+                        val pkg = doc.getString("packageName") ?: ""
+                        val isInstall = doc.getBoolean("isInstall") ?: true
+                        val time = doc.getLong("timestamp") ?: 0L
+                        val reviewed = doc.getBoolean("isReviewed") ?: false
+                        val action = doc.getString("actionTaken") ?: "PENDING"
+                        AppInstallAlert(
+                            id = doc.id,
+                            appName = appName,
+                            packageName = pkg,
+                            isInstall = isInstall,
+                            timestamp = time,
+                            isReviewed = reviewed,
+                            actionTaken = action
+                        )
+                    }.sortedByDescending { it.timestamp }
+                    trySend(alerts)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun reviewAppInstall(familyId: String, alertId: String, packageName: String, shouldBlock: Boolean) {
+        try {
+            val action = if (shouldBlock) "BLOCKED" else "ALLOWED"
+            rulesCollection.document(sanitizeDocId(familyId))
+                .collection("alerts")
+                .document(alertId)
+                .update(mapOf("isReviewed" to true, "actionTaken" to action))
+                .await()
+
+            if (shouldBlock) {
+                val doc = rulesCollection.document(sanitizeDocId(familyId)).get().await()
+                val currentBlocked = doc.get("blockedApps") as? List<String> ?: emptyList()
+                if (!currentBlocked.contains(packageName)) {
+                    updateBlockedApps(familyId, currentBlocked + packageName)
+                }
+            }
+            Log.d("FirestoreManager", "Successfully reviewed app $packageName -> $action")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error reviewing app install", e)
         }
     }
 
