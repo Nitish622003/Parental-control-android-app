@@ -21,10 +21,14 @@ class AuthViewModel : ViewModel() {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState
 
+    private val _isEmailVerified = MutableStateFlow(auth.currentUser?.isEmailVerified ?: false)
+    val isEmailVerified: StateFlow<Boolean> = _isEmailVerified
+
     init {
         val currentUser = auth.currentUser
         if (currentUser != null) {
             _authState.value = AuthState.Success(currentUser.email ?: "Unknown user")
+            _isEmailVerified.value = currentUser.isEmailVerified
         }
     }
 
@@ -35,12 +39,20 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val result = auth.signInWithEmailAndPassword(email, pass).await()
-                _authState.value = AuthState.Success(result.user?.email ?: "Unknown user")
+                val user = result.user
+                _isEmailVerified.value = user?.isEmailVerified ?: false
+                _authState.value = AuthState.Success(user?.email ?: "Unknown user")
             } catch (e: Exception) {
                 // If sign-in fails, try creating the account
                 try {
                     val result = auth.createUserWithEmailAndPassword(email, pass).await()
-                    _authState.value = AuthState.Success(result.user?.email ?: "Unknown user")
+                    val user = result.user
+                    // Automatically trigger email verification on fresh account registration
+                    try {
+                        user?.sendEmailVerification()?.await()
+                    } catch (_: Exception) { }
+                    _isEmailVerified.value = user?.isEmailVerified ?: false
+                    _authState.value = AuthState.Success(user?.email ?: "Unknown user")
                 } catch (createException: Exception) {
                     _authState.value = AuthState.Error(createException.message ?: "Authentication failed")
                 }
@@ -48,8 +60,39 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    fun sendEmailVerification(onComplete: (Boolean, String?) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            try {
+                val user = auth.currentUser
+                if (user != null) {
+                    user.sendEmailVerification().await()
+                    onComplete(true, null)
+                } else {
+                    onComplete(false, "No authenticated user found.")
+                }
+            } catch (e: Exception) {
+                onComplete(false, e.localizedMessage ?: "Failed to send verification email.")
+            }
+        }
+    }
+
+    fun reloadVerificationStatus(onComplete: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                val user = auth.currentUser
+                user?.reload()?.await()
+                val verified = auth.currentUser?.isEmailVerified ?: false
+                _isEmailVerified.value = verified
+                onComplete(verified)
+            } catch (_: Exception) {
+                onComplete(_isEmailVerified.value)
+            }
+        }
+    }
+
     fun signOut() {
         auth.signOut()
+        _isEmailVerified.value = false
         _authState.value = AuthState.Idle
     }
 
@@ -76,7 +119,9 @@ class AuthViewModel : ViewModel() {
                     val idToken = credential.idToken
                     val authCredential = GoogleAuthProvider.getCredential(idToken, null)
                     val authResult = auth.signInWithCredential(authCredential).await()
-                    _authState.value = AuthState.Success(authResult.user?.email ?: "Unknown user")
+                    val user = authResult.user
+                    _isEmailVerified.value = user?.isEmailVerified ?: true
+                    _authState.value = AuthState.Success(user?.email ?: "Unknown user")
                 } else {
                     _authState.value = AuthState.Error("Unexpected credential type")
                 }

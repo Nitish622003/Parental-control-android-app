@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function checking whether user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper function checking whether the caller owns this family record
+    // Verifies email match (both raw and sanitized forms)
+    function isFamilyOwner(familyId) {
+      return isAuthenticated() && (
+        request.auth.token.email.lower() == familyId.lower() ||
+        request.auth.token.email.lower().replace("@", "_").replace(".", "_") == familyId.lower() ||
+        request.auth.token.email.lower().replace(".", "_") == familyId.lower()
+      );
+    }
+
+    // --- Primary Family Rules & Device Data ---
+    match /family_rules/{familyId} {
+      // Family documents are private and strictly accessible by their authenticated owner
+      allow read, write: if isFamilyOwner(familyId);
+
+      // Recursive rules for all subcollections (device, stats, alerts, sms_logs, call_logs, chores, subscription, wellbeing)
+      match /{allSubcollections=**} {
+        allow read, write: if isFamilyOwner(familyId);
+      }
+    }
+
+    // --- 6-Digit Pairing Codes for Safe Device Onboarding ---
+    match /pairing_codes/{code} {
+      // Read allowed to verify code validity before claiming
+      allow read: if true;
+      // Creation allowed by authenticated parents
+      allow create: if isAuthenticated();
+      // Updates allowed when child claims the code
+      allow update: if true;
+    }
+
+    // Deny all other access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

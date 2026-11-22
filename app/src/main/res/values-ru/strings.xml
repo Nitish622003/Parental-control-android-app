@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">Родительский Контроль</string>
+    <string name="accessibility_service_description">Эта служба необходима для функций родительского контроля, чтобы отслеживать запуск заблокированных приложений.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">Добро пожаловать!</string>
+    <string name="welcome_subtitle">Кто будет использовать это устройство?</string>
+    <string name="role_parent">Родитель</string>
+    <string name="role_parent_desc">Управляйте и контролируйте устройство вашего ребенка.</string>
+    <string name="role_child">Ребенок</string>
+    <string name="role_child_desc">Это устройство будет контролироваться родителем.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">Настройка устройства ребенка</string>
+    <string name="required_permissions">Необходимые разрешения</string>
+    <string name="permissions_subtitle">Чтобы защитить устройство, предоставьте следующие разрешения.</string>
+    <string name="perm_app_usage">Доступ к статистике приложений</string>
+    <string name="perm_app_usage_desc">Требуется, чтобы знать, какие приложения используются и как долго.</string>
+    <string name="perm_overlay">Поверх других приложений</string>
+    <string name="perm_overlay_desc">Требуется для отображения экрана блокировки при исчерпании лимита.</string>
+    <string name="perm_admin">Защита от удаления</string>
+    <string name="perm_admin_desc">Необходимо, чтобы ребенок не мог удалить это приложение.</string>
+    <string name="perm_location">Отслеживание местоположения</string>
+    <string name="perm_location_desc">Требуется для GPS-трекинга и геозон. Выберите \'Разрешать всегда\'.</string>
+    <string name="perm_telephony">Доступ к звонкам и SMS</string>
+    <string name="perm_telephony_desc">Требуется для фиксации звонков и сообщений в целях безопасности ребенка.</string>
+    <string name="grant">Разрешить</string>
+    <string name="enter_parent_email">Введите Email родителя</string>
+    <string name="complete_setup">Завершить настройку (Включить защиту)</string>
+    <string name="grant_permissions_email">Предоставить доступ и ввести Email</string>
+    <string name="cancel_setup">Отмена настройки</string>
+    <string name="monitoring_active">Защита активна</string>
+    <string name="monitoring_active_desc">Это устройство безопасно контролируется вашими родителями.</string>
+    <string name="send_sos_alert">ОТПРАВИТЬ СИГНАЛ SOS</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">Панель родителя</string>
+    <string name="logged_in_as">Безопасный вход выполнен как:</string>
+    <string name="sign_out">Выйти</string>
+    <string name="back">Назад</string>
+    <string name="instant_remote_lock">Мгновенная блокировка</string>
+    <string name="device_locked">Устройство сейчас ЗАБЛОКИРОВАНО</string>
+    <string name="device_unlocked">Устройство разблокировано</string>
+    <string name="screen_time_limit">Лимит экранного времени</string>
+    <string name="used_time">Использовано: %1$d из %2$d мин.</string>
+    <string name="limit_reached">Лимит исчерпан! Устройство заблокировано.</string>
+    <string name="daily_allowance">Дневная норма: %1$d мин.</string>
+    <string name="view_live_map">Открыть карту местоположения</string>
+    <string name="bedtime_schedule_title">Режим сна и расписание</string>
+    <string name="bedtime_schedule_desc">Блокировка устройства в часы сна</string>
+    <string name="web_filtering_title">Веб-фильтрация (Chrome)</string>
+    <string name="web_filtering_hint">например, facebook.com</string>
+    <string name="block">Блокировать</string>
+    <string name="remove">Удалить</string>
+    <string name="youtube_filtering_title">Фильтрация контента YouTube</string>
+    <string name="youtube_filtering_desc">Блокировка видеороликов по ключевым словам</string>
+    <string name="youtube_hint">например, Roblox</string>
+    <string name="add">Добавить</string>
+    <string name="app_blocker_title">Блокировка и лимиты приложений</string>
+    <string name="app_blocker_desc">Блокируйте приложения полностью или задавайте лимиты времени</string>
+    <string name="always_allowed">Всегда разрешенные (без лимитов)</string>
+    <string name="exempt">Исключение</string>
+    <string name="set_time_limit">Установить лимит</string>
+    <string name="edit_time_limit">Изменить лимит</string>
+    <string name="call_sms_logs_title">Журнал звонков и SMS</string>
+    <string name="call_sms_logs_desc">Последние звонки и сообщения с устройства ребенка</string>
+    <string name="recent_calls">Недавние звонки (%1$d)</string>
+    <string name="recent_sms">Недавние SMS (%1$d)</string>
+    <string name="no_call_logs">Звонков пока не зарегистрировано.</string>
+    <string name="no_sms_logs">Сообщений пока не зарегистрировано.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">Пробный период Pro (%1$d дн. осталось)</string>
+    <string name="pro_active">Подписка Pro активна</string>
+    <string name="free_plan_active">Бесплатный план активен</string>
+    <string name="upgrade_to_pro">Перейти на Pro</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">Лимит: максимум 3 приложения на бесплатном плане. Перейдите на Pro для снятия ограничений.</string>
+    <string name="free_web_limit_reached">Лимит: максимум 3 сайта на бесплатном плане. Перейдите на Pro для снятия ограничений.</string>
+    <string name="pro_feature_locked">Перейдите на Pro, чтобы разблокировать эту функцию!</string>
+    <string name="language_select">Язык</string>
+</resources>

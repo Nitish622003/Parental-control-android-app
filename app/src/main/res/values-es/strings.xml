@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Control Parental</string>
+    <string name="app_name">FamilyGuard: Control Parental</string>
     <string name="accessibility_service_description">Este servicio es necesario para que el control parental detecte cuando se abren aplicaciones bloqueadas.</string>
 
     <!-- Role Selection -->
@@ -31,7 +31,7 @@
     <string name="cancel_setup">Cancelar Configuración</string>
     <string name="monitoring_active">Monitoreo Activo</string>
     <string name="monitoring_active_desc">Este dispositivo está protegido y monitoreado por tu padre.</string>
-    <string name="send_sos_alert">🚨 ENVIAR ALERTA SOS</string>
+    <string name="send_sos_alert">ENVIAR ALERTA SOS DE EMERGENCIA</string>
 
     <!-- Parent Dashboard -->
     <string name="parent_dashboard_title">Panel del Padre</string>
@@ -39,11 +39,11 @@
     <string name="sign_out">Cerrar Sesión</string>
     <string name="back">Atrás</string>
     <string name="instant_remote_lock">Bloqueo Remoto Instantáneo</string>
-    <string name="device_locked">🚨 El dispositivo está BLOQUEADO</string>
+    <string name="device_locked">El dispositivo está BLOQUEADO</string>
     <string name="device_unlocked">El dispositivo está desbloqueado</string>
     <string name="screen_time_limit">Límite de Tiempo de Pantalla</string>
     <string name="used_time">Usado: %1$d / %2$d minutos</string>
-    <string name="limit_reached">⚠️ ¡Límite alcanzado! Dispositivo bloqueado.</string>
+    <string name="limit_reached">¡Límite alcanzado! Dispositivo bloqueado.</string>
     <string name="daily_allowance">Límite Diario: %1$d m</string>
     <string name="view_live_map">Ver Mapa de Ubicación en Vivo</string>
     <string name="bedtime_schedule_title">Modo Hora de Dormir / Horarios</string>
@@ -58,7 +58,7 @@
     <string name="add">Añadir</string>
     <string name="app_blocker_title">Bloqueador y Límites de Apps</string>
     <string name="app_blocker_desc">Bloquea aplicaciones por completo o establece límites específicos</string>
-    <string name="always_allowed">⭐ Siempre Permitido (Exento de límites)</string>
+    <string name="always_allowed">Siempre Permitido (Exento de límites)</string>
     <string name="exempt">Exento</string>
     <string name="set_time_limit">Establecer Límite</string>
     <string name="edit_time_limit">Editar Límite</string>
@@ -70,11 +70,11 @@
     <string name="no_sms_logs">No hay SMS registrados aún.</string>
 
     <!-- Pro Tier / Monetization -->
-    <string name="pro_trial_active">⭐ Prueba Pro Activa (%1$d días restantes)</string>
-    <string name="pro_active">👑 Miembro Pro Activo</string>
+    <string name="pro_trial_active">Prueba Pro Activa (%1$d días restantes)</string>
+    <string name="pro_active">Miembro Pro Activo</string>
     <string name="free_plan_active">Plan Gratuito Activo</string>
     <string name="upgrade_to_pro">Mejorar a Pro</string>
-    <string name="pro_badge">👑 PRO</string>
+    <string name="pro_badge">PRO</string>
     <string name="free_app_limit_reached">Límite Gratuito: Máximo 3 apps bloqueadas. Mejora a Pro para ilimitado.</string>
     <string name="free_web_limit_reached">Límite Gratuito: Máximo 3 sitios web bloqueados. Mejora a Pro para ilimitado.</string>
     <string name="pro_feature_locked">¡Mejora a Pro para desbloquear esta función!</string>

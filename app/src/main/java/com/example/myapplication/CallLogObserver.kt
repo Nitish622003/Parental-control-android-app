@@ -55,7 +55,8 @@ class CallLogObserver(
                             else -> "OTHER"
                         }
 
-                        Log.d("CallLogObserver", "New call logged: $number ($callType, ${duration}s)")
+                        val maskedNumber = SecurityUtils.maskPhoneNumber(number)
+                        Log.d("CallLogObserver", "New call logged: $maskedNumber ($callType, ${duration}s)")
 
                         scope.launch {
                             firestoreManager.logCall(familyId, number, duration, callType)

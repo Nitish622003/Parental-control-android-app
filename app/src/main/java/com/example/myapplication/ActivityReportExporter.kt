@@ -112,7 +112,8 @@ object ActivityReportExporter {
 
             rangeStats.appTotals.forEach { (pkg, ms) ->
                 val mins = ms / (1000 * 60)
-                csvBuilder.append("\"$pkg\",$mins\n")
+                val safePkg = SecurityUtils.sanitizeCsvCell(pkg)
+                csvBuilder.append("$safePkg,$mins\n")
             }
 
             val docsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)

@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">Ebeveyn Koruması</string>
+    <string name="accessibility_service_description">Bu hizmet, engellenen uygulamaların ne zaman açıldığını tespit etmek için ebeveyn denetimi özellikleri için gereklidir.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">Hoş Geldiniz!</string>
+    <string name="welcome_subtitle">Bu cihazı kim kullanacak?</string>
+    <string name="role_parent">Ebeveyn</string>
+    <string name="role_parent_desc">Çocuğunuzun cihazını güvenle yönetin ve izleyin.</string>
+    <string name="role_child">Çocuk</string>
+    <string name="role_child_desc">Bu cihaz bir ebeveyn tarafından yönetilecektir.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">Çocuk Cihazı Kurulumu</string>
+    <string name="required_permissions">Gerekli İzinler</string>
+    <string name="permissions_subtitle">Cihazı korumak ve izlemek için lütfen aşağıdaki izinleri verin.</string>
+    <string name="perm_app_usage">Uygulama Kullanım Erişimi</string>
+    <string name="perm_app_usage_desc">Hangi uygulamaların ne kadar süre kullanıldığını bilmek için gereklidir.</string>
+    <string name="perm_overlay">Diğer Uygulamaların Üzerinde Göster</string>
+    <string name="perm_overlay_desc">Süre sınırı dolduğunda kilit ekranı göstermek için gereklidir.</string>
+    <string name="perm_admin">Kaldırmayı Önle</string>
+    <string name="perm_admin_desc">Çocuğun bu uygulamayı silmesini önlemek için gereklidir.</string>
+    <string name="perm_location">Konum Takibi</string>
+    <string name="perm_location_desc">Konum takibi ve güvenli alanlar için gereklidir. \'Her zaman izin ver\'i seçin.</string>
+    <string name="perm_telephony">Arama ve SMS Erişimi</string>
+    <string name="perm_telephony_desc">Çocuk güvenliği için arama ve SMS kayıtlarını tutmak için gereklidir.</string>
+    <string name="grant">İzin Ver</string>
+    <string name="enter_parent_email">Ebeveyn E-postasını Girin</string>
+    <string name="complete_setup">Kurulumu Tamamla (Korumayı Etkinleştir)</string>
+    <string name="grant_permissions_email">İzinleri Ver ve E-posta Gir</string>
+    <string name="cancel_setup">Kurulumu İptal Et</string>
+    <string name="monitoring_active">Koruma Etkin</string>
+    <string name="monitoring_active_desc">Bu cihaz ebeveyniniz tarafından güvenle korunuyor ve izleniyor.</string>
+    <string name="send_sos_alert">ACİL DURUM SOS GÖNDER</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">Ebeveyn Paneli</string>
+    <string name="logged_in_as">Güvenli giriş yapıldı:</string>
+    <string name="sign_out">Çıkış Yap</string>
+    <string name="back">Geri</string>
+    <string name="instant_remote_lock">Anında Uzaktan Kilitleme</string>
+    <string name="device_locked">Cihaz şu anda KİLİTLİ</string>
+    <string name="device_unlocked">Cihazın kilidi açık</string>
+    <string name="screen_time_limit">Ekran Süresi Sınırı</string>
+    <string name="used_time">Kullanılan: %1$d / %2$d dakika</string>
+    <string name="limit_reached">Süre doldu! Cihaz kilitlendi.</string>
+    <string name="daily_allowance">Günlük İzin: %1$d dk.</string>
+    <string name="view_live_map">Canlı Konum Haritasını Gör</string>
+    <string name="bedtime_schedule_title">Uyku Zamanı / Zaman Çizelgesi</string>
+    <string name="bedtime_schedule_desc">Uyku saatlerinde cihazı kilitleyin</string>
+    <string name="web_filtering_title">Web Filtreleme (Chrome)</string>
+    <string name="web_filtering_hint">ör. facebook.com</string>
+    <string name="block">Engelle</string>
+    <string name="remove">Kaldır</string>
+    <string name="youtube_filtering_title">YouTube İçerik Filtresi</string>
+    <string name="youtube_filtering_desc">Belirli anahtar kelimeleri içeren videoları engelleyin</string>
+    <string name="youtube_hint">ör. Roblox</string>
+    <string name="add">Ekle</string>
+    <string name="app_blocker_title">Uygulama Engelleyici ve Sınırlar</string>
+    <string name="app_blocker_desc">Uygulamaları tamamen engelleyin veya süre sınırları koyun</string>
+    <string name="always_allowed">Her Zaman İzin Verilenler</string>
+    <string name="exempt">Muaf</string>
+    <string name="set_time_limit">Sınır Belirle</string>
+    <string name="edit_time_limit">Sınırı Düzenle</string>
+    <string name="call_sms_logs_title">Arama ve SMS Kayıtları</string>
+    <string name="call_sms_logs_desc">Çocuk cihazından son arama ve mesaj hareketleri</string>
+    <string name="recent_calls">Son Aramalar (%1$d)</string>
+    <string name="recent_sms">Son SMS\'ler (%1$d)</string>
+    <string name="no_call_logs">Henüz arama kaydı yok.</string>
+    <string name="no_sms_logs">Henüz SMS kaydı yok.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">Pro Deneme Etkin (%1$d gün kaldı)</string>
+    <string name="pro_active">Pro Üyelik Etkin</string>
+    <string name="free_plan_active">Ücretsiz Plan Etkin</string>
+    <string name="upgrade_to_pro">Pro\'ya Yükselt</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">Ücretsiz Plan Limiti: En fazla 3 uygulama engellenebilir. Sınırsız için Pro\'ya geçin.</string>
+    <string name="free_web_limit_reached">Ücretsiz Plan Limiti: En fazla 3 web sitesi engellenebilir. Sınırsız için Pro\'ya geçin.</string>
+    <string name="pro_feature_locked">Bu özelliği açmak için Pro\'ya yükseltin!</string>
+    <string name="language_select">Dil</string>
+</resources>

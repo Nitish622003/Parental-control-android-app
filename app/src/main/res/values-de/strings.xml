@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">Elternschutz</string>
+    <string name="accessibility_service_description">Dieser Dienst ist für die Kindersicherung erforderlich, um das Öffnen blockierter Apps zu erkennen.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">Willkommen!</string>
+    <string name="welcome_subtitle">Wer wird dieses Gerät verwenden?</string>
+    <string name="role_parent">Elternteil</string>
+    <string name="role_parent_desc">Verwalten und überwachen Sie das Gerät Ihres Kindes.</string>
+    <string name="role_child">Kind</string>
+    <string name="role_child_desc">Dieses Gerät wird von einem Elternteil verwaltet.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">Einrichtung des Kindergeräts</string>
+    <string name="required_permissions">Erforderliche Berechtigungen</string>
+    <string name="permissions_subtitle">Um dieses Gerät zu schützen, erteilen Sie bitte die folgenden Berechtigungen.</string>
+    <string name="perm_app_usage">Zugriff auf App-Nutzung</string>
+    <string name="perm_app_usage_desc">Erforderlich, um zu erfassen, welche Apps wie lange genutzt werden.</string>
+    <string name="perm_overlay">Über anderen Apps anzeigen</string>
+    <string name="perm_overlay_desc">Erforderlich, um Sperrbildschirme bei Erreichen von Zeitlimits anzuzeigen.</string>
+    <string name="perm_admin">Deinstallation verhindern</string>
+    <string name="perm_admin_desc">Erforderlich, um zu verhindern, dass das Kind diese App löscht.</string>
+    <string name="perm_location">Standortverfolgung</string>
+    <string name="perm_location_desc">Erforderlich für Live-Standort und Geofencing. Wählen Sie \'Immer zulassen\'.</string>
+    <string name="perm_telephony">Zugriff auf Anrufe &amp; SMS</string>
+    <string name="perm_telephony_desc">Erforderlich für die Protokollierung von Anrufen und SMS zur Kindersicherheit.</string>
+    <string name="grant">Erteilen</string>
+    <string name="enter_parent_email">E-Mail der Eltern eingeben</string>
+    <string name="complete_setup">Einrichtung abschließen (Schutz aktivieren)</string>
+    <string name="grant_permissions_email">Berechtigungen erteilen &amp; E-Mail eingeben</string>
+    <string name="cancel_setup">Einrichtung abbrechen</string>
+    <string name="monitoring_active">Überwachung aktiv</string>
+    <string name="monitoring_active_desc">Dieses Gerät wird von Ihren Eltern geschützt und überwacht.</string>
+    <string name="send_sos_alert">NOTFALL-SOS SENDEN</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">Eltern-Dashboard</string>
+    <string name="logged_in_as">Sicher angemeldet als:</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="back">Zurück</string>
+    <string name="instant_remote_lock">Sofortige Fernsperre</string>
+    <string name="device_locked">Gerät ist derzeit GESPERRT</string>
+    <string name="device_unlocked">Gerät ist entsperrt</string>
+    <string name="screen_time_limit">Bildschirmzeit-Limit</string>
+    <string name="used_time">Genutzt: %1$d / %2$d Minuten</string>
+    <string name="limit_reached">Limit erreicht! Gerät gesperrt.</string>
+    <string name="daily_allowance">Tägliches Limit: %1$d Min.</string>
+    <string name="view_live_map">Live-Standortkarte anzeigen</string>
+    <string name="bedtime_schedule_title">Schlafenszeit / Zeitplan</string>
+    <string name="bedtime_schedule_desc">Gerät während der Schlafenszeit sperren</string>
+    <string name="web_filtering_title">Webfilter (Chrome)</string>
+    <string name="web_filtering_hint">z. B. facebook.com</string>
+    <string name="block">Blockieren</string>
+    <string name="remove">Entfernen</string>
+    <string name="youtube_filtering_title">YouTube-Inhaltsfilter</string>
+    <string name="youtube_filtering_desc">YouTube-Videos mit bestimmten Schlüsselwörtern blockieren</string>
+    <string name="youtube_hint">z. B. Roblox</string>
+    <string name="add">Hinzufügen</string>
+    <string name="app_blocker_title">App-Blocker &amp; Limits</string>
+    <string name="app_blocker_desc">Apps vollständig blockieren oder Zeitlimits festlegen</string>
+    <string name="always_allowed">Immer erlaubt (von Limits ausgenommen)</string>
+    <string name="exempt">Ausgenommen</string>
+    <string name="set_time_limit">Zeitlimit festlegen</string>
+    <string name="edit_time_limit">Limit bearbeiten</string>
+    <string name="call_sms_logs_title">Anruf- &amp; SMS-Protokolle</string>
+    <string name="call_sms_logs_desc">Aktuelle Anruf- und SMS-Aktivitäten des Kindergeräts</string>
+    <string name="recent_calls">Letzte Anrufe (%1$d)</string>
+    <string name="recent_sms">Letzte SMS (%1$d)</string>
+    <string name="no_call_logs">Noch keine Anrufe aufgezeichnet.</string>
+    <string name="no_sms_logs">Noch keine SMS aufgezeichnet.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">Pro-Testphase aktiv (noch %1$d Tage)</string>
+    <string name="pro_active">Pro-Mitgliedschaft aktiv</string>
+    <string name="free_plan_active">Kostenloser Plan aktiv</string>
+    <string name="upgrade_to_pro">Auf Pro upgraden</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">Kostenloses Limit: Max. 3 blockierte Apps. Upgrade auf Pro für unbegrenzt.</string>
+    <string name="free_web_limit_reached">Kostenloses Limit: Max. 3 blockierte Websites. Upgrade auf Pro für unbegrenzt.</string>
+    <string name="pro_feature_locked">Upgrade auf Pro, um diese Funktion freizuschalten!</string>
+    <string name="language_select">Sprache</string>
+</resources>

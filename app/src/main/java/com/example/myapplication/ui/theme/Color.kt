@@ -3,45 +3,68 @@ package com.example.myapplication.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Premium Commercial Color Palette
-val EmeraldPrimary = Color(0xFF0F766E)
-val EmeraldOnPrimary = Color(0xFFFFFFFF)
-val EmeraldPrimaryContainer = Color(0xFFCCFBF1)
-val EmeraldOnPrimaryContainer = Color(0xFF115E59)
+// Modern Commercial Palette - Slate & Indigo & Mint
+val BrandIndigo = Color(0xFF4F46E5)
+val BrandIndigoLight = Color(0xFF818CF8)
+val BrandIndigoDark = Color(0xFF3730A3)
+val BrandIndigoContainer = Color(0xFFEEF2FF)
+val BrandOnIndigoContainer = Color(0xFF312E81)
 
-val OceanSecondary = Color(0xFF1E40AF)
-val OceanOnSecondary = Color(0xFFFFFFFF)
-val OceanSecondaryContainer = Color(0xFFDBEAFE)
-val OceanOnSecondaryContainer = Color(0xFF1E3A8A)
+val BrandCyan = Color(0xFF0EA5E9)
+val BrandCyanContainer = Color(0xFFE0F2FE)
+val BrandOnCyanContainer = Color(0xFF0369A1)
 
-val PremiumSoftBackground = Color(0xFFF8FAFC)
-val PremiumSoftSurface = Color(0xFFFFFFFF)
-val PremiumSurfaceContainer = Color(0xFFF1F5F9)
-val PremiumBorderStroke = Color(0xFFE2E8F0)
+val BrandEmerald = Color(0xFF10B981)
+val BrandEmeraldContainer = Color(0xFFD1FAE5)
+val BrandOnEmeraldContainer = Color(0xFF065F46)
 
-// Premium Dark Color Palette
-val EmeraldPrimaryDark = Color(0xFF2DD4BF)
-val EmeraldOnPrimaryDark = Color(0xFF042F2E)
-val EmeraldPrimaryContainerDark = Color(0xFF134E4A)
+val BrandAmber = Color(0xFFF59E0B)
+val BrandAmberContainer = Color(0xFFFEF3C7)
+val BrandOnAmberContainer = Color(0xFF92400E)
 
-val OceanSecondaryDark = Color(0xFF93C5FD)
-val OceanOnSecondaryDark = Color(0xFF1E3A8A)
-val OceanSecondaryContainerDark = Color(0xFF1E40AF)
+val BrandRose = Color(0xFFF43F5E)
+val BrandRoseContainer = Color(0xFFFFE4E6)
+val BrandOnRoseContainer = Color(0xFF9F1239)
 
-val PremiumDarkBackground = Color(0xFF0F172A)
-val PremiumDarkSurface = Color(0xFF1E293B)
-val PremiumDarkSurfaceContainer = Color(0xFF334155)
-val PremiumDarkBorderStroke = Color(0xFF475569)
+// Light Surfaces
+val SurfaceLight = Color(0xFFFFFFFF)
+val BackgroundLight = Color(0xFFF8FAFC)
+val SurfaceContainerLight = Color(0xFFF1F5F9)
+val SurfaceContainerHighLight = Color(0xFFE2E8F0)
+val OutlineLight = Color(0xFFCBD5E1)
+val TextPrimaryLight = Color(0xFF0F172A)
+val TextSecondaryLight = Color(0xFF64748B)
 
-// Gradient Brushes
-val HeroEmeraldGradient = Brush.verticalGradient(
-    colors = listOf(Color(0xFF0D9488), Color(0xFF0F766E))
+// Dark Surfaces
+val SurfaceDark = Color(0xFF131927)
+val BackgroundDark = Color(0xFF0B0F19)
+val SurfaceContainerDark = Color(0xFF1E2638)
+val SurfaceContainerHighDark = Color(0xFF28334A)
+val OutlineDark = Color(0xFF334155)
+val TextPrimaryDark = Color(0xFFF8FAFC)
+val TextSecondaryDark = Color(0xFF94A3B8)
+
+// Modern Gradients
+val PrimaryGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFF6366F1), Color(0xFF4F46E5))
 )
 
-val HeroOceanGradient = Brush.horizontalGradient(
-    colors = listOf(Color(0xFF2563EB), Color(0xFF1D4ED8))
+val AccentGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFF06B6D4), Color(0xFF3B82F6))
 )
 
-val SoftBackgroundGradient = Brush.verticalGradient(
-    colors = listOf(Color(0xFFF0FDF4), Color(0xFFF8FAFC))
+val SuccessGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFF10B981), Color(0xFF059669))
+)
+
+val WarningGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFFF59E0B), Color(0xFFD97706))
+)
+
+val DangerGradient = Brush.horizontalGradient(
+    colors = listOf(Color(0xFFF43F5E), Color(0xFFE11D48))
+)
+
+val CardGlowGradient = Brush.verticalGradient(
+    colors = listOf(Color(0x084F46E5), Color(0x00FFFFFF))
 )

@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">প্যারেন্টাল গার্ড</string>
+    <string name="accessibility_service_description">ব্লক করা অ্যাপ খোলা হলে শনাক্ত করার জন্য এই পরিষেবাটি প্রয়োজন।</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">স্বাগতম!</string>
+    <string name="welcome_subtitle">এই ডিভাইসটি কে ব্যবহার করবে?</string>
+    <string name="role_parent">অভিভাবক</string>
+    <string name="role_parent_desc">আপনার সন্তানের ডিভাইস সুরক্ষিতভাবে পর্যবেক্ষণ করুন।</string>
+    <string name="role_child">সন্তান</string>
+    <string name="role_child_desc">এই ডিভাইসটি অভিভাবক দ্বারা পরিচালিত হবে।</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">সন্তানের ডিভাইস সেটআপ</string>
+    <string name="required_permissions">প্রয়োজনীয় অনুমতি</string>
+    <string name="permissions_subtitle">ডিভাইসটি সুরক্ষিত ও পর্যবেক্ষণ করতে অনুগ্রহ করে অনুমতি দিন।</string>
+    <string name="perm_app_usage">অ্যাপ ব্যবহারের অনুমতি</string>
+    <string name="perm_app_usage_desc">কোন অ্যাপ কতক্ষণ ব্যবহৃত হচ্ছে তা জানতে এটি প্রয়োজন।</string>
+    <string name="perm_overlay">অন্যান্য অ্যাপের উপর প্রদর্শন</string>
+    <string name="perm_overlay_desc">সময় সীমা শেষ হলে লক স্ক্রিন দেখানোর জন্য প্রয়োজন।</string>
+    <string name="perm_admin">আনইনস্টল প্রতিরোধ</string>
+    <string name="perm_admin_desc">সন্তান যাতে অ্যাপটি মুছে ফেলতে না পারে সেজন্য প্রয়োজন।</string>
+    <string name="perm_location">লোকেশন ট্র্যাকিং</string>
+    <string name="perm_location_desc">লাইভ অবস্থান ও জিওফেন্সিংয়ের জন্য প্রয়োজন। \'সর্বদা অনুমতি দিন\' নির্বাচন করুন।</string>
+    <string name="perm_telephony">কল ও এসএমএস অ্যাক্সেস</string>
+    <string name="perm_telephony_desc">সন্তানের সুরক্ষার জন্য কল ও এসএমএস লগ সংরক্ষণ করা হয়।</string>
+    <string name="grant">অনুমতি দিন</string>
+    <string name="enter_parent_email">অভিভাবকের ইমেইল লিখুন</string>
+    <string name="complete_setup">সেটআপ সম্পন্ন করুন</string>
+    <string name="grant_permissions_email">অনুমতি দিন ও ইমেইল লিখুন</string>
+    <string name="cancel_setup">সেটআপ বাতিল করুন</string>
+    <string name="monitoring_active">সুরক্ষা সক্রিয় রয়েছে</string>
+    <string name="monitoring_active_desc">এই ডিভাইসটি আপনার অভিভাবক দ্বারা সুরক্ষিতভাবে পর্যবেক্ষণ করা হচ্ছে।</string>
+    <string name="send_sos_alert">জরুরি এসওএস পাঠান</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">প্যারেন্ট ড্যাশবোর্ড</string>
+    <string name="logged_in_as">নিরাপদে লগইন করেছেন:</string>
+    <string name="sign_out">লগআউট</string>
+    <string name="back">ফিরে যান</string>
+    <string name="instant_remote_lock">তাৎক্ষণিক রিমোট লক</string>
+    <string name="device_locked">ডিভাইসটি বর্তমানে লক করা আছে</string>
+    <string name="device_unlocked">ডিভাইসটি আনলক রয়েছে</string>
+    <string name="screen_time_limit">স্ক্রিন টাইম সীমা</string>
+    <string name="used_time">ব্যবহৃত: %1$d / %2$d মিনিট</string>
+    <string name="limit_reached">সীমা শেষ! ডিভাইসটি লক করা হয়েছে।</string>
+    <string name="daily_allowance">দৈনিক সীমা: %1$d মিনিট</string>
+    <string name="view_live_map">লাইভ লোকেশন ম্যাপ দেখুন</string>
+    <string name="bedtime_schedule_title">ঘুমের সময় / সময়সূচী</string>
+    <string name="bedtime_schedule_desc">ঘুমের সময় ডিভাইস লক রাখুন</string>
+    <string name="web_filtering_title">ওয়েব ফিল্টারিং (Chrome)</string>
+    <string name="web_filtering_hint">যেমন: facebook.com</string>
+    <string name="block">ব্লক করুন</string>
+    <string name="remove">মুছুন</string>
+    <string name="youtube_filtering_title">ইউটিউব কনটেন্ট ফিল্টার</string>
+    <string name="youtube_filtering_desc">নির্দিষ্ট কীওয়ার্ড সম্বলিত ভিডিও ব্লক করুন</string>
+    <string name="youtube_hint">যেমন: Roblox</string>
+    <string name="add">যোগ করুন</string>
+    <string name="app_blocker_title">অ্যাপ ব্লকার ও সীমা</string>
+    <string name="app_blocker_desc">অ্যাপ সম্পূর্ণরূপে ব্লক করুন বা সময় সীমা নির্ধারণ করুন</string>
+    <string name="always_allowed">সর্বদা অনুমোদিত</string>
+    <string name="exempt">ছাড়প্রাপ্ত</string>
+    <string name="set_time_limit">সময় নির্ধারণ করুন</string>
+    <string name="edit_time_limit">সময় পরিবর্তন করুন</string>
+    <string name="call_sms_logs_title">কল ও এসএমএস লগ</string>
+    <string name="call_sms_logs_desc">সন্তানের ডিভাইসের সাম্প্রতিক কল ও বার্তা</string>
+    <string name="recent_calls">সাম্প্রতিক কল (%1$d)</string>
+    <string name="recent_sms">সাম্প্রতিক এসএমএস (%1$d)</string>
+    <string name="no_call_logs">এখনও কোনো কল রেকর্ড নেই।</string>
+    <string name="no_sms_logs">এখনও কোনো এসএমএস রেকর্ড নেই।</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">প্রো ট্রায়াল সক্রিয় (%1$d দিন বাকি)</string>
+    <string name="pro_active">প্রো সদস্য সক্রিয়</string>
+    <string name="free_plan_active">ফ্রি প্ল্যান সক্রিয়</string>
+    <string name="upgrade_to_pro">প্রোতে আপগ্রেড করুন</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">ফ্রি সীমা: সর্বোচ্চ ৩টি অ্যাপ ব্লক করা যাবে। সীমাহীন ব্যবহারের জন্য প্রো নিন।</string>
+    <string name="free_web_limit_reached">ফ্রি সীমা: সর্বোচ্চ ৩টি ওয়েবসাইট ব্লক করা যাবে। সীমাহীন ব্যবহারের জন্য প্রো নিন।</string>
+    <string name="pro_feature_locked">এই ফিচারটি ব্যবহার করতে প্রোতে আপগ্রেড করুন!</string>
+    <string name="language_select">ভাষা</string>
+</resources>

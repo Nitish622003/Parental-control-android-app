@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">حارس الوالدين</string>
+    <string name="accessibility_service_description">هذه الخدمة مطلوبة لميزات الرقابة الأبوية للكشف عن فتح التطبيقات المحظورة.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">أهلاً بك!</string>
+    <string name="welcome_subtitle">من سيستخدم هذا الجهاز؟</string>
+    <string name="role_parent">ولي الأمر</string>
+    <string name="role_parent_desc">إدارة ومراقبة جهاز طفلك بأمان.</string>
+    <string name="role_child">الطفل</string>
+    <string name="role_child_desc">تتم إدارة هذا الجهاز من قِبل ولي الأمر.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">إعداد جهاز الطفل</string>
+    <string name="required_permissions">الأذونات المطلوبة</string>
+    <string name="permissions_subtitle">لحماية هذا الجهاز ومراقبته، يرجى منح الأذونات التالية.</string>
+    <string name="perm_app_usage">الوصول لبيانات الاستخدام</string>
+    <string name="perm_app_usage_desc">مطلوب لمعرفة التطبيقات المستخدمة ومدة استخدامها.</string>
+    <string name="perm_overlay">الظهور فوق التطبيقات الأخرى</string>
+    <string name="perm_overlay_desc">مطلوب لعرض شاشة القفل عند انتهاء الوقت المحدد.</string>
+    <string name="perm_admin">منع إلغاء التثبيت</string>
+    <string name="perm_admin_desc">مطلوب لمنع الطفل من حذف التطبيق بدون إذن.</string>
+    <string name="perm_location">تتبع الموقع الجغرافي</string>
+    <string name="perm_location_desc">مطلوب لتتبع الموقع الجغرافي وتحديد المناطق الآمنة. اختر \'طوال الوقت\'.</string>
+    <string name="perm_telephony">الوصول للمكالمات والرسائل</string>
+    <string name="perm_telephony_desc">مطلوب لتسجيل المكالمات والرسائل النصية لسلامة وأمان طفلك.</string>
+    <string name="grant">منح</string>
+    <string name="enter_parent_email">أدخل بريد ولي الأمر الإلكتروني</string>
+    <string name="complete_setup">إكمال الإعداد (تفعيل الحماية)</string>
+    <string name="grant_permissions_email">منح الأذونات وإدخال البريد الإلكتروني</string>
+    <string name="cancel_setup">إلغاء الإعداد</string>
+    <string name="monitoring_active">الحماية مفعلة</string>
+    <string name="monitoring_active_desc">هذا الجهاز محمي ومراقب بأمان بواسطة ولي أمرك.</string>
+    <string name="send_sos_alert">إرسال استغاثة طوارئ SOS</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">لوحة تحكم ولي الأمر</string>
+    <string name="logged_in_as">تم تسجيل الدخول بأمان كـ:</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="back">رجوع</string>
+    <string name="instant_remote_lock">القفل الفوري عن بُعد</string>
+    <string name="device_locked">الجهاز مقفل حالياً</string>
+    <string name="device_unlocked">الجهاز مفتوح</string>
+    <string name="screen_time_limit">الحد اليومي لوقت الشاشة</string>
+    <string name="used_time">المستخدم: %1$d / %2$d دقيقة</string>
+    <string name="limit_reached">تم بلوغ الحد المسموح! تم قفل الجهاز.</string>
+    <string name="daily_allowance">الوقت اليومي المسموح: %1$d دقيقة</string>
+    <string name="view_live_map">عرض خريطة الموقع المباشر</string>
+    <string name="bedtime_schedule_title">وضع وقت النوم والجدول</string>
+    <string name="bedtime_schedule_desc">قفل الجهاز تلقائياً أثناء ساعات النوم</string>
+    <string name="web_filtering_title">تصفية الويب (Chrome)</string>
+    <string name="web_filtering_hint">مثال: facebook.com</string>
+    <string name="block">حظر</string>
+    <string name="remove">إزالة</string>
+    <string name="youtube_filtering_title">تصفية محتوى YouTube</string>
+    <string name="youtube_filtering_desc">حظر مقاطع YouTube التي تحتوي على كلمات محددة</string>
+    <string name="youtube_hint">مثال: Roblox</string>
+    <string name="add">إضافة</string>
+    <string name="app_blocker_title">حظر التطبيقات وحدود الوقت</string>
+    <string name="app_blocker_desc">حظر التطبيقات كلياً أو تحديد وقت استخدام يومي</string>
+    <string name="always_allowed">مسموح دائماً (معفى من الحدود)</string>
+    <string name="exempt">معفى</string>
+    <string name="set_time_limit">تحديد حد الوقت</string>
+    <string name="edit_time_limit">تعديل الحد</string>
+    <string name="call_sms_logs_title">سجل المكالمات والرسائل</string>
+    <string name="call_sms_logs_desc">المكالمات والرسائل النصية الأخيرة من جهاز الطفل</string>
+    <string name="recent_calls">المكالمات الأخيرة (%1$d)</string>
+    <string name="recent_sms">الرسائل الأخيرة (%1$d)</string>
+    <string name="no_call_logs">لا توجد مكالمات مسجلة بعد.</string>
+    <string name="no_sms_logs">لا توجد رسائل مسجلة بعد.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">الفترة التجريبية Pro نشطة (متبقي %1$d يوم)</string>
+    <string name="pro_active">عضوية Pro نشطة</string>
+    <string name="free_plan_active">الخطة المجانية نشطة</string>
+    <string name="upgrade_to_pro">الترقية إلى Pro</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">الحد المجاني: 3 تطبيقات محظورة فقط. قم بالترقية للحصول على عدد غير محدود.</string>
+    <string name="free_web_limit_reached">الحد المجاني: 3 مواقع محظورة فقط. قم بالترقية للحصول على عدد غير محدود.</string>
+    <string name="pro_feature_locked">قم بالترقية إلى Pro لفتح هذه الميزة!</string>
+    <string name="language_select">اللغة</string>
+</resources>

@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">పేరెంటల్ గార్డ్</string>
+    <string name="accessibility_service_description">బ్లాక్ చేయబడిన యాప్‌లు ఎప్పుడు తెరవబడతాయో గుర్తించడానికి పేరెంటల్ కంట్రోల్ ఫీచర్‌లకు ఈ సేవ అవసరం.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">స్వాగతం!</string>
+    <string name="welcome_subtitle">ఈ పరికరాన్ని ఎవరు ఉపయోగిస్తారు?</string>
+    <string name="role_parent">తల్లిదండ్రులు</string>
+    <string name="role_parent_desc">మీ పిల్లల పరికరాన్ని సురక్షితంగా పర్యవేక్షించండి.</string>
+    <string name="role_child">పిల్లలు</string>
+    <string name="role_child_desc">ఈ పరికరం తల్లిదండ్రులచే నిర్వహించబడుతుంది.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">పిల్లల పరికర సెటప్</string>
+    <string name="required_permissions">అవసరమైన అనుమతులు</string>
+    <string name="permissions_subtitle">పరికరాన్ని రక్షించడానికి మరియు పర్యవేక్షించడానికి క్రింది అనుమతులను మంజూరు చేయండి.</string>
+    <string name="perm_app_usage">యాప్ వినియోగ యాక్సెస్</string>
+    <string name="perm_app_usage_desc">ఏ యాప్‌లు ఎంత సమయం ఉపయోగించబడుతున్నాయో తెలుసుకోవడానికి అవసరం.</string>
+    <string name="perm_overlay">ఇతర యాప్‌లపై ప్రదర్శించు</string>
+    <string name="perm_overlay_desc">సమయ పరిమితి ముగిసినప్పుడు లాక్ స్క్రీన్‌ను చూపించడానికి అవసరం.</string>
+    <string name="perm_admin">అన్‌ఇన్‌స్టాల్ నిరోధించు</string>
+    <string name="perm_admin_desc">పిల్లలు ఈ యాప్‌ను తొలగించకుండా నిరోధించడానికి అవసరం.</string>
+    <string name="perm_location">లొకేషన్ ట్రాకింగ్</string>
+    <string name="perm_location_desc">లైవ్ లొకేషన్ మరియు జియోఫెన్స్‌ల కోసం అవసరం. \'ఎల్లప్పుడూ అనుమతించు\' ఎంచుకోండి.</string>
+    <string name="perm_telephony">కాల్స్ &amp; SMS యాక్సెస్</string>
+    <string name="perm_telephony_desc">పిల్లల భద్రత కోసం కాల్స్ మరియు సందేశాలను రికార్డ్ చేయడానికి అవసరం.</string>
+    <string name="grant">అనుమతించు</string>
+    <string name="enter_parent_email">తల్లిదండ్రుల ఇమెయిల్‌ను నమోదు చేయండి</string>
+    <string name="complete_setup">సెటప్ పూర్తి చేయండి (రక్షణను ప్రారంభించు)</string>
+    <string name="grant_permissions_email">అనుమతులు ఇవ్వండి &amp; ఇమెయిల్ నమోదు చేయండి</string>
+    <string name="cancel_setup">రద్దు చేయండి</string>
+    <string name="monitoring_active">రక్షణ సక్రియంగా ఉంది</string>
+    <string name="monitoring_active_desc">ఈ పరికరం మీ తల్లిదండ్రులచే సురక్షితంగా పర్యవేక్షించబడుతోంది.</string>
+    <string name="send_sos_alert">అత్యవసర SOS పంపండి</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">తల్లిదండ్రుల డ్యాష్‌బోర్డ్</string>
+    <string name="logged_in_as">సురక్షితంగా లాగిన్ అయ్యారు:</string>
+    <string name="sign_out">లాగ్ అవుట్</string>
+    <string name="back">వెనుకకు</string>
+    <string name="instant_remote_lock">తక్షణ రిమోట్ లాక్</string>
+    <string name="device_locked">పరికరం ప్రస్తుతం లాక్ చేయబడింది</string>
+    <string name="device_unlocked">పరికరం అన్‌లాక్ చేయబడింది</string>
+    <string name="screen_time_limit">స్క్రీన్ సమయ పరిమితి</string>
+    <string name="used_time">వాడిన సమయం: %1$d / %2$d నిమిషాలు</string>
+    <string name="limit_reached">పరిమితి ముగిసింది! పరికరం లాక్ చేయబడింది.</string>
+    <string name="daily_allowance">రోజువారీ పరిమితి: %1$d నిమిషాలు</string>
+    <string name="view_live_map">లైవ్ లొకేషన్ మ్యాప్ చూడండి</string>
+    <string name="bedtime_schedule_title">నిద్ర సమయం / షెడ్యూల్</string>
+    <string name="bedtime_schedule_desc">నిద్ర వేళల్లో పరికరాన్ని లాక్ చేయండి</string>
+    <string name="web_filtering_title">వెబ్ ఫిల్టరింగ్ (Chrome)</string>
+    <string name="web_filtering_hint">ఉదా: facebook.com</string>
+    <string name="block">బ్లాక్ చేయండి</string>
+    <string name="remove">తొలగించండి</string>
+    <string name="youtube_filtering_title">యూట్యూబ్ కంటెంట్ ఫిల్టర్</string>
+    <string name="youtube_filtering_desc">నిర్దిష్ట పదాలు కలిగిన వీడియోలను బ్లాక్ చేయండి</string>
+    <string name="youtube_hint">ఉదా: Roblox</string>
+    <string name="add">జోడించండి</string>
+    <string name="app_blocker_title">యాప్ బ్లాకర్ &amp; పరిమితులు</string>
+    <string name="app_blocker_desc">యాప్‌లను పూర్తిగా బ్లాక్ చేయండి లేదా సమయ పరిమితులను సెట్ చేయండి</string>
+    <string name="always_allowed">ఎల్లప్పుడూ అనుమతించబడినవి</string>
+    <string name="exempt">మినహాయింపు</string>
+    <string name="set_time_limit">పరిమితిని సెట్ చేయండి</string>
+    <string name="edit_time_limit">పరిమితిని మార్చండి</string>
+    <string name="call_sms_logs_title">కాల్స్ &amp; SMS లాగ్‌లు</string>
+    <string name="call_sms_logs_desc">పిల్లల పరికరం నుండి ఇటీవలి కాల్స్ మరియు సందేశాలు</string>
+    <string name="recent_calls">ఇటీవలి కాల్స్ (%1$d)</string>
+    <string name="recent_sms">ఇటీవలి SMSలు (%1$d)</string>
+    <string name="no_call_logs">ఇంకా కాల్స్ ఏవీ నమోదు కాలేదు.</string>
+    <string name="no_sms_logs">ఇంకా సందేశాలు ఏవీ నమోదు కాలేదు.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">ప్రో ట్రయల్ సక్రియంగా ఉంది (%1$d రోజులు మిగిలి ఉన్నాయి)</string>
+    <string name="pro_active">ప్రో సభ్యత్వం సక్రియంగా ఉంది</string>
+    <string name="free_plan_active">ఉచిత ప్లాన్ సక్రియంగా ఉంది</string>
+    <string name="upgrade_to_pro">ప్రోకి అప్‌గ్రేడ్ అవ్వండి</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">ఉచిత ప్లాన్ పరిమితి: గరిష్టంగా 3 యాప్‌లు. అపరిమితం కోసం ప్రోకి మారండి.</string>
+    <string name="free_web_limit_reached">ఉచిత ప్లాన్ పరిమితి: గరిష్టంగా 3 వెబ్‌సైట్‌లు. అపరిమితం కోసం ప్రోకి మారండి.</string>
+    <string name="pro_feature_locked">ఈ ఫీచర్‌ని అన్‌లాక్ చేయడానికి ప్రోకి అప్‌గ్రేడ్ అవ్వండి!</string>
+    <string name="language_select">భాష</string>
+</resources>

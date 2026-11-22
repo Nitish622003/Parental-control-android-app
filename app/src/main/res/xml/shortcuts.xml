@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="parent_dashboard"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_parent_dashboard_short"
+        android:shortcutLongLabel="@string/shortcut_parent_dashboard_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.myapplication"
+            android:targetClass="com.example.myapplication.MainActivity"
+            android:data="https://familyguard.app/parent" />
+        <capability android:name="actions.intent.OPEN_APP_FEATURE" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="location_tracker"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_location_short"
+        android:shortcutLongLabel="@string/shortcut_location_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.myapplication"
+            android:targetClass="com.example.myapplication.MainActivity"
+            android:data="https://familyguard.app/location" />
+        <capability android:name="actions.intent.GET_LOCATION" />
+    </shortcut>
+</shortcuts>

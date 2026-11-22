@@ -268,6 +268,19 @@ class AppMonitorService : AccessibilityService() {
                 }
             }
 
+            // Listen to Firestore for Remote Unlink by Parent
+            val myDeviceId = PrefsManager.getOrCreateDeviceId(this@AppMonitorService)
+            serviceScope.launch {
+                kotlinx.coroutines.delay(3000L)
+                firestoreManager.isDeviceLinkedFlow(familyId, myDeviceId).collectLatest { isLinked ->
+                    if (!isLinked) {
+                        Log.w("AppMonitor", "Device $myDeviceId was remotely unlinked by parent. Resetting local pairing.")
+                        PrefsManager.saveFamilyId(this@AppMonitorService, "")
+                        removeBlockScreen()
+                    }
+                }
+            }
+
             // Listen to Firestore for Remote Lock Status
             serviceScope.launch {
                 firestoreManager.getRemoteLockStatusFlow(familyId).collectLatest { locked ->
@@ -470,9 +483,9 @@ class AppMonitorService : AccessibilityService() {
             lastActiveAppName = packageName
             syncDeviceHealth()
             
-            // Settings Anti-Bypass Guard: Block Android System Settings
-            if (packageName == "com.android.settings") {
-                showBlockScreen("com.android.settings")
+            // Anti-Bypass Guard: Block Android System Settings, Package Installers, and OEM Security Centers
+            if (SecurityUtils.TAMPER_GUARD_PACKAGES.contains(packageName)) {
+                showBlockScreen(packageName)
                 return
             }
             
@@ -748,28 +761,38 @@ class AppMonitorService : AccessibilityService() {
     }
 
     private fun showPinDialog() {
+        val remainingLockout = PrefsManager.getRemainingLockoutSeconds(this)
+        if (remainingLockout > 0) {
+            android.widget.Toast.makeText(this, "Too many failed attempts. Locked for $remainingLockout seconds.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+
         val builder = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Light_Dialog)
         builder.setTitle("Enter Parent PIN")
 
         val input = android.widget.EditText(this)
         input.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
         input.setPadding(32, 32, 32, 32)
+        // Anti-Tapjacking protection: discard touch events if window is obscured by another overlay
+        input.filterTouchesWhenObscured = true
         builder.setView(input)
 
         builder.setPositiveButton("Unlock") { _, _ ->
             val enteredPin = input.text.toString().trim()
             val savedPin = parentPin
-            val isCorrect = if (savedPin != null) {
-                PrefsManager.hashPin(enteredPin) == PrefsManager.hashPin(savedPin)
-            } else {
-                PrefsManager.verifyParentPin(this, enteredPin)
-            }
+            val isCorrect = PrefsManager.verifyParentPin(this, enteredPin) ||
+                (savedPin != null && (enteredPin == savedPin || PrefsManager.hashPin(enteredPin) == savedPin))
 
             if (isCorrect) {
                 removeBlockScreen()
                 android.widget.Toast.makeText(this, "Device Unlocked for Maintenance", android.widget.Toast.LENGTH_SHORT).show()
             } else {
-                android.widget.Toast.makeText(this, "Incorrect PIN!", android.widget.Toast.LENGTH_SHORT).show()
+                val postLockout = PrefsManager.getRemainingLockoutSeconds(this)
+                if (postLockout > 0) {
+                    android.widget.Toast.makeText(this, "Too many failed attempts! Locked for $postLockout seconds.", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    android.widget.Toast.makeText(this, "Incorrect PIN!", android.widget.Toast.LENGTH_SHORT).show()
+                }
             }
         }
         builder.setNegativeButton("Cancel", null)
@@ -849,8 +872,18 @@ class AppMonitorService : AccessibilityService() {
             lastActiveTimestamp = lastActiveTime
         )
 
+        val deviceInfo = DeviceInfoHelper.collectDeviceInfo(this).copy(
+            batteryLevel = batteryPct,
+            isCharging = isCharging,
+            networkType = connType,
+            isScreenOn = isScreenOn,
+            activeAppName = lastActiveAppName,
+            lastSeenTimestamp = lastActiveTime
+        )
+
         serviceScope.launch(Dispatchers.IO) {
             firestoreManager.updateDeviceHealth(familyId, health)
+            firestoreManager.registerOrUpdateDevice(familyId, deviceInfo)
         }
     }
 

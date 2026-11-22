@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Parental Guard</string>
+    <string name="app_name">FamilyGuard: Parental Control</string>
     <string name="accessibility_service_description">This service is required for Parental Control features to detect when blocked apps are opened.</string>
 
     <!-- Role Selection -->
@@ -31,19 +31,25 @@
     <string name="cancel_setup">Cancel Setup</string>
     <string name="monitoring_active">Monitoring Active</string>
     <string name="monitoring_active_desc">This device is protected and monitored by your parent.</string>
-    <string name="send_sos_alert">🚨 SEND SOS ALERT</string>
+    <string name="send_sos_alert">SEND EMERGENCY SOS</string>
 
     <!-- Parent Dashboard -->
     <string name="parent_dashboard_title">Parent Dashboard</string>
     <string name="logged_in_as">Logged in securely as:</string>
     <string name="sign_out">Sign Out</string>
     <string name="back">Back</string>
+
+    <!-- App Actions / Assistant Shortcuts for AEO -->
+    <string name="shortcut_parent_dashboard_short" translatable="false">Parent Controls</string>
+    <string name="shortcut_parent_dashboard_long" translatable="false">Open FamilyGuard Parent Dashboard</string>
+    <string name="shortcut_location_short" translatable="false">Child Location</string>
+    <string name="shortcut_location_long" translatable="false">Track Child Live GPS Location</string>
     <string name="instant_remote_lock">Instant Remote Lock</string>
-    <string name="device_locked">🚨 Device is currently LOCKED</string>
+    <string name="device_locked">Device is currently LOCKED</string>
     <string name="device_unlocked">Device is unlocked</string>
     <string name="screen_time_limit">Screen Time Limit</string>
     <string name="used_time">Used: %1$d / %2$d minutes</string>
-    <string name="limit_reached">⚠️ Limit reached! Device blocked.</string>
+    <string name="limit_reached">Limit reached! Device blocked.</string>
     <string name="daily_allowance">Daily Allowance: %1$d m</string>
     <string name="view_live_map">View Live Location Map</string>
     <string name="bedtime_schedule_title">Bedtime / Schedule Mode</string>
@@ -58,7 +64,7 @@
     <string name="add">Add</string>
     <string name="app_blocker_title">App Blocker &amp; Limits</string>
     <string name="app_blocker_desc">Block apps entirely, or set specific time limits</string>
-    <string name="always_allowed">⭐ Always Allowed (Exempt from limits)</string>
+    <string name="always_allowed">Always Allowed (Exempt from limits)</string>
     <string name="exempt">Exempt</string>
     <string name="set_time_limit">Set Time Limit</string>
     <string name="edit_time_limit">Edit Time Limit</string>
@@ -70,11 +76,11 @@
     <string name="no_sms_logs">No SMS logs recorded yet.</string>
 
     <!-- Pro Tier / Monetization -->
-    <string name="pro_trial_active">⭐ Pro Trial Active (%1$d days remaining)</string>
-    <string name="pro_active">👑 Pro Member Active</string>
+    <string name="pro_trial_active">Pro Trial Active (%1$d days remaining)</string>
+    <string name="pro_active">Pro Member Active</string>
     <string name="free_plan_active">Free Plan Active</string>
     <string name="upgrade_to_pro">Upgrade to Pro</string>
-    <string name="pro_badge">👑 PRO</string>
+    <string name="pro_badge">PRO</string>
     <string name="free_app_limit_reached">Free Plan Limit: Max 3 blocked apps on free plan. Upgrade to Pro for unlimited.</string>
     <string name="free_web_limit_reached">Free Plan Limit: Max 3 blocked websites on free plan. Upgrade to Pro for unlimited.</string>
     <string name="pro_feature_locked">Upgrade to Pro to unlock this feature!</string>

@@ -67,7 +67,7 @@ class LocationService : Service() {
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(locationResult: LocationResult) {
                 for (location in locationResult.locations) {
-                    Log.d("LocationService", "New location: ${location.latitude}, ${location.longitude}")
+                    Log.d("LocationService", "Location update received successfully.")
                     pushLocationToFirestore(location)
                 }
             }

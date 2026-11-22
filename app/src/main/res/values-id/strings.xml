@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">Pengawas Orang Tua</string>
+    <string name="accessibility_service_description">Layanan ini diperlukan untuk mendeteksi saat aplikasi yang diblokir dibuka.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">Selamat Datang!</string>
+    <string name="welcome_subtitle">Siapa yang akan menggunakan perangkat ini?</string>
+    <string name="role_parent">Orang Tua</string>
+    <string name="role_parent_desc">Kelola dan pantau perangkat anak Anda.</string>
+    <string name="role_child">Anak</string>
+    <string name="role_child_desc">Perangkat ini akan dikelola dan diawasi oleh orang tua.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">Pengaturan Perangkat Anak</string>
+    <string name="required_permissions">Izin yang Diperlukan</string>
+    <string name="permissions_subtitle">Untuk memantau dan melindungi perangkat ini, mohon berikan izin berikut.</string>
+    <string name="perm_app_usage">Akses Penggunaan Aplikasi</string>
+    <string name="perm_app_usage_desc">Diperlukan untuk mengetahui aplikasi mana yang digunakan dan berapa lama.</string>
+    <string name="perm_overlay">Tampilkan di Atas Aplikasi Lain</string>
+    <string name="perm_overlay_desc">Diperlukan untuk menampilkan layar kunci saat batas waktu tercapai.</string>
+    <string name="perm_admin">Cegah Penghapusan Aplikasi</string>
+    <string name="perm_admin_desc">Diperlukan untuk mencegah anak menghapus aplikasi pengawas ini.</string>
+    <string name="perm_location">Pelacakan Lokasi</string>
+    <string name="perm_location_desc">Diperlukan untuk memantau lokasi GPS dan zona aman. Pilih \'Sepanjang waktu\'.</string>
+    <string name="perm_telephony">Akses Panggilan &amp; SMS</string>
+    <string name="perm_telephony_desc">Diperlukan untuk mencatat log panggilan dan pesan teks demi keamanan anak.</string>
+    <string name="grant">Izinkan</string>
+    <string name="enter_parent_email">Masukkan Email Orang Tua</string>
+    <string name="complete_setup">Selesaikan Pengaturan (Aktifkan Pemantauan)</string>
+    <string name="grant_permissions_email">Berikan Izin &amp; Masukkan Email</string>
+    <string name="cancel_setup">Batalkan Pengaturan</string>
+    <string name="monitoring_active">Pemantauan Aktif</string>
+    <string name="monitoring_active_desc">Perangkat ini dilindungi dan dipantau oleh orang tua Anda.</string>
+    <string name="send_sos_alert">KIRIM SINYAL DARURAT SOS</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">Dasbor Orang Tua</string>
+    <string name="logged_in_as">Masuk dengan aman sebagai:</string>
+    <string name="sign_out">Keluar</string>
+    <string name="back">Kembali</string>
+    <string name="instant_remote_lock">Kunci Jarak Jauh Instan</string>
+    <string name="device_locked">Perangkat saat ini DIKUNCI</string>
+    <string name="device_unlocked">Perangkat terbuka</string>
+    <string name="screen_time_limit">Batas Waktu Layar</string>
+    <string name="used_time">Terpakai: %1$d / %2$d menit</string>
+    <string name="limit_reached">Batas tercapai! Perangkat diblokir.</string>
+    <string name="daily_allowance">Kuota Harian: %1$d m</string>
+    <string name="view_live_map">Lihat Peta Lokasi Langsung</string>
+    <string name="bedtime_schedule_title">Mode Waktu Tidur / Jadwal</string>
+    <string name="bedtime_schedule_desc">Kunci perangkat selama jam tidur</string>
+    <string name="web_filtering_title">Penyaringan Web (Chrome)</string>
+    <string name="web_filtering_hint">contoh: facebook.com</string>
+    <string name="block">Blokir</string>
+    <string name="remove">Hapus</string>
+    <string name="youtube_filtering_title">Penyaringan Konten YouTube</string>
+    <string name="youtube_filtering_desc">Blokir video YouTube yang memuat kata kunci tertentu</string>
+    <string name="youtube_hint">contoh: Roblox</string>
+    <string name="add">Tambah</string>
+    <string name="app_blocker_title">Pemblokir &amp; Batas Aplikasi</string>
+    <string name="app_blocker_desc">Blokir aplikasi sepenuhnya atau atur batas waktu khusus</string>
+    <string name="always_allowed">Selalu Diizinkan (Bebas batas)</string>
+    <string name="exempt">Bebas</string>
+    <string name="set_time_limit">Atur Batas Waktu</string>
+    <string name="edit_time_limit">Ubah Batas Waktu</string>
+    <string name="call_sms_logs_title">Log Panggilan &amp; SMS</string>
+    <string name="call_sms_logs_desc">Aktivitas panggilan dan pesan terbaru dari perangkat anak</string>
+    <string name="recent_calls">Panggilan Terbaru (%1$d)</string>
+    <string name="recent_sms">SMS Terbaru (%1$d)</string>
+    <string name="no_call_logs">Belum ada panggilan yang tercatat.</string>
+    <string name="no_sms_logs">Belum ada SMS yang tercatat.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">Uji Coba Pro Aktif (sisa %1$d hari)</string>
+    <string name="pro_active">Anggota Pro Aktif</string>
+    <string name="free_plan_active">Paket Gratis Aktif</string>
+    <string name="upgrade_to_pro">Tingkatkan ke Pro</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">Batas Paket Gratis: Maksimal 3 aplikasi diblokir. Tingkatkan ke Pro untuk tanpa batas.</string>
+    <string name="free_web_limit_reached">Batas Paket Gratis: Maksimal 3 situs web diblokir. Tingkatkan ke Pro untuk tanpa batas.</string>
+    <string name="pro_feature_locked">Tingkatkan ke Pro untuk membuka fitur ini!</string>
+    <string name="language_select">Bahasa</string>
+</resources>

@@ -1,17 +1,29 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.theme.BrandIndigo
+import com.example.myapplication.ui.theme.PrimaryGradient
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
-import java.util.UUID
-
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,6 +42,8 @@ fun LocationTrackerScreen(
         position = CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 2f)
     }
 
+    val scope = rememberCoroutineScope()
+
     // Auto-center map on child when location updates
     LaunchedEffect(childLocation) {
         childLocation?.let { (lat, lng, _) ->
@@ -40,18 +54,36 @@ fun LocationTrackerScreen(
         }
     }
 
-    val scope = rememberCoroutineScope()
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Location Tracker") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Text("←", style = MaterialTheme.typography.titleLarge)
+                title = {
+                    Column {
+                        Text("Live GPS & Geofencing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (childLocation != null) "Signal Active • ${childLocation!!.third} km/h" else "Connecting to satellite...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
-                actions = { LanguageSelectorDropdown() }
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                },
+                actions = {
+                    LanguageSelectorDropdown()
+                    Spacer(modifier = Modifier.width(8.dp))
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
@@ -59,11 +91,10 @@ fun LocationTrackerScreen(
             GoogleMap(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = cameraPositionState,
-                uiSettings = MapUiSettings(zoomControlsEnabled = true),
+                uiSettings = MapUiSettings(zoomControlsEnabled = false, compassEnabled = true),
                 onMapLongClick = { latLng ->
-                    // Add a new 100m geofence on long press
                     val newGeofence = FirestoreManager.GeofenceRule(
-                        id = "fence_${UUID.randomUUID().toString().take(8)}",
+                        id = "zone_${UUID.randomUUID().toString().take(6)}",
                         lat = latLng.latitude,
                         lng = latLng.longitude,
                         radiusMeters = 100f
@@ -79,7 +110,7 @@ fun LocationTrackerScreen(
                     Marker(
                         state = MarkerState(position = LatLng(lat, lng)),
                         title = "Child's Location",
-                        snippet = if (speed > 0) "Speed: $speed km/h" else "Last seen recently"
+                        snippet = if (speed > 0) "Current Speed: $speed km/h" else "Device Located"
                     )
                 }
 
@@ -88,15 +119,78 @@ fun LocationTrackerScreen(
                     Circle(
                         center = LatLng(fence.lat, fence.lng),
                         radius = fence.radiusMeters.toDouble(),
-                        fillColor = androidx.compose.ui.graphics.Color(0x220000FF), // Semi-transparent blue
-                        strokeColor = androidx.compose.ui.graphics.Color.Blue,
-                        strokeWidth = 2f
+                        fillColor = Color(0x334F46E5),
+                        strokeColor = BrandIndigo,
+                        strokeWidth = 3f
                     )
                     Marker(
                         state = MarkerState(position = LatLng(fence.lat, fence.lng)),
-                        title = "Geofence: ${fence.id}",
-                        snippet = "Radius: ${fence.radiusMeters}m"
+                        title = "Safe Zone: ${fence.id}",
+                        snippet = "Radius: ${fence.radiusMeters.toInt()}m"
                     )
+                }
+            }
+
+            // Recenter Floating Action Button
+            FloatingActionButton(
+                onClick = {
+                    childLocation?.let { (lat, lng, _) ->
+                        cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(lat, lng), 16f)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp),
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = BrandIndigo,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
+            ) {
+                Icon(Icons.Rounded.MyLocation, contentDescription = "Recenter")
+            }
+
+            // Floating Tip Card at Bottom
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(BrandIndigo.copy(alpha = 0.12f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = BrandIndigo,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Geofence Safety Zones",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Long-press anywhere on the map to place a 100m safe zone perimeter.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

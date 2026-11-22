@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">Contrôle Parental</string>
+    <string name="accessibility_service_description">Ce service est requis pour détecter l\'ouverture d\'applications bloquées dans le cadre du contrôle parental.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">Bienvenue !</string>
+    <string name="welcome_subtitle">Qui va utiliser cet appareil ?</string>
+    <string name="role_parent">Parent</string>
+    <string name="role_parent_desc">Gérez et surveillez l\'appareil de votre enfant.</string>
+    <string name="role_child">Enfant</string>
+    <string name="role_child_desc">Cet appareil sera géré et protégé par un parent.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">Configuration de l\'appareil enfant</string>
+    <string name="required_permissions">Autorisations requises</string>
+    <string name="permissions_subtitle">Pour surveiller et protéger cet appareil, veuillez accorder les autorisations suivantes.</string>
+    <string name="perm_app_usage">Accès aux données d\'utilisation</string>
+    <string name="perm_app_usage_desc">Requis pour savoir quelles applications sont utilisées et pendant combien de temps.</string>
+    <string name="perm_overlay">Afficher par-dessus d\'autres apps</string>
+    <string name="perm_overlay_desc">Requis pour afficher l\'écran de verrouillage lorsque la limite de temps est atteinte.</string>
+    <string name="perm_admin">Empêcher la désinstallation</string>
+    <string name="perm_admin_desc">Requis pour empêcher l\'enfant de supprimer cette application.</string>
+    <string name="perm_location">Suivi de localisation</string>
+    <string name="perm_location_desc">Requis pour suivre la position et définir des zones géofence. Sélectionnez \'Toujours autoriser\'.</string>
+    <string name="perm_telephony">Accès aux appels et SMS</string>
+    <string name="perm_telephony_desc">Requis pour enregistrer les appels et SMS afin d\'assurer la sécurité de l\'enfant.</string>
+    <string name="grant">Accorder</string>
+    <string name="enter_parent_email">Entrez l\'adresse e-mail du parent</string>
+    <string name="complete_setup">Terminer la configuration (Activer le moniteur)</string>
+    <string name="grant_permissions_email">Accorder les autorisations &amp; entrer l\'e-mail</string>
+    <string name="cancel_setup">Annuler la configuration</string>
+    <string name="monitoring_active">Surveillance active</string>
+    <string name="monitoring_active_desc">Cet appareil est protégé et surveillé par votre parent.</string>
+    <string name="send_sos_alert">ENVOYER UN SOS D\'URGENCE</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">Tableau de bord parental</string>
+    <string name="logged_in_as">Connecté en toute sécurité :</string>
+    <string name="sign_out">Déconnexion</string>
+    <string name="back">Retour</string>
+    <string name="instant_remote_lock">Verrouillage à distance instantané</string>
+    <string name="device_locked">L\'appareil est actuellement VERROUILLÉ</string>
+    <string name="device_unlocked">L\'appareil est déverrouillé</string>
+    <string name="screen_time_limit">Limite de temps d\'écran</string>
+    <string name="used_time">Utilisé : %1$d / %2$d minutes</string>
+    <string name="limit_reached">Limite atteinte ! Appareil bloqué.</string>
+    <string name="daily_allowance">Quota quotidien : %1$d m</string>
+    <string name="view_live_map">Voir la carte de localisation en direct</string>
+    <string name="bedtime_schedule_title">Mode Heure du coucher / Horaires</string>
+    <string name="bedtime_schedule_desc">Bloquer l\'appareil pendant les heures de sommeil</string>
+    <string name="web_filtering_title">Filtrage Web (Chrome)</string>
+    <string name="web_filtering_hint">ex. facebook.com</string>
+    <string name="block">Bloquer</string>
+    <string name="remove">Supprimer</string>
+    <string name="youtube_filtering_title">Filtrage de contenu YouTube</string>
+    <string name="youtube_filtering_desc">Bloquer les vidéos YouTube contenant certains mots-clés</string>
+    <string name="youtube_hint">ex. Roblox</string>
+    <string name="add">Ajouter</string>
+    <string name="app_blocker_title">Bloqueur d\'applications &amp; Limites</string>
+    <string name="app_blocker_desc">Bloquez des applications ou définissez des limites de temps</string>
+    <string name="always_allowed">Toujours autorisées (Exemptées de limite)</string>
+    <string name="exempt">Exempté</string>
+    <string name="set_time_limit">Définir la limite</string>
+    <string name="edit_time_limit">Modifier la limite</string>
+    <string name="call_sms_logs_title">Journal des appels &amp; SMS</string>
+    <string name="call_sms_logs_desc">Activité récente d\'appels et messages de l\'appareil enfant</string>
+    <string name="recent_calls">Appels récents (%1$d)</string>
+    <string name="recent_sms">SMS récents (%1$d)</string>
+    <string name="no_call_logs">Aucun appel enregistré pour l\'instant.</string>
+    <string name="no_sms_logs">Aucun SMS enregistré pour l\'instant.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">Essai Pro actif (%1$d jours restants)</string>
+    <string name="pro_active">Membre Pro actif</string>
+    <string name="free_plan_active">Formule gratuite active</string>
+    <string name="upgrade_to_pro">Passer à Pro</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">Limite formule gratuite : 3 applications max. Passez à Pro pour un accès illimité.</string>
+    <string name="free_web_limit_reached">Limite formule gratuite : 3 sites web max. Passez à Pro pour un accès illimité.</string>
+    <string name="pro_feature_locked">Passez à Pro pour débloquer cette fonctionnalité !</string>
+    <string name="language_select">Langue</string>
+</resources>

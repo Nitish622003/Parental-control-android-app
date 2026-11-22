@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">பெற்றோர் பாதுகாப்பு</string>
+    <string name="accessibility_service_description">தடுக்கப்பட்ட பயன்பாடுகள் எப்போது திறக்கப்படுகின்றன என்பதைக் கண்டறிய பெற்றோர் கட்டுப்பாட்டு அம்சங்களுக்கு இந்த சேவை தேவைப்படுகிறது.</string>
+
+    <!-- Role Selection -->
+    <string name="welcome_title">வரவேற்கிறோம்!</string>
+    <string name="welcome_subtitle">இந்த சாதனத்தை யார் பயன்படுத்துவார்கள்?</string>
+    <string name="role_parent">பெற்றோர்</string>
+    <string name="role_parent_desc">உங்கள் குழந்தையின் சாதனத்தைப் பாதுகாப்பாகக் கண்காணித்து நிர்வகிக்கவும்.</string>
+    <string name="role_child">குழந்தை</string>
+    <string name="role_child_desc">இந்த சாதனம் பெற்றோரால் நிர்வகிக்கப்படும்.</string>
+
+    <!-- Child Setup & Status -->
+    <string name="child_setup_title">குழந்தை சாதன அமைப்பு</string>
+    <string name="required_permissions">தேவையான அனுமதிகள்</string>
+    <string name="permissions_subtitle">சாதனத்தைப் பாதுகாக்கவும் கண்காணிக்கவும் பின்வரும் அனுமதிகளை வழங்கவும்.</string>
+    <string name="perm_app_usage">பயன்பாட்டு உபயோக அனுமதி</string>
+    <string name="perm_app_usage_desc">எந்தப் பயன்பாடுகள் எவ்வளவு நேரம் பயன்படுத்தப்படுகின்றன என்பதை அறிய இது தேவை.</string>
+    <string name="perm_overlay">பிற பயன்பாடுகளின் மேல் காண்பி</string>
+    <string name="perm_overlay_desc">நேர வரம்பு முடிந்ததும் பூட்டுத் திரையைக் காட்ட இது தேவை.</string>
+    <string name="perm_admin">நீக்குவதைத் தடுக்கவும்</string>
+    <string name="perm_admin_desc">குழந்தை இந்த செயலியை நீக்குவதைத் தடுக்க இது தேவை.</string>
+    <string name="perm_location">இருப்பிடக் கண்காணிப்பு</string>
+    <string name="perm_location_desc">நேரடி இருப்பிடம் மற்றும் ஜியோஃபென்சிங்கிற்கு தேவை. \'எப்போதும் அனுமதி\' என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="perm_telephony">அழைப்புகள் &amp; SMS அணுகல்</string>
+    <string name="perm_telephony_desc">குழந்தையின் பாதுகாப்பிற்காக அழைப்புகள் மற்றும் செய்திகளைப் பதிவு செய்ய இது தேவை.</string>
+    <string name="grant">அனுமதி</string>
+    <string name="enter_parent_email">பெற்றோரின் மின்னஞ்சலை உள்ளிடவும்</string>
+    <string name="complete_setup">அமைப்பை முடிக்கவும் (பாதுகாப்பை இயக்கு)</string>
+    <string name="grant_permissions_email">அனுமதிகளை வழங்கி மின்னஞ்சலை உள்ளிடவும்</string>
+    <string name="cancel_setup">ரத்து செய்</string>
+    <string name="monitoring_active">பாதுகாப்பு செயலில் உள்ளது</string>
+    <string name="monitoring_active_desc">இந்த சாதனம் உங்கள் பெற்றோரின் பாதுகாப்பான கண்காணிப்பில் உள்ளது.</string>
+    <string name="send_sos_alert">அவசர SOS எச்சரிக்கை அனுப்பு</string>
+
+    <!-- Parent Dashboard -->
+    <string name="parent_dashboard_title">பெற்றோர் டாஷ்போர்டு</string>
+    <string name="logged_in_as">பாதுகாப்பாக உள்நுழைந்துள்ளீர்கள்:</string>
+    <string name="sign_out">வெளியேறு</string>
+    <string name="back">பின்செல்</string>
+    <string name="instant_remote_lock">உடனடி தொலைநிலை பூட்டு</string>
+    <string name="device_locked">சாதனம் தற்போது பூட்டப்பட்டுள்ளது</string>
+    <string name="device_unlocked">சாதனம் திறக்கப்பட்டுள்ளது</string>
+    <string name="screen_time_limit">திரை நேர வரம்பு</string>
+    <string name="used_time">பயன்படுத்தியது: %1$d / %2$d நிமிடங்கள்</string>
+    <string name="limit_reached">நேர வரம்பு முடிந்தது! சாதனம் பூட்டப்பட்டது.</string>
+    <string name="daily_allowance">தினசரி வரம்பு: %1$d நிமிடங்கள்</string>
+    <string name="view_live_map">நேரடி வரைபடத்தைக் காண்க</string>
+    <string name="bedtime_schedule_title">தூங்கும் நேரம் / அட்டவணை</string>
+    <string name="bedtime_schedule_desc">தூங்கும் நேரங்களில் சாதனத்தைப் பூட்டவும்</string>
+    <string name="web_filtering_title">இணைய வடிகட்டல் (Chrome)</string>
+    <string name="web_filtering_hint">உதா: facebook.com</string>
+    <string name="block">தடு</string>
+    <string name="remove">நீக்கு</string>
+    <string name="youtube_filtering_title">யூடியூப் உள்ளடக்க வடிகட்டி</string>
+    <string name="youtube_filtering_desc">குறிப்பிட்ட சொற்களைக் கொண்ட வீடியோக்களைத் தடுக்கவும்</string>
+    <string name="youtube_hint">உதா: Roblox</string>
+    <string name="add">சேர்</string>
+    <string name="app_blocker_title">செயலி தடுப்பான் &amp; வரம்புகள்</string>
+    <string name="app_blocker_desc">செயலிகளை முழுமையாகத் தடுக்கவும் அல்லது நேர வரம்புகளை அமைக்கவும்</string>
+    <string name="always_allowed">எப்போதும் அனுமதிக்கப்பட்டவை</string>
+    <string name="exempt">விலக்கு</string>
+    <string name="set_time_limit">வரம்பை அமைக்கவும்</string>
+    <string name="edit_time_limit">வரம்பைத் திருத்தவும்</string>
+    <string name="call_sms_logs_title">அழைப்பு மற்றும் SMS பதிவுகள்</string>
+    <string name="call_sms_logs_desc">குழந்தையின் சாதனத்திலிருந்து அண்மைய அழைப்புகள் மற்றும் செய்திகள்</string>
+    <string name="recent_calls">சமீபத்திய அழைப்புகள் (%1$d)</string>
+    <string name="recent_sms">சமீபத்திய SMS (%1$d)</string>
+    <string name="no_call_logs">இதுவரை எந்த அழைப்பும் பதிவு செய்யப்படவில்லை.</string>
+    <string name="no_sms_logs">இதுவரை எந்த SMS-ம் பதிவு செய்யப்படவில்லை.</string>
+
+    <!-- Pro Tier / Monetization -->
+    <string name="pro_trial_active">ப்ரோ சோதனை செயலில் உள்ளது (%1$d நாட்கள் மீதம்)</string>
+    <string name="pro_active">ப்ரோ உறுப்பினர் செயலில் உள்ளது</string>
+    <string name="free_plan_active">இலவச திட்டம் செயலில் உள்ளது</string>
+    <string name="upgrade_to_pro">ப்ரோவுக்கு மேம்படுத்தவும்</string>
+    <string name="pro_badge">PRO</string>
+    <string name="free_app_limit_reached">இலவச வரம்பு: அதிகபட்சம் 3 செயலிகள். வரம்பற்ற பயன்பாட்டிற்கு ப்ரோவுக்கு மாறவும்.</string>
+    <string name="free_web_limit_reached">இலவச வரம்பு: அதிகபட்சம் 3 இணையதளங்கள். வரம்பற்ற பயன்பாட்டிற்கு ப்ரோவுக்கு மாறவும்.</string>
+    <string name="pro_feature_locked">இந்த அம்சத்தைப் பயன்படுத்த ப்ரோவுக்கு மேம்படுத்தவும்!</string>
+    <string name="language_select">மொழி</string>
+</resources>
