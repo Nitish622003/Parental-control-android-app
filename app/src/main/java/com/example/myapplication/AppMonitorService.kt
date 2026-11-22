@@ -63,6 +63,7 @@ class AppMonitorService : AccessibilityService() {
     private var lastActiveTime = System.currentTimeMillis()
     private var deviceHealthReceiver: BroadcastReceiver? = null
     private var wellbeingStreak = FirestoreManager.WellbeingStreak()
+    private var webCategoryPolicy = FirestoreManager.WebCategoryPolicy()
     private var bullyingSensitivity = "BALANCED"
 
     private val serviceJob = Job()
@@ -120,6 +121,14 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getBlockedWebsitesFlow(familyId).collectLatest { sites ->
                     Log.d("AppMonitor", "Received new blocked websites: $sites")
                     blockedWebsites = sites
+                }
+            }
+
+            // Listen to Firestore for Zero-Cost Web Category Filter Policy
+            serviceScope.launch {
+                firestoreManager.getWebCategoryPolicyFlow(familyId).collectLatest { policy ->
+                    Log.d("AppMonitor", "Received new web category filter policy: $policy")
+                    webCategoryPolicy = policy
                 }
             }
             
@@ -614,6 +623,20 @@ class AppMonitorService : AccessibilityService() {
                     }
                 }
             }
+
+            // 3. Zero-Cost On-Device Web Category Filter Engine
+            val filterResult = WebCategoryFilterEngine.evaluateUrl(
+                url = lowerUrl,
+                blockAdult = webCategoryPolicy.blockAdult,
+                blockGambling = webCategoryPolicy.blockGambling,
+                blockSocialMedia = webCategoryPolicy.blockSocialMedia,
+                blockGaming = webCategoryPolicy.blockGaming
+            )
+            if (filterResult.isBlocked) {
+                Log.d("AppMonitor", "Blocked Category URL detected (${filterResult.category}): ${filterResult.matchedRule}")
+                showBlockScreen("com.android.chrome")
+                return
+            }
         }
 
         // Traverse child nodes to find the URL bar
@@ -755,6 +778,27 @@ class AppMonitorService : AccessibilityService() {
         val parentUnlockBtn = blockView?.findViewById<Button>(R.id.btnParentUnlock)
         parentUnlockBtn?.setOnClickListener {
             showPinDialog()
+        }
+
+        val askExtensionBtn = blockView?.findViewById<Button>(R.id.btnAskExtension)
+        askExtensionBtn?.setOnClickListener {
+            val famId = PrefsManager.getFamilyId(this@AppMonitorService) ?: ""
+            val devId = PrefsManager.getOrCreateDeviceId(this@AppMonitorService)
+            val devName = PrefsManager.getDeviceNickname(this@AppMonitorService) ?: DeviceInfoHelper.getDefaultDeviceName()
+            if (famId.isNotBlank()) {
+                serviceScope.launch {
+                    firestoreManager.requestTimeExtension(
+                        familyId = famId,
+                        minutes = 15,
+                        reason = "Homework & Essential Use",
+                        deviceId = devId,
+                        deviceName = devName
+                    )
+                }
+                askExtensionBtn.isEnabled = false
+                askExtensionBtn.text = "Extension Request Sent! Waiting for Parent..."
+                android.widget.Toast.makeText(this@AppMonitorService, "Request sent to parent's phone!", android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
 
         windowManager?.addView(blockView, params)

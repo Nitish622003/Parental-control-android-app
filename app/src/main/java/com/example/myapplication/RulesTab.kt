@@ -41,6 +41,8 @@ fun RulesTab(
     usageStats: Map<String, Long>,
     newWebsiteInput: String,
     onNewWebsiteChanged: (String) -> Unit,
+    webCategoryPolicy: FirestoreManager.WebCategoryPolicy = FirestoreManager.WebCategoryPolicy(),
+    onWebCategoryPolicyChange: (FirestoreManager.WebCategoryPolicy) -> Unit = {},
     onSetLimitClick: (AppInfo) -> Unit,
     firestoreManager: FirestoreManager,
     scope: CoroutineScope
@@ -397,6 +399,14 @@ fun RulesTab(
                         }
                     }
                 }
+            )
+        }
+
+        // Automated Web Category Filter Engine (Microservice)
+        item {
+            WebCategoryFilterCard(
+                policy = webCategoryPolicy,
+                onPolicyChange = onWebCategoryPolicyChange
             )
         }
 

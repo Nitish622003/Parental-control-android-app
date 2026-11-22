@@ -44,6 +44,8 @@ fun AnalyticsTab(
     onChoreBonusMinsChanged: (Int) -> Unit,
     wellbeingStreak: FirestoreManager.WellbeingStreak,
     dailyLimitMinutes: Int,
+    usageStats: Map<String, Long> = emptyMap(),
+    installedApps: List<AppInfo> = emptyList(),
     onRequestPro: (String) -> Unit,
     firestoreManager: FirestoreManager,
     scope: CoroutineScope,
@@ -72,6 +74,16 @@ fun AnalyticsTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
     ) {
+        // Daily Digital Wellbeing Digest Card (Microservice)
+        item {
+            DailyWellbeingDigestCard(
+                usageStats = usageStats,
+                dailyLimitMinutes = dailyLimitMinutes,
+                installedApps = installedApps,
+                streakDays = wellbeingStreak.underLimitStreakDays
+            )
+        }
+
         // Multi-Day Analytics & Bar Chart Card (Always visible!)
         item {
             Surface(

@@ -47,6 +47,17 @@
         android:layout_marginBottom="12dp"/>
 
     <Button
+        android:id="@+id/btnAskExtension"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:text="Ask Parent for +15 Minutes"
+        android:backgroundTint="#312E81"
+        android:textColor="#C7D2FE"
+        android:textStyle="bold"
+        android:textSize="14sp"
+        android:layout_marginBottom="12dp"/>
+
+    <Button
         android:id="@+id/btnParentUnlock"
         android:layout_width="match_parent"
         android:layout_height="52dp"

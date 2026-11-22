@@ -47,6 +47,8 @@ fun OverviewTab(
     onSelectDevice: (String) -> Unit = {},
     appInstallAlerts: List<FirestoreManager.AppInstallAlert> = emptyList(),
     onReviewAppInstall: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    timeExtensionRequests: List<TimeExtensionService.ExtensionRequest> = emptyList(),
+    onReviewTimeExtension: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     activePairingCode: FirestoreManager.PairingCodeInfo? = null,
     isEmailVerified: Boolean = true,
     onGeneratePairingCode: () -> Unit = {},
@@ -646,6 +648,49 @@ fun OverviewTab(
                             alert = alert,
                             onAllow = { onReviewAppInstall(alert.id, alert.packageName, false) },
                             onBlock = { onReviewAppInstall(alert.id, alert.packageName, true) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // ====================================================================
+        // SCREEN TIME EXTENSION REQUESTS (Micro-Component)
+        // ====================================================================
+        val pendingExtensions = timeExtensionRequests.filter { it.status == "PENDING" }
+        if (pendingExtensions.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "TIME EXTENSION REQUESTS (${pendingExtensions.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandIndigo
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = BrandIndigoContainer
+                        ) {
+                            Text(
+                                text = "Pending Review",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandIndigo,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    pendingExtensions.forEach { req ->
+                        TimeExtensionApprovalCard(
+                            request = req,
+                            onApprove = { onReviewTimeExtension(req.id, req.requestedMinutes, true) },
+                            onDeny = { onReviewTimeExtension(req.id, req.requestedMinutes, false) }
                         )
                     }
                 }

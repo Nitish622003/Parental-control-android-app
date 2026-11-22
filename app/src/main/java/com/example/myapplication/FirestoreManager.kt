@@ -1732,4 +1732,206 @@ class FirestoreManager {
             }
         awaitClose { subscription.remove() }
     }
+
+    // --- Web Category Filter Policy ---
+
+    data class WebCategoryPolicy(
+        val blockAdult: Boolean = true,
+        val blockGambling: Boolean = true,
+        val blockSocialMedia: Boolean = false,
+        val blockGaming: Boolean = false
+    )
+
+    suspend fun updateWebCategoryPolicy(familyId: String, policy: WebCategoryPolicy) {
+        try {
+            val data = mapOf(
+                "blockAdultWeb" to policy.blockAdult,
+                "blockGamblingWeb" to policy.blockGambling,
+                "blockSocialMediaWeb" to policy.blockSocialMedia,
+                "blockGamingWeb" to policy.blockGaming
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated web category policy")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating web category policy", e)
+        }
+    }
+
+    fun getWebCategoryPolicyFlow(familyId: String): Flow<WebCategoryPolicy> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to web category policy", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null && snapshot.exists()) {
+                    val adult = snapshot.getBoolean("blockAdultWeb") ?: true
+                    val gambling = snapshot.getBoolean("blockGamblingWeb") ?: true
+                    val social = snapshot.getBoolean("blockSocialMediaWeb") ?: false
+                    val gaming = snapshot.getBoolean("blockGamingWeb") ?: false
+                    trySend(WebCategoryPolicy(adult, gambling, social, gaming))
+                } else {
+                    trySend(WebCategoryPolicy())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Geofence Safe Zones & Transition Logs ---
+
+    suspend fun saveSafeZone(familyId: String, zone: SafeZoneDataService.SafeZone) {
+        try {
+            val zoneId = if (zone.id.isBlank()) rulesCollection.document(sanitizeDocId(familyId)).collection("safe_zones").document().id else zone.id
+            val data = hashMapOf(
+                "id" to zoneId,
+                "name" to zone.name,
+                "latitude" to zone.latitude,
+                "longitude" to zone.longitude,
+                "radiusMeters" to zone.radiusMeters,
+                "iconType" to zone.iconType
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("safe_zones").document(zoneId).set(data).await()
+            Log.d("FirestoreManager", "Successfully saved safe zone: ${zone.name}")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error saving safe zone", e)
+        }
+    }
+
+    suspend fun deleteSafeZone(familyId: String, zoneId: String) {
+        try {
+            rulesCollection.document(sanitizeDocId(familyId)).collection("safe_zones").document(zoneId).delete().await()
+            Log.d("FirestoreManager", "Successfully deleted safe zone: $zoneId")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error deleting safe zone", e)
+        }
+    }
+
+    fun getSafeZonesFlow(familyId: String): Flow<List<SafeZoneDataService.SafeZone>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("safe_zones")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to safe zones", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val zones = snapshot.documents.mapNotNull { doc ->
+                        val id = doc.getString("id") ?: doc.id
+                        val name = doc.getString("name") ?: "Safe Zone"
+                        val lat = doc.getDouble("latitude") ?: 0.0
+                        val lng = doc.getDouble("longitude") ?: 0.0
+                        val radius = doc.getDouble("radiusMeters")?.toFloat() ?: 200f
+                        val icon = doc.getString("iconType") ?: "SCHOOL"
+                        SafeZoneDataService.SafeZone(id, name, lat, lng, radius, icon)
+                    }
+                    trySend(zones)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun logGeofenceTransition(familyId: String, zoneName: String, transitionType: String, deviceId: String) {
+        try {
+            val data = hashMapOf(
+                "zoneName" to zoneName,
+                "transitionType" to transitionType,
+                "timestamp" to System.currentTimeMillis(),
+                "deviceId" to deviceId
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("geofence_events").add(data).await()
+            Log.d("FirestoreManager", "Successfully logged geofence event: $zoneName ($transitionType)")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error logging geofence event", e)
+        }
+    }
+
+    fun getGeofenceEventsFlow(familyId: String): Flow<List<SafeZoneDataService.GeofenceTransitionEvent>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("geofence_events")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(25)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to geofence events", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val events = snapshot.documents.mapNotNull { doc ->
+                        val zone = doc.getString("zoneName") ?: return@mapNotNull null
+                        val type = doc.getString("transitionType") ?: "ARRIVED"
+                        val time = doc.getLong("timestamp") ?: 0L
+                        val devId = doc.getString("deviceId") ?: ""
+                        SafeZoneDataService.GeofenceTransitionEvent(doc.id, zone, type, time, devId)
+                    }
+                    trySend(events)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Screen Time Extension Requests ("Ask for 15 More Mins") ---
+
+    suspend fun requestTimeExtension(familyId: String, minutes: Int, reason: String, deviceId: String, deviceName: String) {
+        try {
+            val docRef = rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests").document()
+            val data = hashMapOf(
+                "id" to docRef.id,
+                "requestedMinutes" to minutes,
+                "reason" to reason,
+                "timestamp" to System.currentTimeMillis(),
+                "status" to "PENDING",
+                "deviceId" to deviceId,
+                "deviceName" to deviceName
+            )
+            docRef.set(data).await()
+            Log.d("FirestoreManager", "Successfully sent time extension request")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error requesting time extension", e)
+        }
+    }
+
+    fun getTimeExtensionRequestsFlow(familyId: String): Flow<List<TimeExtensionService.ExtensionRequest>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests")
+            .whereEqualTo("status", "PENDING")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to time requests", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val requests = snapshot.documents.mapNotNull { doc ->
+                        val mins = doc.getLong("requestedMinutes")?.toInt() ?: 15
+                        val reason = doc.getString("reason") ?: "Study & Homework"
+                        val time = doc.getLong("timestamp") ?: 0L
+                        val status = doc.getString("status") ?: "PENDING"
+                        val devId = doc.getString("deviceId") ?: ""
+                        val devName = doc.getString("deviceName") ?: "Child Device"
+                        TimeExtensionService.ExtensionRequest(doc.id, mins, reason, time, status, devId, devName)
+                    }
+                    trySend(requests)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun reviewTimeExtension(familyId: String, requestId: String, minutes: Int, isApproved: Boolean) {
+        try {
+            val status = if (isApproved) "APPROVED" else "DENIED"
+            rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests").document(requestId)
+                .update(mapOf("status" to status)).await()
+
+            if (isApproved) {
+                val doc = rulesCollection.document(sanitizeDocId(familyId)).get().await()
+                val currentDaily = doc.getLong("dailyLimitMinutes")?.toInt() ?: 120
+                updateDailyLimit(familyId, currentDaily + minutes)
+            }
+            Log.d("FirestoreManager", "Successfully reviewed time extension -> $status")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error reviewing time extension", e)
+        }
+    }
 }

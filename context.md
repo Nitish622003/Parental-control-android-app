@@ -108,6 +108,16 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - Microservice-style isolated UI component for multi-child device switching. Shows active child name with country flag, live online/offline color indicator, battery level, network type, and a direct "Pair New Device..." trigger.
 - **[AppInstallApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppInstallApprovalCard.kt)**:
   - Micro-component card notifying parents of newly installed or uninstalled child apps with instant 1-tap "Allow App" and "Block Instantly" controls.
+- **[TimeExtensionApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionApprovalCard.kt)**:
+  - Micro-component card for instant approval/denial of child screen time extension requests (+15m).
+- **[WebCategoryFilterCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterCard.kt)**:
+  - Micro-component providing 1-tap toggles for zero-cost on-device domain category blocking (Adult, Gambling, Social Media, Gaming).
+- **[SafeZoneManagerCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneManagerCard.kt)**:
+  - Micro-component managing geofence safe zones (School, Home, Library) and rendering real-time arrival/departure transition events.
+- **[DailyWellbeingDigestCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestCard.kt)**:
+  - Micro-component rendering daily digital wellbeing digests with 1-tap system share sheet triggers.
+- **[WebCategoryFilterEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterEngine.kt)**:
+  - Zero-cost, high-performance on-device domain and URL categorization engine replacing expensive LLM/AI APIs.
 - **[BatteryOptimizationHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BatteryOptimizationHelper.kt)**:
   - Utility requesting OEM battery optimization whitelist (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) so child companion service survives Samsung/Xiaomi/Oppo aggressive task-killers.
 - **[LoginSection.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/LoginSection.kt)**:

@@ -26,6 +26,10 @@ import kotlinx.coroutines.launch
 fun SafetyTab(
     email: String,
     maxSpeedLimitKmH: Int,
+    safeZones: List<SafeZoneDataService.SafeZone> = emptyList(),
+    geofenceEvents: List<SafeZoneDataService.GeofenceTransitionEvent> = emptyList(),
+    onAddSafeZone: (SafeZoneDataService.SafeZone) -> Unit = {},
+    onDeleteSafeZone: (String) -> Unit = {},
     onNavigateToLocation: () -> Unit,
     firestoreManager: FirestoreManager,
     scope: CoroutineScope
@@ -230,6 +234,16 @@ fun SafetyTab(
                     }
                 }
             }
+        }
+
+        // Geofence Safe Zones & Transition Logs (Microservice)
+        item {
+            SafeZoneManagerCard(
+                safeZones = safeZones,
+                geofenceEvents = geofenceEvents,
+                onAddSafeZone = onAddSafeZone,
+                onDeleteSafeZone = onDeleteSafeZone
+            )
         }
     }
 }

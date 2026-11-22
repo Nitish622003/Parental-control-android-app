@@ -194,6 +194,10 @@ fun DashboardContent(
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
     var connectedDevices by remember { mutableStateOf(listOf<FirestoreManager.ChildDeviceInfo>()) }
     var appInstallAlerts by remember { mutableStateOf(listOf<FirestoreManager.AppInstallAlert>()) }
+    var timeExtensionRequests by remember { mutableStateOf(listOf<TimeExtensionService.ExtensionRequest>()) }
+    var safeZonesList by remember { mutableStateOf(listOf<SafeZoneDataService.SafeZone>()) }
+    var geofenceEventsList by remember { mutableStateOf(listOf<SafeZoneDataService.GeofenceTransitionEvent>()) }
+    var webCategoryPolicy by remember { mutableStateOf(FirestoreManager.WebCategoryPolicy()) }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
     val activeChildDevice = remember(connectedDevices, selectedDeviceId) {
         connectedDevices.find { it.deviceId == selectedDeviceId } ?: connectedDevices.firstOrNull()
@@ -264,6 +268,10 @@ fun DashboardContent(
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
         launch { firestoreManager.getActivePairingCodeFlow(email).collect { activePairingCode = it } }
         launch { firestoreManager.getAppInstallAlertsFlow(email).collect { appInstallAlerts = it } }
+        launch { firestoreManager.getTimeExtensionRequestsFlow(email).collect { timeExtensionRequests = it } }
+        launch { firestoreManager.getSafeZonesFlow(email).collect { safeZonesList = it } }
+        launch { firestoreManager.getGeofenceEventsFlow(email).collect { geofenceEventsList = it } }
+        launch { firestoreManager.getWebCategoryPolicyFlow(email).collect { webCategoryPolicy = it } }
     }
 
     LaunchedEffect(email, selectedRangeDays) {
@@ -415,6 +423,14 @@ fun DashboardContent(
                             android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },
+                    timeExtensionRequests = timeExtensionRequests,
+                    onReviewTimeExtension = { reqId, mins, isApproved ->
+                        scope.launch {
+                            firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
+                            val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
+                            android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     activePairingCode = activePairingCode,
                     isEmailVerified = isEmailVerified,
                     onGeneratePairingCode = {
@@ -462,6 +478,11 @@ fun DashboardContent(
                     usageStats = usageStats,
                     newWebsiteInput = newWebsiteInput,
                     onNewWebsiteChanged = { newWebsiteInput = it },
+                    webCategoryPolicy = webCategoryPolicy,
+                    onWebCategoryPolicyChange = { updated ->
+                        webCategoryPolicy = updated
+                        scope.launch { firestoreManager.updateWebCategoryPolicy(email, updated) }
+                    },
                     onSetLimitClick = { app ->
                         limitSliderValue = (appTimeLimits[app.packageName] ?: 30).toFloat()
                         appToSetLimitFor = app
@@ -472,6 +493,14 @@ fun DashboardContent(
                 2 -> SafetyTab(
                     email = email,
                     maxSpeedLimitKmH = maxSpeedLimitKmH,
+                    safeZones = safeZonesList,
+                    geofenceEvents = geofenceEventsList,
+                    onAddSafeZone = { zone ->
+                        scope.launch { firestoreManager.saveSafeZone(email, zone) }
+                    },
+                    onDeleteSafeZone = { zoneId ->
+                        scope.launch { firestoreManager.deleteSafeZone(email, zoneId) }
+                    },
                     onNavigateToLocation = onNavigateToLocation,
                     firestoreManager = firestoreManager,
                     scope = scope
@@ -507,6 +536,8 @@ fun DashboardContent(
                     onChoreBonusMinsChanged = { newChoreBonusMins = it },
                     wellbeingStreak = wellbeingStreak,
                     dailyLimitMinutes = dailyLimitMinutes,
+                    usageStats = usageStats,
+                    installedApps = installedApps,
                     onRequestPro = { feature -> proModalFeature = feature },
                     firestoreManager = firestoreManager,
                     scope = scope,
