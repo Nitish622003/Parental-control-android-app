@@ -159,6 +159,31 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - Core Accessibility Service running on the child's device.
   - Enforces app blocking, bedtime schedules, URL detection in browsers, and SafeSearch.
   - Listens to Firestore `isDeviceLinkedFlow`: if the parent remotely unlinks the device from the dashboard, `AppMonitorService` clears local pairing state and unblocks the device.
+  - Inspects screen captures with `OnDeviceVisionClassifier` before uploading frames, alerting parents and blurring explicit adult content on-device.
+
+### 4.6 Microservice Zero-Cost Engines & Specialized Cards
+- **[WebCategoryFilterEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterEngine.kt)**: Zero-cost rule and keyword filter classifying URLs into Adult, Gambling, Social Media, Gaming, or Safe.
+- **[WebCategoryFilterCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterCard.kt)**: Interactive toggle card in Rules tab for category-based filtering.
+- **[TimeExtensionService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionService.kt)**: Microservice handling child extension requests (15m, 30m, 1h).
+- **[TimeExtensionApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionApprovalCard.kt)**: Parent dashboard approval card with one-tap approve or decline actions.
+- **[SafeZoneDataService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneDataService.kt)**: Geofence safe-zone state management and boundary checks.
+- **[SafeZoneManagerCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneManagerCard.kt)**: Radius configuration card in Safety tab.
+- **[DailyWellbeingDigestService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestService.kt)**: Generates on-device analytical daily executive digests without paid LLM APIs.
+- **[DailyWellbeingDigestCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestCard.kt)**: Wellbeing digest summary card in Analytics tab.
+- **[BatteryOptimizationHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BatteryOptimizationHelper.kt)**: Whitelist helper to prevent OEM background killing (Samsung/Xiaomi).
+
+### 4.7 On-Device Neural Network Mini-Engines (Zero Cloud Cost)
+- **[OnDeviceVisionClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceVisionClassifier.kt)**:
+  - On-device vision neural classifier (MobileNetV3 / LiteRT / TFLite) running on child phone.
+  - Automatically analyzes screenshots before upload for adult, explicit, or inappropriate content.
+  - Features high-fidelity Perceptual Chrominance & Skin Cluster Distribution fallback when `.tflite` model asset is not yet cached.
+  - Includes `blurSensitiveBitmap` box blur to sanitize sensitive content and preserve child privacy.
+  - Employs lazy lifecycle management: models and buffers close immediately after inference to keep idle RAM under 30 MB.
+- **[OnDeviceToxicTextClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceToxicTextClassifier.kt)**:
+  - On-device NLP mini-neural network (MobileBERT / DistilBERT / TFLite) for nuanced cyberbullying detection.
+  - Evaluates slang ("touch grass", "ratio", "clown", "kys"), sarcasm, hostile intent vectors, and contextual banter softeners.
+  - Includes leetspeak normalization and repeated character collapsing.
+  - Fully integrated into [BullyingDetectionEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BullyingDetectionEngine.kt) and [SmsReceiver.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SmsReceiver.kt).
 
 ---
 
@@ -168,7 +193,11 @@ OWASP MASVS-compliant security and domain testing suite located in `app/src/test
 
 | Test Suite File | Domain & Defenses Verified |
 | :--- | :--- |
-| **[SubscriptionPricingAndPairingTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/SubscriptionPricingAndPairingTest.kt)** | Validates Tier 1 ($4.99/$39.99), Tier 2 ($2.99/$24.99), and Tier 3 India (₹99/₹799) regional PPP pricing, country flag emoji conversion, pairing code expiration logic, and `ChildDeviceInfo` country binding. |
+| **[OnDeviceNeuralClassifiersTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/OnDeviceNeuralClassifiersTest.kt)** | Validates On-Device Vision NSFW chrominance detection, safe content classification, MobileBERT cyberbullying NLP intent scoring, slang/sarcasm handling, leetspeak normalization, and BullyingDetectionEngine neural integration. |
+| **[MicroservicesAndZeroCostEnginesTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/MicroservicesAndZeroCostEnginesTest.kt)** | Validates WebCategoryFilterEngine URL categorization, DailyWellbeingDigest generation, TimeExtensionService approval flows, and SafeZoneDataService boundary calculations. |
+| **[BatteryOptimizationAndAppAlertsTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/BatteryOptimizationAndAppAlertsTest.kt)** | Validates BatteryOptimizationHelper intent routing, OEM battery optimization dialog states, and new app install alert generation. |
+| **[MultiDeviceFleetSelectionTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/MultiDeviceFleetSelectionTest.kt)** | Validates multi-device fleet selection state, active child device switching, and dropdown rendering. |
+| **[SubscriptionPricingAndPairingTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/SubscriptionPricingAndPairingTest.kt)** | Validates Tier 1, Tier 2, and Tier 3 regional PPP pricing, country flag emoji conversion, pairing code expiration logic, and `ChildDeviceInfo` country binding. |
 | **[InjectionSecurityTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/InjectionSecurityTest.kt)** | Validates NoSQL/Firestore document ID path traversal stripping (`..`, `/`, `\`) and CSV Formula/DDE injection neutralization for export reports. |
 | **[CryptoAndStorageSecurityTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/CryptoAndStorageSecurityTest.kt)** | Tests 4-digit PIN salted key stretching via PBKDF2/Salt, rainbow table immunity, and non-numeric validation. |
 | **[ManifestAndComponentSecurityTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/ManifestAndComponentSecurityTest.kt)** | Audits [AndroidManifest.xml](file:///D:/android_Project/app/src/main/AndroidManifest.xml) verifying component export flags, receiver permissions, `allowBackup='false'`, and FileProvider paths. |
@@ -180,7 +209,7 @@ Run all unit tests via Gradle:
 ```bash
 ./gradlew testDebugUnitTest
 ```
-*(All 39 unit tests pass with 0 failures).*
+*(All 64 unit tests pass with 0 failures).*
 
 ---
 

@@ -28,7 +28,8 @@ class SmsReceiver : BroadcastReceiver() {
                 scope.launch {
                     firestoreManager.logSms(familyId, sender, body, isIncoming = true)
 
-                    val outcome = BullyingDetectionEngine.evaluateMessage(sender, body)
+                    val sensitivity = PrefsManager.getBullyingSensitivity(context)
+                    val outcome = BullyingDetectionEngine.evaluateMessageAsync(context, sender, body, sensitivity)
                     if (outcome.isReportable) {
                         Log.w("SmsReceiver", "Bullying detected in SMS: ${outcome.category}")
                         firestoreManager.logBullyingAlert(

@@ -257,6 +257,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getBullyingSensitivityFlow(familyId).collectLatest { sensitivity ->
                     Log.d("AppMonitor", "Received new bullying sensitivity: $sensitivity")
                     bullyingSensitivity = sensitivity
+                    PrefsManager.saveBullyingSensitivity(this@AppMonitorService, sensitivity)
                 }
             }
 
@@ -391,10 +392,33 @@ class AppMonitorService : AccessibilityService() {
 
                         if (softwareBitmap != null) {
                             serviceScope.launch(Dispatchers.IO) {
+                                // On-device Vision Neural / Perceptual check before upload (Zero Cloud Cost)
+                                val visionResult = OnDeviceVisionClassifier.classifyBitmap(this@AppMonitorService, softwareBitmap)
+                                val finalBitmap = if (visionResult.isInappropriate) {
+                                    Log.w("AppMonitor", "Inappropriate visual content detected on child screen: ${visionResult.category} (${(visionResult.confidence * 100).toInt()}%)")
+                                    firestoreManager.logBullyingAlert(
+                                        familyId,
+                                        FirestoreManager.BullyingAlert(
+                                            sender = "Screen Surveillance",
+                                            messageSnippet = "Explicit / Inappropriate content detected on child display (Confidence: ${(visionResult.confidence * 100).toInt()}%)",
+                                            category = "Inappropriate Screen Content",
+                                            severity = if (visionResult.confidence >= 0.75f) "HIGH" else "MEDIUM"
+                                        )
+                                    )
+                                    // Blur sensitive screenshot before uploading to protect privacy
+                                    OnDeviceVisionClassifier.blurSensitiveBitmap(softwareBitmap, radius = 16)
+                                } else {
+                                    softwareBitmap
+                                }
+
                                 val outputStream = ByteArrayOutputStream()
-                                softwareBitmap.compress(Bitmap.CompressFormat.JPEG, 50, outputStream)
+                                finalBitmap.compress(Bitmap.CompressFormat.JPEG, 50, outputStream)
                                 val base64Jpeg = Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
                                 firestoreManager.uploadScreenFrame(familyId, base64Jpeg)
+
+                                if (finalBitmap != softwareBitmap) {
+                                    finalBitmap.recycle()
+                                }
                                 softwareBitmap.recycle()
                             }
                         }

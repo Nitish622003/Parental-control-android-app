@@ -153,4 +153,15 @@ object PrefsManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean(KEY_NOTIFICATION_ASKED, asked).apply()
     }
+
+    fun saveBullyingSensitivity(context: Context, sensitivity: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString("bullying_sensitivity", sensitivity).apply()
+    }
+
+    fun getBullyingSensitivity(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString("bullying_sensitivity", "BALANCED") ?: "BALANCED"
+    }
 }
+

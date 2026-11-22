@@ -116,6 +116,24 @@ object BullyingDetectionEngine {
             }
         }
 
+        // 3. On-Device Neural NLP Classification (detects nuanced slang, sarcasm, and indirect threats)
+        val neuralResult = OnDeviceToxicTextClassifier.evaluateSemanticValenceMatrix(messageText, sensitivityMode)
+        if (neuralResult.isToxic) {
+            recordSenderHistory(sender)
+            val resultType = when (neuralResult.category) {
+                OnDeviceToxicTextClassifier.ToxicCategory.THREAT -> EvaluationResult.TARGETED_BULLYING
+                OnDeviceToxicTextClassifier.ToxicCategory.HARASSMENT -> EvaluationResult.PERSISTENT_HARASSMENT
+                else -> EvaluationResult.MILD_INSULT
+            }
+            return AnalysisOutcome(
+                isReportable = true,
+                resultType = resultType,
+                category = "Neural: ${neuralResult.category.name.replace("_", " ")}",
+                severity = neuralResult.severity,
+                detectedPhrase = neuralResult.detectedNuance
+            )
+        }
+
         return AnalysisOutcome(
             isReportable = false,
             resultType = EvaluationResult.SAFE_BANTER,
@@ -123,6 +141,40 @@ object BullyingDetectionEngine {
             severity = "NONE",
             detectedPhrase = ""
         )
+    }
+
+    /**
+     * Coroutine-based full neural evaluation with optional TFLite model inference.
+     */
+    suspend fun evaluateMessageAsync(
+        context: android.content.Context?,
+        sender: String,
+        messageText: String,
+        sensitivityMode: String = "BALANCED"
+    ): AnalysisOutcome {
+        val syncOutcome = evaluateMessage(sender, messageText, sensitivityMode)
+        if (syncOutcome.isReportable) return syncOutcome
+
+        if (context != null) {
+            val asyncResult = OnDeviceToxicTextClassifier.classifyText(context, messageText, sensitivityMode)
+            if (asyncResult.isToxic) {
+                recordSenderHistory(sender)
+                val resultType = when (asyncResult.category) {
+                    OnDeviceToxicTextClassifier.ToxicCategory.THREAT -> EvaluationResult.TARGETED_BULLYING
+                    OnDeviceToxicTextClassifier.ToxicCategory.HARASSMENT -> EvaluationResult.PERSISTENT_HARASSMENT
+                    else -> EvaluationResult.MILD_INSULT
+                }
+                return AnalysisOutcome(
+                    isReportable = true,
+                    resultType = resultType,
+                    category = "Neural: ${asyncResult.category.name.replace("_", " ")}",
+                    severity = asyncResult.severity,
+                    detectedPhrase = asyncResult.detectedNuance
+                )
+            }
+        }
+
+        return syncOutcome
     }
 
     private fun recordSenderHistory(sender: String): Int {
