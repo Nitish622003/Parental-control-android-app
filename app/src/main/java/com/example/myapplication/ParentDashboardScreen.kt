@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,12 +59,16 @@ fun formatRelativeTime(timestamp: Long): String {
 fun ParentDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToLocation: () -> Unit = {},
+    onThemeChanged: (String) -> Unit = {},
     viewModel: AuthViewModel = viewModel()
 ) {
     val authState by viewModel.authState.collectAsState()
     val isEmailVerified by viewModel.isEmailVerified.collectAsState()
     val context = LocalContext.current
     val countryInfo = remember { CountryDetector.detectCountry(context) }
+    var showThemePicker by remember { mutableStateOf(false) }
+    val currentTheme = remember { PrefsManager.getThemeMode(context) }
+    val tokens = LocalGlassTokens.current
 
     Scaffold(
         topBar = {
@@ -75,7 +80,7 @@ fun ParentDashboardScreen(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(PrimaryGradient)
+                                .background(tokens.accentGradient)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Security,
@@ -93,10 +98,18 @@ fun ParentDashboardScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showThemePicker = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "Theme",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     CountryBadge(countryInfo = countryInfo)
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     LanguageSelectorDropdown()
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -136,7 +149,7 @@ fun ParentDashboardScreen(
                 }
                 is AuthState.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = BrandIndigo)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 else -> {
@@ -153,6 +166,18 @@ fun ParentDashboardScreen(
                 }
             }
         }
+    }
+
+    if (showThemePicker) {
+        ThemePickerSheet(
+            currentTheme = currentTheme,
+            onThemeSelected = { newTheme ->
+                onThemeChanged(newTheme)
+                PrefsManager.saveThemeMode(context, newTheme)
+                showThemePicker = false
+            },
+            onDismiss = { showThemePicker = false }
+        )
     }
 }
 
@@ -340,74 +365,90 @@ fun DashboardContent(
             }
         },
         bottomBar = {
-            Surface(
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                shadowElevation = 8.dp,
-                modifier = Modifier.fillMaxWidth()
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Row(
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(
+                                tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha * 1.5f),
+                                tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha * 0.4f)
+                            )
+                        )
+                    ),
+                    shadowElevation = 10.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .height(48.dp)
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(56.dp)
                 ) {
-                    val navItems = listOf(
-                        Triple(0, Icons.Rounded.Dashboard, "Overview"),
-                        Triple(1, Icons.Rounded.Security, "Rules"),
-                        Triple(2, Icons.Rounded.LocationOn, "Safety"),
-                        Triple(3, Icons.Rounded.Videocam, "Live"),
-                        Triple(4, Icons.Rounded.Insights, "Analytics")
-                    )
-
-                    navItems.forEach { (index, icon, label) ->
-                        val isSelected = selectedTab == index
-                        val iconColor by animateColorAsState(
-                            targetValue = if (isSelected) BrandIndigo else MaterialTheme.colorScheme.onSurfaceVariant,
-                            label = "iconColor"
-                        )
-                        val pillBg by animateColorAsState(
-                            targetValue = if (isSelected) BrandIndigoContainer else Color.Transparent,
-                            label = "pillBg"
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val navItems = listOf(
+                            Triple(0, Icons.Rounded.Dashboard, "Overview"),
+                            Triple(1, Icons.Rounded.Security, "Rules"),
+                            Triple(2, Icons.Rounded.LocationOn, "Safety"),
+                            Triple(3, Icons.Rounded.Videocam, "Live"),
+                            Triple(4, Icons.Rounded.Insights, "Analytics")
                         )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { selectedTab = index }
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                        navItems.forEach { (index, icon, label) ->
+                            val isSelected = selectedTab == index
+                            val iconColor by animateColorAsState(
+                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                label = "iconColor"
+                            )
+                            val pillBg by animateColorAsState(
+                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                                label = "pillBg"
+                            )
+
+                            Column(
                                 modifier = Modifier
-                                    .height(24.dp)
-                                    .width(42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(pillBg)
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable { selectedTab = index }
+                                    .padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = iconColor,
-                                    modifier = Modifier.size(18.dp)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .width(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(pillBg)
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = label,
+                                        tint = iconColor,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) BrandIndigo else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }

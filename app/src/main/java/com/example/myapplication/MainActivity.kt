@@ -16,11 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.ChildCare
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.SupervisorAccount
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.*
@@ -37,10 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.myapplication.ui.theme.BrandCyan
-import com.example.myapplication.ui.theme.BrandIndigo
-import com.example.myapplication.ui.theme.MyApplicationTheme
-import com.example.myapplication.ui.theme.PrimaryGradient
+import com.example.myapplication.ui.theme.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +77,11 @@ class MainActivity : ComponentActivity() {
                         "parent_dashboard" -> {
                             ParentDashboardScreen(
                                 onNavigateBack = { currentScreen = "role_selection" },
-                                onNavigateToLocation = { currentScreen = "location_tracker" }
+                                onNavigateToLocation = { currentScreen = "location_tracker" },
+                                onThemeChanged = { newTheme ->
+                                    currentTheme = newTheme
+                                    PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                                }
                             )
                         }
                         "child_setup" -> {
@@ -107,12 +106,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RoleSelectionScreen(
     modifier: Modifier = Modifier,
-    currentTheme: String = "SYSTEM",
+    currentTheme: String = AppThemes.SYSTEM,
     onThemeSelected: (String) -> Unit = {},
     onRoleSelected: (String) -> Unit
 ) {
     val context = LocalContext.current
     val countryInfo = remember { CountryDetector.detectCountry(context) }
+    var showThemePicker by remember { mutableStateOf(false) }
+    val tokens = LocalGlassTokens.current
 
     Column(
         modifier = modifier
@@ -121,13 +122,16 @@ fun RoleSelectionScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Top Bar Controls (Theme, Country Badge & Language Pills)
+        // Top Bar Controls (Theme Picker Pill, Country Badge & Language Pills)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThemeSelectorDropdown(currentTheme = currentTheme, onThemeSelected = onThemeSelected)
+            ThemeSelectorPill(
+                currentTheme = currentTheme,
+                onClick = { showThemePicker = true }
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CountryBadge(countryInfo = countryInfo)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -140,23 +144,42 @@ fun RoleSelectionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Glowing Emblem
+            // Glowing Shield Emblem with Ambient Backlight
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .background(PrimaryGradient)
+                    .size(108.dp)
+                    .ambientGlow(
+                        color = tokens.heroGlowColor,
+                        alpha = 0.22f,
+                        radius = 160f
+                    )
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Security,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(52.dp)
+                // Outer subtle glass ring
+                Box(
+                    modifier = Modifier
+                        .size(108.dp)
+                        .clip(CircleShape)
+                        .background(tokens.heroGlowColor.copy(alpha = 0.08f))
                 )
+                // Middle accent ring
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .background(tokens.accentGradient)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Security,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(46.dp)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Text(
                 text = stringResource(R.string.welcome_title),
@@ -177,25 +200,27 @@ fun RoleSelectionScreen(
 
             Spacer(modifier = Modifier.height(36.dp))
 
-            // Parent Option
+            // Parent Option — Ultra-Premium Glass Card
             RoleCard(
                 title = stringResource(R.string.role_parent),
                 subtitle = "Control Center",
                 description = stringResource(R.string.role_parent_desc),
                 icon = Icons.Rounded.SupervisorAccount,
-                accentColor = BrandIndigo,
+                accentColor = MaterialTheme.colorScheme.primary,
+                tokens = tokens,
                 onClick = { onRoleSelected("Parent") }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Child Option
+            // Child Option — Ultra-Premium Glass Card
             RoleCard(
                 title = stringResource(R.string.role_child),
                 subtitle = "Companion Node",
                 description = stringResource(R.string.role_child_desc),
                 icon = Icons.Rounded.ChildCare,
-                accentColor = BrandCyan,
+                accentColor = MaterialTheme.colorScheme.secondary,
+                tokens = tokens,
                 onClick = { onRoleSelected("Child") }
             )
         }
@@ -211,14 +236,60 @@ fun RoleSelectionScreen(
             Icon(
                 imageVector = Icons.Rounded.Lock,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(13.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "End-to-End Encrypted & Cloud Synchronized",
+                text = "End-to-End Encrypted & Zero-Cloud Private",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        }
+    }
+
+    // Modal Theme Switcher Sheet
+    if (showThemePicker) {
+        ThemePickerSheet(
+            currentTheme = currentTheme,
+            onThemeSelected = { newTheme ->
+                onThemeSelected(newTheme)
+                showThemePicker = false
+            },
+            onDismiss = { showThemePicker = false }
+        )
+    }
+}
+
+@Composable
+fun ThemeSelectorPill(
+    currentTheme: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Palette,
+                contentDescription = "Themes",
+                modifier = Modifier.size(15.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = AppThemes.displayName(currentTheme),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -234,19 +305,19 @@ fun LanguageSelectorDropdown() {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier
                 .clip(RoundedCornerShape(20.dp))
                 .clickable { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Translate,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(15.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -320,104 +391,32 @@ fun LanguageSelectorDropdown() {
 }
 
 @Composable
-fun ThemeSelectorDropdown(
-    currentTheme: String,
-    onThemeSelected: (String) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    val icon = when (currentTheme) {
-        "LIGHT" -> Icons.Rounded.LightMode
-        "DARK" -> Icons.Rounded.DarkMode
-        else -> Icons.Rounded.SettingsBrightness
-    }
-
-    val label = when (currentTheme) {
-        "LIGHT" -> "Light"
-        "DARK" -> "Dark"
-        else -> "System"
-    }
-
-    Box {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .clickable { expanded = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(16.dp),
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            DropdownMenuItem(
-                leadingIcon = { Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                text = { Text("Light Mode") },
-                onClick = {
-                    expanded = false
-                    onThemeSelected("LIGHT")
-                }
-            )
-            DropdownMenuItem(
-                leadingIcon = { Icon(Icons.Rounded.DarkMode, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                text = { Text("Dark Mode") },
-                onClick = {
-                    expanded = false
-                    onThemeSelected("DARK")
-                }
-            )
-            DropdownMenuItem(
-                leadingIcon = { Icon(Icons.Rounded.SettingsBrightness, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                text = { Text("System Default") },
-                onClick = {
-                    expanded = false
-                    onThemeSelected("SYSTEM")
-                }
-            )
-        }
-    }
-}
-
-@Composable
 fun RoleCard(
     title: String,
     subtitle: String,
     description: String,
     icon: ImageVector,
     accentColor: Color,
+    tokens: GlassDesignTokens,
     onClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .clickable { onClick() },
+            .clickable { onClick() }
+            .innerHighlight(color = accentColor, alpha = 0.05f, cornerRadius = 24.dp),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    accentColor.copy(alpha = 0.35f),
+                    tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha)
+                )
+            )
+        ),
         shadowElevation = 2.dp
     ) {
         Row(
@@ -431,7 +430,14 @@ fun RoleCard(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(accentColor.copy(alpha = 0.12f))
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                accentColor.copy(alpha = 0.22f),
+                                accentColor.copy(alpha = 0.06f)
+                            )
+                        )
+                    )
             ) {
                 Icon(
                     imageVector = icon,
@@ -448,32 +454,35 @@ fun RoleCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = accentColor.copy(alpha = 0.1f),
+                        color = accentColor.copy(alpha = 0.12f),
                         modifier = Modifier.padding(bottom = 2.dp)
                     ) {
                         Text(
                             text = subtitle.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            fontSize = 9.sp
+                            fontSize = 9.sp,
+                            letterSpacing = 0.5.sp
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
+                    maxLines = 2,
+                    lineHeight = 19.sp
                 )
             }
 
@@ -482,8 +491,8 @@ fun RoleCard(
             Icon(
                 imageVector = Icons.Rounded.ArrowForwardIos,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(16.dp)
+                tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                modifier = Modifier.size(15.dp)
             )
         }
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -700,17 +701,32 @@ fun OverviewTab(
             }
         }
 
-        // Hero Screen Time Ring Card (Clean & Compact)
+        // Hero Screen Time Illuminated Glass Gauge (Opal / Apple Screen Time inspired)
         item {
+            val tokens = LocalGlassTokens.current
+            val strokeColor = if (progress >= 1f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            val secondaryAccent = if (progress >= 1f) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondary
+
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .innerHighlight(color = strokeColor, alpha = 0.05f, cornerRadius = 26.dp),
+                shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+                border = BorderStroke(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(
+                            strokeColor.copy(alpha = 0.35f),
+                            tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha)
+                        )
+                    )
+                ),
+                shadowElevation = 4.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(
@@ -722,9 +738,10 @@ fun OverviewTab(
                             Text(
                                 text = "Today's Screen Time",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Real-time usage vs allowance",
                                 style = MaterialTheme.typography.bodySmall,
@@ -732,28 +749,37 @@ fun OverviewTab(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (progress >= 1f) BrandRoseContainer else BrandIndigoContainer
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (progress >= 1f) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                         ) {
                             Text(
                                 text = "${(progress * 100).toInt()}% Used",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (progress >= 1f) BrandOnRoseContainer else BrandOnIndigoContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (progress >= 1f) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    val strokeColor = if (progress >= 1f) BrandRose else BrandIndigo
-                    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
 
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(130.dp)) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(170.dp)
+                            .ambientGlow(
+                                color = strokeColor,
+                                alpha = 0.14f,
+                                radius = 220f
+                            )
+                    ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val strokeWidth = 12.dp.toPx()
+                            val strokeWidth = 14.dp.toPx()
                             val arcSize = size.width - strokeWidth
+                            // Background track arc
                             drawArc(
                                 color = trackColor,
                                 startAngle = 140f,
@@ -763,8 +789,12 @@ fun OverviewTab(
                                 size = Size(arcSize, arcSize),
                                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                             )
+                            // Foreground active arc with gradient
                             drawArc(
-                                color = strokeColor,
+                                brush = Brush.sweepGradient(
+                                    colors = listOf(strokeColor, secondaryAccent, strokeColor),
+                                    center = Offset(size.width / 2, size.height / 2)
+                                ),
                                 startAngle = 140f,
                                 sweepAngle = 260f * animatedProgress,
                                 useCenter = false,
@@ -777,19 +807,20 @@ fun OverviewTab(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${totalMinutes / 60}h ${totalMinutes % 60}m",
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.displaySmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "of ${dailyLimitMinutes / 60}h ${dailyLimitMinutes % 60}m limit",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     PremiumTimeAllowanceControl(
                         minutes = dailyLimitMinutes,

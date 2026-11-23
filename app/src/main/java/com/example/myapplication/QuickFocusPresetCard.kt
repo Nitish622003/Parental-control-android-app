@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +27,6 @@ import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,10 +36,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.theme.LocalGlassTokens
+import com.example.myapplication.ui.theme.innerHighlight
 
 /**
  * 1-Tap Quick Focus Timer Presets Micro-Component.
@@ -57,44 +59,64 @@ fun QuickFocusPresetCard(
     modifier: Modifier = Modifier
 ) {
     val isRunning = quickFocusPreset.isActive && !quickFocusPreset.isExpired()
-    val brandIndigo = Color(0xFF4F46E5)
-    val brandRose = Color(0xFFE11D48)
-    val brandEmerald = Color(0xFF059669)
-    val brandAmber = Color(0xFFD97706)
+    val tokens = LocalGlassTokens.current
+    val primaryAccent = MaterialTheme.colorScheme.primary
+    val amberAccent = Color(0xFFF59E0B)
+    val roseAccent = MaterialTheme.colorScheme.error
+    val emeraldAccent = Color(0xFF10B981)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .innerHighlight(color = if (isRunning) amberAccent else primaryAccent, alpha = 0.04f, cornerRadius = 22.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    if (isRunning) amberAccent.copy(alpha = 0.35f) else tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha),
+                    tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha * 0.4f)
+                )
+            )
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shadowElevation = 2.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Rounded.Timer,
-                        contentDescription = null,
-                        tint = if (isRunning) brandAmber else brandIndigo,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isRunning) amberAccent.copy(alpha = 0.15f) else primaryAccent.copy(alpha = 0.12f))
+                    ) {
+                        Icon(
+                            Icons.Rounded.Timer,
+                            contentDescription = null,
+                            tint = if (isRunning) amberAccent else primaryAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "1-Tap Quick Focus Presets",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 if (isRunning) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = brandAmber.copy(alpha = 0.15f)
+                        shape = RoundedCornerShape(8.dp),
+                        color = amberAccent.copy(alpha = 0.15f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -102,14 +124,14 @@ fun QuickFocusPresetCard(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(8.dp)
+                                    .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(brandAmber)
+                                    .background(amberAccent)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "ACTIVE",
-                                color = brandAmber,
+                                color = amberAccent,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -118,14 +140,14 @@ fun QuickFocusPresetCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Instant temporary restriction sessions that automatically unlock when time runs out.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Active Preset Banner
             AnimatedVisibility(
@@ -135,7 +157,8 @@ fun QuickFocusPresetCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = brandAmber.copy(alpha = 0.08f),
+                    color = amberAccent.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, amberAccent.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp)
@@ -157,14 +180,14 @@ fun QuickFocusPresetCard(
                             Text(
                                 text = "${quickFocusPreset.remainingMinutes()} minutes remaining",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = brandAmber,
+                                color = amberAccent,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
 
                         Button(
                             onClick = onStopPreset,
-                            colors = ButtonDefaults.buttonColors(containerColor = brandRose),
+                            colors = ButtonDefaults.buttonColors(containerColor = roseAccent),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.height(36.dp)
                         ) {
@@ -185,7 +208,7 @@ fun QuickFocusPresetCard(
                     title = "Dinner Time",
                     subtitle = "45 mins",
                     icon = Icons.Rounded.Restaurant,
-                    tint = brandAmber,
+                    tint = amberAccent,
                     modifier = Modifier.weight(1f),
                     onClick = { onStartPreset("Dinner Time", 45) }
                 )
@@ -194,7 +217,7 @@ fun QuickFocusPresetCard(
                     title = "Study Mode",
                     subtitle = "60 mins",
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
-                    tint = brandIndigo,
+                    tint = primaryAccent,
                     modifier = Modifier.weight(1f),
                     onClick = { onStartPreset("Study Mode", 60) }
                 )
@@ -203,7 +226,7 @@ fun QuickFocusPresetCard(
                     title = "Quick Pause",
                     subtitle = "30 mins",
                     icon = Icons.Rounded.PauseCircle,
-                    tint = brandEmerald,
+                    tint = emeraldAccent,
                     modifier = Modifier.weight(1f),
                     onClick = { onStartPreset("Quick Pause", 30) }
                 )
@@ -223,8 +246,9 @@ private fun PresetActionButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = modifier.height(68.dp),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.25f)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = tint.copy(alpha = 0.05f)
         )
@@ -234,7 +258,7 @@ private fun PresetActionButton(
             verticalArrangement = Arrangement.Center
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,

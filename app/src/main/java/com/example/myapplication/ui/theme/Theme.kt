@@ -1,85 +1,296 @@
 package com.example.myapplication.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = BrandIndigoLight,
-    onPrimary = SurfaceDark,
-    primaryContainer = BrandIndigoDark,
-    onPrimaryContainer = BrandIndigoContainer,
-    secondary = BrandCyan,
-    onSecondary = SurfaceDark,
-    secondaryContainer = BrandCyanContainer,
-    onSecondaryContainer = BrandOnCyanContainer,
-    tertiary = BrandEmerald,
-    onTertiary = SurfaceDark,
-    background = BackgroundDark,
-    onBackground = TextPrimaryDark,
-    surface = SurfaceDark,
-    onSurface = TextPrimaryDark,
-    surfaceVariant = SurfaceContainerDark,
-    onSurfaceVariant = TextSecondaryDark,
-    surfaceContainer = SurfaceContainerDark,
-    surfaceContainerHigh = SurfaceContainerHighDark,
-    outline = OutlineDark,
-    outlineVariant = OutlineDark.copy(alpha = 0.5f)
+// ═══════════════════════════════════════════════════════
+// THEME IDENTIFIERS
+// ═══════════════════════════════════════════════════════
+object AppThemes {
+    const val MIDNIGHT_OBSIDIAN = "MIDNIGHT_OBSIDIAN"
+    const val AURORA_FROST = "AURORA_FROST"
+    const val COSMIC_VIOLET = "COSMIC_VIOLET"
+    const val EMERALD_DEPTH = "EMERALD_DEPTH"
+    const val SUNSET_ROSE = "SUNSET_ROSE"
+    const val SYSTEM = "SYSTEM"
+
+    val allThemes = listOf(
+        MIDNIGHT_OBSIDIAN,
+        AURORA_FROST,
+        COSMIC_VIOLET,
+        EMERALD_DEPTH,
+        SUNSET_ROSE
+    )
+
+    fun displayName(id: String): String = when (id) {
+        MIDNIGHT_OBSIDIAN -> "Midnight Obsidian"
+        AURORA_FROST -> "Aurora Frost"
+        COSMIC_VIOLET -> "Cosmic Violet"
+        EMERALD_DEPTH -> "Emerald Depth"
+        SUNSET_ROSE -> "Sunset Rose"
+        SYSTEM -> "System Default"
+        else -> id
+    }
+
+    fun isDarkTheme(id: String): Boolean = when (id) {
+        AURORA_FROST -> false
+        else -> true
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// COLOR SCHEME BUILDERS
+// ═══════════════════════════════════════════════════════
+
+private fun midnightObsidianScheme() = darkColorScheme(
+    primary = MidnightObsidian.primary,
+    onPrimary = MidnightObsidian.onPrimary,
+    primaryContainer = MidnightObsidian.primaryContainer,
+    onPrimaryContainer = MidnightObsidian.onPrimaryContainer,
+    secondary = MidnightObsidian.secondary,
+    onSecondary = MidnightObsidian.onSecondary,
+    secondaryContainer = MidnightObsidian.secondaryContainer,
+    onSecondaryContainer = MidnightObsidian.onSecondaryContainer,
+    tertiary = MidnightObsidian.tertiary,
+    onTertiary = MidnightObsidian.onTertiary,
+    error = MidnightObsidian.error,
+    onError = MidnightObsidian.onError,
+    errorContainer = MidnightObsidian.errorContainer,
+    onErrorContainer = MidnightObsidian.onErrorContainer,
+    background = MidnightObsidian.background,
+    onBackground = MidnightObsidian.onBackground,
+    surface = MidnightObsidian.surface,
+    onSurface = MidnightObsidian.onSurface,
+    surfaceVariant = MidnightObsidian.surfaceContainer,
+    onSurfaceVariant = MidnightObsidian.onSurfaceVariant,
+    surfaceContainer = MidnightObsidian.surfaceContainer,
+    surfaceContainerHigh = MidnightObsidian.surfaceContainerHigh,
+    outline = MidnightObsidian.outline,
+    outlineVariant = MidnightObsidian.outlineVariant,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = BrandIndigo,
-    onPrimary = SurfaceLight,
-    primaryContainer = BrandIndigoContainer,
-    onPrimaryContainer = BrandOnIndigoContainer,
-    secondary = BrandCyan,
-    onSecondary = SurfaceLight,
-    secondaryContainer = BrandCyanContainer,
-    onSecondaryContainer = BrandOnCyanContainer,
-    tertiary = BrandEmerald,
-    onTertiary = SurfaceLight,
-    background = BackgroundLight,
-    onBackground = TextPrimaryLight,
-    surface = SurfaceLight,
-    onSurface = TextPrimaryLight,
-    surfaceVariant = SurfaceContainerLight,
-    onSurfaceVariant = TextSecondaryLight,
-    surfaceContainer = SurfaceContainerLight,
-    surfaceContainerHigh = SurfaceContainerHighLight,
-    outline = OutlineLight,
-    outlineVariant = OutlineLight.copy(alpha = 0.5f)
+private fun auroraFrostScheme() = lightColorScheme(
+    primary = AuroraFrost.primary,
+    onPrimary = AuroraFrost.onPrimary,
+    primaryContainer = AuroraFrost.primaryContainer,
+    onPrimaryContainer = AuroraFrost.onPrimaryContainer,
+    secondary = AuroraFrost.secondary,
+    onSecondary = AuroraFrost.onSecondary,
+    secondaryContainer = AuroraFrost.secondaryContainer,
+    onSecondaryContainer = AuroraFrost.onSecondaryContainer,
+    tertiary = AuroraFrost.tertiary,
+    onTertiary = AuroraFrost.onTertiary,
+    error = AuroraFrost.error,
+    onError = AuroraFrost.onError,
+    errorContainer = AuroraFrost.errorContainer,
+    onErrorContainer = AuroraFrost.onErrorContainer,
+    background = AuroraFrost.background,
+    onBackground = AuroraFrost.onBackground,
+    surface = AuroraFrost.surface,
+    onSurface = AuroraFrost.onSurface,
+    surfaceVariant = AuroraFrost.surfaceContainer,
+    onSurfaceVariant = AuroraFrost.onSurfaceVariant,
+    surfaceContainer = AuroraFrost.surfaceContainer,
+    surfaceContainerHigh = AuroraFrost.surfaceContainerHigh,
+    outline = AuroraFrost.outline,
+    outlineVariant = AuroraFrost.outlineVariant,
 )
+
+private fun cosmicVioletScheme() = darkColorScheme(
+    primary = CosmicViolet.primary,
+    onPrimary = CosmicViolet.onPrimary,
+    primaryContainer = CosmicViolet.primaryContainer,
+    onPrimaryContainer = CosmicViolet.onPrimaryContainer,
+    secondary = CosmicViolet.secondary,
+    onSecondary = CosmicViolet.onSecondary,
+    secondaryContainer = CosmicViolet.secondaryContainer,
+    onSecondaryContainer = CosmicViolet.onSecondaryContainer,
+    tertiary = CosmicViolet.tertiary,
+    onTertiary = CosmicViolet.onTertiary,
+    error = CosmicViolet.error,
+    onError = CosmicViolet.onError,
+    errorContainer = CosmicViolet.errorContainer,
+    onErrorContainer = CosmicViolet.onErrorContainer,
+    background = CosmicViolet.background,
+    onBackground = CosmicViolet.onBackground,
+    surface = CosmicViolet.surface,
+    onSurface = CosmicViolet.onSurface,
+    surfaceVariant = CosmicViolet.surfaceContainer,
+    onSurfaceVariant = CosmicViolet.onSurfaceVariant,
+    surfaceContainer = CosmicViolet.surfaceContainer,
+    surfaceContainerHigh = CosmicViolet.surfaceContainerHigh,
+    outline = CosmicViolet.outline,
+    outlineVariant = CosmicViolet.outlineVariant,
+)
+
+private fun emeraldDepthScheme() = darkColorScheme(
+    primary = EmeraldDepth.primary,
+    onPrimary = EmeraldDepth.onPrimary,
+    primaryContainer = EmeraldDepth.primaryContainer,
+    onPrimaryContainer = EmeraldDepth.onPrimaryContainer,
+    secondary = EmeraldDepth.secondary,
+    onSecondary = EmeraldDepth.onSecondary,
+    secondaryContainer = EmeraldDepth.secondaryContainer,
+    onSecondaryContainer = EmeraldDepth.onSecondaryContainer,
+    tertiary = EmeraldDepth.tertiary,
+    onTertiary = EmeraldDepth.onTertiary,
+    error = EmeraldDepth.error,
+    onError = EmeraldDepth.onError,
+    errorContainer = EmeraldDepth.errorContainer,
+    onErrorContainer = EmeraldDepth.onErrorContainer,
+    background = EmeraldDepth.background,
+    onBackground = EmeraldDepth.onBackground,
+    surface = EmeraldDepth.surface,
+    onSurface = EmeraldDepth.onSurface,
+    surfaceVariant = EmeraldDepth.surfaceContainer,
+    onSurfaceVariant = EmeraldDepth.onSurfaceVariant,
+    surfaceContainer = EmeraldDepth.surfaceContainer,
+    surfaceContainerHigh = EmeraldDepth.surfaceContainerHigh,
+    outline = EmeraldDepth.outline,
+    outlineVariant = EmeraldDepth.outlineVariant,
+)
+
+private fun sunsetRoseScheme() = darkColorScheme(
+    primary = SunsetRose.primary,
+    onPrimary = SunsetRose.onPrimary,
+    primaryContainer = SunsetRose.primaryContainer,
+    onPrimaryContainer = SunsetRose.onPrimaryContainer,
+    secondary = SunsetRose.secondary,
+    onSecondary = SunsetRose.onSecondary,
+    secondaryContainer = SunsetRose.secondaryContainer,
+    onSecondaryContainer = SunsetRose.onSecondaryContainer,
+    tertiary = SunsetRose.tertiary,
+    onTertiary = SunsetRose.onTertiary,
+    error = SunsetRose.error,
+    onError = SunsetRose.onError,
+    errorContainer = SunsetRose.errorContainer,
+    onErrorContainer = SunsetRose.onErrorContainer,
+    background = SunsetRose.background,
+    onBackground = SunsetRose.onBackground,
+    surface = SunsetRose.surface,
+    onSurface = SunsetRose.onSurface,
+    surfaceVariant = SunsetRose.surfaceContainer,
+    onSurfaceVariant = SunsetRose.onSurfaceVariant,
+    surfaceContainer = SunsetRose.surfaceContainer,
+    surfaceContainerHigh = SunsetRose.surfaceContainerHigh,
+    outline = SunsetRose.outline,
+    outlineVariant = SunsetRose.outlineVariant,
+)
+
+// ═══════════════════════════════════════════════════════
+// GLASS TOKEN BUILDERS
+// ═══════════════════════════════════════════════════════
+
+private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) {
+    AppThemes.MIDNIGHT_OBSIDIAN -> GlassDesignTokens(
+        glassTintColor = MidnightObsidian.glassTint,
+        glassTintAlpha = MidnightObsidian.glassTintAlpha,
+        glassBorderColor = MidnightObsidian.glassBorderColor,
+        glassBorderAlpha = MidnightObsidian.glassBorderAlpha,
+        blurRadius = MidnightObsidian.glassBlurRadius.coerceAtLeast(1).let { androidx.compose.ui.unit.Dp(it.toFloat()) },
+        heroGlowColor = MidnightObsidian.heroGlow,
+        accentGradient = MidnightObsidian.accentGradient,
+        isDark = true,
+        specularBorderBrush = Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f))
+        )
+    )
+    AppThemes.AURORA_FROST -> GlassDesignTokens(
+        glassTintColor = AuroraFrost.glassTint,
+        glassTintAlpha = AuroraFrost.glassTintAlpha,
+        glassBorderColor = AuroraFrost.glassBorderColor,
+        glassBorderAlpha = AuroraFrost.glassBorderAlpha,
+        blurRadius = AuroraFrost.glassBlurRadius.coerceAtLeast(1).let { androidx.compose.ui.unit.Dp(it.toFloat()) },
+        heroGlowColor = AuroraFrost.heroGlow,
+        accentGradient = AuroraFrost.accentGradient,
+        isDark = false,
+        specularBorderBrush = Brush.verticalGradient(
+            listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.02f))
+        )
+    )
+    AppThemes.COSMIC_VIOLET -> GlassDesignTokens(
+        glassTintColor = CosmicViolet.glassTint,
+        glassTintAlpha = CosmicViolet.glassTintAlpha,
+        glassBorderColor = CosmicViolet.glassBorderColor,
+        glassBorderAlpha = CosmicViolet.glassBorderAlpha,
+        blurRadius = CosmicViolet.glassBlurRadius.coerceAtLeast(1).let { androidx.compose.ui.unit.Dp(it.toFloat()) },
+        heroGlowColor = CosmicViolet.heroGlow,
+        accentGradient = CosmicViolet.accentGradient,
+        isDark = true,
+        specularBorderBrush = Brush.verticalGradient(
+            listOf(Color(0xFFA78BFA).copy(alpha = 0.20f), Color(0xFFA78BFA).copy(alpha = 0.03f))
+        )
+    )
+    AppThemes.EMERALD_DEPTH -> GlassDesignTokens(
+        glassTintColor = EmeraldDepth.glassTint,
+        glassTintAlpha = EmeraldDepth.glassTintAlpha,
+        glassBorderColor = EmeraldDepth.glassBorderColor,
+        glassBorderAlpha = EmeraldDepth.glassBorderAlpha,
+        blurRadius = EmeraldDepth.glassBlurRadius.coerceAtLeast(1).let { androidx.compose.ui.unit.Dp(it.toFloat()) },
+        heroGlowColor = EmeraldDepth.heroGlow,
+        accentGradient = EmeraldDepth.accentGradient,
+        isDark = true,
+        specularBorderBrush = Brush.verticalGradient(
+            listOf(Color(0xFF34D399).copy(alpha = 0.18f), Color(0xFF34D399).copy(alpha = 0.03f))
+        )
+    )
+    AppThemes.SUNSET_ROSE -> GlassDesignTokens(
+        glassTintColor = SunsetRose.glassTint,
+        glassTintAlpha = SunsetRose.glassTintAlpha,
+        glassBorderColor = SunsetRose.glassBorderColor,
+        glassBorderAlpha = SunsetRose.glassBorderAlpha,
+        blurRadius = SunsetRose.glassBlurRadius.coerceAtLeast(1).let { androidx.compose.ui.unit.Dp(it.toFloat()) },
+        heroGlowColor = SunsetRose.heroGlow,
+        accentGradient = SunsetRose.accentGradient,
+        isDark = true,
+        specularBorderBrush = Brush.verticalGradient(
+            listOf(Color(0xFFFB7185).copy(alpha = 0.18f), Color(0xFFFB7185).copy(alpha = 0.03f))
+        )
+    )
+    else -> GlassDesignTokens()
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN THEME COMPOSABLE
+// ═══════════════════════════════════════════════════════
 
 @Composable
 fun MyApplicationTheme(
-    themeMode: String = "SYSTEM",
+    themeMode: String = AppThemes.SYSTEM,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (themeMode) {
-        "LIGHT" -> false
-        "DARK" -> true
-        else -> isSystemInDarkTheme()
+    // Resolve effective theme ID
+    val effectiveThemeId = when (themeMode) {
+        AppThemes.SYSTEM, "SYSTEM" -> if (isSystemInDarkTheme()) AppThemes.MIDNIGHT_OBSIDIAN else AppThemes.AURORA_FROST
+        "LIGHT" -> AppThemes.AURORA_FROST
+        "DARK" -> AppThemes.MIDNIGHT_OBSIDIAN
+        else -> themeMode // Direct theme ID (COSMIC_VIOLET, EMERALD_DEPTH, SUNSET_ROSE)
     }
 
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val colorScheme = when (effectiveThemeId) {
+        AppThemes.AURORA_FROST -> auroraFrostScheme()
+        AppThemes.COSMIC_VIOLET -> cosmicVioletScheme()
+        AppThemes.EMERALD_DEPTH -> emeraldDepthScheme()
+        AppThemes.SUNSET_ROSE -> sunsetRoseScheme()
+        else -> midnightObsidianScheme()
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    val glassTokens = glassTokensFor(effectiveThemeId)
+
+    CompositionLocalProvider(
+        LocalGlassTokens provides glassTokens
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            content = content
+        )
+    }
 }
