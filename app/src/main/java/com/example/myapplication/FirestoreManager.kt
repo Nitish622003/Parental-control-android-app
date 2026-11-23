@@ -579,20 +579,66 @@ class FirestoreManager {
     }
     
     // --- Emergency Alerts (SOS) ---
-    
+
+    data class SosStatus(
+        val isActive: Boolean = false,
+        val timestamp: Long = 0L,
+        val lat: Double = 0.0,
+        val lng: Double = 0.0
+    )
+
     suspend fun sendSosAlert(familyId: String, lat: Double, lng: Double) {
         try {
+            val now = System.currentTimeMillis()
             val alertData = hashMapOf(
                 "type" to "SOS",
                 "lat" to lat,
                 "lng" to lng,
-                "timestamp" to System.currentTimeMillis()
+                "timestamp" to now
             )
             rulesCollection.document(sanitizeDocId(familyId)).collection("alerts").add(alertData).await()
-            Log.d("FirestoreManager", "Successfully logged SOS alert")
+
+            val sosStatus = hashMapOf(
+                "isSosActive" to true,
+                "sosTimestamp" to now,
+                "sosLat" to lat,
+                "sosLng" to lng
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(sosStatus, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully logged SOS alert and updated status")
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error logging SOS alert", e)
         }
+    }
+
+    suspend fun resolveSosAlert(familyId: String) {
+        try {
+            val data = hashMapOf("isSosActive" to false)
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully resolved SOS alert")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error resolving SOS alert", e)
+        }
+    }
+
+    fun getSosStatusFlow(familyId: String): Flow<SosStatus> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen to SOS failed.", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null && snapshot.exists()) {
+                    val isActive = snapshot.getBoolean("isSosActive") ?: false
+                    val timestamp = snapshot.getLong("sosTimestamp") ?: 0L
+                    val lat = snapshot.getDouble("sosLat") ?: 0.0
+                    val lng = snapshot.getDouble("sosLng") ?: 0.0
+                    trySend(SosStatus(isActive, timestamp, lat, lng))
+                } else {
+                    trySend(SosStatus())
+                }
+            }
+        awaitClose { subscription.remove() }
     }
     
     // --- Call & SMS Logging ---
@@ -1178,6 +1224,127 @@ class FirestoreManager {
                     trySend(DeviceHealth(batteryLevel, isCharging, connectionType, isScreenOn, activeAppName, lastActiveTimestamp))
                 } else {
                     trySend(null)
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Remote Child Device Finder / Siren ---
+
+    suspend fun requestRingChildDevice(familyId: String) {
+        try {
+            val data = hashMapOf(
+                "ringPhoneTrigger" to System.currentTimeMillis(),
+                "isRingingActive" to true
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully requested remote phone ring")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error requesting phone ring", e)
+        }
+    }
+
+    suspend fun stopRingChildDevice(familyId: String) {
+        try {
+            val data = hashMapOf("isRingingActive" to false)
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully stopped remote phone ring")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error stopping phone ring", e)
+        }
+    }
+
+    fun getRingPhoneTriggerFlow(familyId: String): Flow<Pair<Long, Boolean>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen to ring trigger failed", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null && snapshot.exists()) {
+                    val trigger = snapshot.getLong("ringPhoneTrigger") ?: 0L
+                    val isActive = snapshot.getBoolean("isRingingActive") ?: false
+                    trySend(Pair(trigger, isActive))
+                } else {
+                    trySend(Pair(0L, false))
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    // --- Quick Focus Timer Presets ---
+
+    data class QuickFocusPreset(
+        val isActive: Boolean = false,
+        val name: String = "",
+        val durationMinutes: Int = 0,
+        val startTimestamp: Long = 0L,
+        val expiryTimestamp: Long = 0L
+    ) {
+        fun isExpired(): Boolean = !isActive || System.currentTimeMillis() >= expiryTimestamp
+        fun remainingMinutes(): Int {
+            if (!isActive) return 0
+            val remaining = (expiryTimestamp - System.currentTimeMillis()) / (60 * 1000L)
+            return kotlin.math.max(0, remaining.toInt())
+        }
+    }
+
+    suspend fun startQuickFocusPreset(familyId: String, name: String, durationMinutes: Int) {
+        try {
+            val now = System.currentTimeMillis()
+            val expiry = now + (durationMinutes * 60 * 1000L)
+            val data = hashMapOf(
+                "quickFocusPreset" to mapOf(
+                    "isActive" to true,
+                    "name" to name,
+                    "durationMinutes" to durationMinutes,
+                    "startTimestamp" to now,
+                    "expiryTimestamp" to expiry
+                )
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Started quick focus preset: $name ($durationMinutes mins)")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error starting quick focus preset", e)
+        }
+    }
+
+    suspend fun stopQuickFocusPreset(familyId: String) {
+        try {
+            val data = hashMapOf(
+                "quickFocusPreset" to mapOf(
+                    "isActive" to false,
+                    "expiryTimestamp" to 0L
+                )
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Stopped quick focus preset")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error stopping quick focus preset", e)
+        }
+    }
+
+    fun getQuickFocusPresetFlow(familyId: String): Flow<QuickFocusPreset> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Listen to quick focus preset failed", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null && snapshot.exists()) {
+                    val raw = snapshot.get("quickFocusPreset") as? Map<String, Any>
+                    if (raw != null) {
+                        val isActive = raw["isActive"] as? Boolean ?: false
+                        val name = raw["name"] as? String ?: ""
+                        val duration = (raw["durationMinutes"] as? Number)?.toInt() ?: 0
+                        val start = (raw["startTimestamp"] as? Number)?.toLong() ?: 0L
+                        val expiry = (raw["expiryTimestamp"] as? Number)?.toLong() ?: 0L
+                        trySend(QuickFocusPreset(isActive, name, duration, start, expiry))
+                    } else {
+                        trySend(QuickFocusPreset())
+                    }
+                } else {
+                    trySend(QuickFocusPreset())
                 }
             }
         awaitClose { subscription.remove() }

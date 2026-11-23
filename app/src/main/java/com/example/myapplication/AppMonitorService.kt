@@ -65,6 +65,9 @@ class AppMonitorService : AccessibilityService() {
     private var wellbeingStreak = FirestoreManager.WellbeingStreak()
     private var webCategoryPolicy = FirestoreManager.WebCategoryPolicy()
     private var bullyingSensitivity = "BALANCED"
+    private var activeQuickFocusPreset = FirestoreManager.QuickFocusPreset()
+    private var ringtonePlayer: android.media.MediaPlayer? = null
+    private var sirenTimeoutJob: Job? = null
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -311,6 +314,33 @@ class AppMonitorService : AccessibilityService() {
                     }
                 }
             }
+
+            // Listen to Firestore for Remote Phone Ring / Siren Trigger
+            serviceScope.launch {
+                firestoreManager.getRingPhoneTriggerFlow(familyId).collectLatest { (trigger, isActive) ->
+                    if (isActive && trigger > 0L) {
+                        Log.w("AppMonitor", "Remote phone ring triggered! Sounding siren.")
+                        startRingingSiren(familyId)
+                    } else if (!isActive) {
+                        stopRingingSiren()
+                    }
+                }
+            }
+
+            // Listen to Firestore for Quick Focus Preset
+            serviceScope.launch {
+                firestoreManager.getQuickFocusPresetFlow(familyId).collectLatest { preset ->
+                    Log.d("AppMonitor", "Received quick focus preset update: name=${preset.name}, active=${preset.isActive}")
+                    activeQuickFocusPreset = preset
+                    if (!preset.isActive && !isCurrentlyBedtime() && !isRemoteLocked) {
+                        currentlyBlockedPackage?.let {
+                            if (!blockedApps.contains(it)) {
+                                removeBlockScreen()
+                            }
+                        }
+                    }
+                }
+            }
             
             // Loop to send usage stats and enforce daily limits & bedtime
             serviceScope.launch {
@@ -488,6 +518,57 @@ class AppMonitorService : AccessibilityService() {
         }
     }
 
+    private fun startRingingSiren(familyId: String) {
+        try {
+            val audioManager = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+            val maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM)
+            audioManager.setStreamVolume(android.media.AudioManager.STREAM_ALARM, maxVolume, 0)
+
+            val alertUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+                ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+
+            stopRingingSiren()
+
+            ringtonePlayer = android.media.MediaPlayer().apply {
+                setDataSource(this@AppMonitorService, alertUri)
+                setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                isLooping = true
+                prepare()
+                start()
+            }
+
+            android.widget.Toast.makeText(this, "Parent is ringing this device!", android.widget.Toast.LENGTH_LONG).show()
+
+            // Automatically silence after 45 seconds to preserve battery
+            sirenTimeoutJob?.cancel()
+            sirenTimeoutJob = serviceScope.launch {
+                delay(45_000L)
+                stopRingingSiren()
+                firestoreManager.stopRingChildDevice(familyId)
+            }
+        } catch (e: Exception) {
+            Log.e("AppMonitor", "Error playing remote siren", e)
+        }
+    }
+
+    private fun stopRingingSiren() {
+        try {
+            sirenTimeoutJob?.cancel()
+            ringtonePlayer?.let {
+                if (it.isPlaying) {
+                    it.stop()
+                }
+                it.release()
+            }
+            ringtonePlayer = null
+        } catch (ignored: Exception) {}
+    }
+
     private fun syncInstalledApps(familyId: String) {
         val pm = packageManager
         val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
@@ -539,6 +620,18 @@ class AppMonitorService : AccessibilityService() {
             if (alwaysAllowedApps.contains(packageName)) {
                 removeBlockScreen()
                 return
+            }
+
+            // Quick Focus Timer Preset (1-Tap Temporary Sessions e.g. "Dinner Time", "Homework", "Quick Pause")
+            if (activeQuickFocusPreset.isActive && !activeQuickFocusPreset.isExpired()) {
+                try {
+                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                    val cat = classifyApp(appInfo)
+                    if (cat == "Games" || cat == "Social Media" || cat == "Entertainment") {
+                        showBlockScreen(packageName)
+                        return
+                    }
+                } catch (_: Exception) {}
             }
             
             // Pro Features: Bedtime Schedule
@@ -822,6 +915,47 @@ class AppMonitorService : AccessibilityService() {
                 askExtensionBtn.isEnabled = false
                 askExtensionBtn.text = "Extension Request Sent! Waiting for Parent..."
                 android.widget.Toast.makeText(this@AppMonitorService, "Request sent to parent's phone!", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val overlaySosBtn = blockView?.findViewById<Button>(R.id.btnOverlaySos)
+        overlaySosBtn?.setOnClickListener {
+            val famId = PrefsManager.getFamilyId(this@AppMonitorService) ?: ""
+            if (famId.isNotBlank()) {
+                overlaySosBtn.isEnabled = false
+                overlaySosBtn.text = "SENDING EMERGENCY SOS..."
+
+                try {
+                    val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(this@AppMonitorService)
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(this@AppMonitorService, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                            serviceScope.launch {
+                                if (location != null) {
+                                    firestoreManager.sendSosAlert(famId, location.latitude, location.longitude)
+                                } else {
+                                    firestoreManager.sendSosAlert(famId, 0.0, 0.0)
+                                }
+                                overlaySosBtn.text = "EMERGENCY SOS SENT!"
+                                android.widget.Toast.makeText(this@AppMonitorService, "EMERGENCY SOS SENT TO PARENT!", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }.addOnFailureListener {
+                            serviceScope.launch {
+                                firestoreManager.sendSosAlert(famId, 0.0, 0.0)
+                                overlaySosBtn.text = "EMERGENCY SOS SENT!"
+                            }
+                        }
+                    } else {
+                        serviceScope.launch {
+                            firestoreManager.sendSosAlert(famId, 0.0, 0.0)
+                            overlaySosBtn.text = "EMERGENCY SOS SENT!"
+                        }
+                    }
+                } catch (_: Exception) {
+                    serviceScope.launch {
+                        firestoreManager.sendSosAlert(famId, 0.0, 0.0)
+                        overlaySosBtn.text = "EMERGENCY SOS SENT!"
+                    }
+                }
             }
         }
 

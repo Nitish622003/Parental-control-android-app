@@ -185,6 +185,18 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - Includes leetspeak normalization and repeated character collapsing.
   - Fully integrated into [BullyingDetectionEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BullyingDetectionEngine.kt) and [SmsReceiver.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SmsReceiver.kt).
 
+### 4.8 Emergency Safety & Remote Action Micro-Components
+- **Emergency SOS Lock Overlay & Persistent Parent Banner**:
+  - Adds a prominent Emergency SOS button to the child lock screen overlay ([block_screen_overlay.xml](file:///D:/android_Project/app/src/main/res/layout/block_screen_overlay.xml)) so a child can always request help even when locked out due to expired quotas or bedtime.
+  - Bursts high-accuracy GPS coordinates to Firestore and displays a high-visibility persistent pulsing red SOS banner across all tabs on [ParentDashboardScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ParentDashboardScreen.kt) with direct Google Maps navigation and a Resolve action.
+- **Remote Child Device Finder / Siren**:
+  - Allows parents to trigger a loud alert siren on the child device directly from [SurveillanceTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SurveillanceTab.kt) to locate misplaced phones or get immediate attention even if set to Silent or Vibrate.
+  - Handled by [AppMonitorService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppMonitorService.kt) with auto-silence timeout to preserve battery.
+- **[QuickFocusPresetCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/QuickFocusPresetCard.kt)**:
+  - 1-tap temporary focus session cards on [OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt) ("Dinner Time (45m)", "Study Mode (60m)", "Quick Pause (30m)").
+  - Pauses distracting games, social media, and entertainment apps while keeping emergency phone/educational tools accessible.
+  - Automatically unlocks and expires when the countdown timer ends with zero manual parent intervention required.
+
 ---
 
 ## 5. Security Architecture & Automated Test Suite
@@ -193,6 +205,7 @@ OWASP MASVS-compliant security and domain testing suite located in `app/src/test
 
 | Test Suite File | Domain & Defenses Verified |
 | :--- | :--- |
+| **[EmergencyAndRemoteActionFeaturesTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/EmergencyAndRemoteActionFeaturesTest.kt)** | Validates Emergency SOS status defaults, active coordinate binding, QuickFocusPreset countdown calculations, automatic expiry logic, and study mode durations. |
 | **[OnDeviceNeuralClassifiersTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/OnDeviceNeuralClassifiersTest.kt)** | Validates On-Device Vision NSFW chrominance detection, safe content classification, MobileBERT cyberbullying NLP intent scoring, slang/sarcasm handling, leetspeak normalization, and BullyingDetectionEngine neural integration. |
 | **[MicroservicesAndZeroCostEnginesTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/MicroservicesAndZeroCostEnginesTest.kt)** | Validates WebCategoryFilterEngine URL categorization, DailyWellbeingDigest generation, TimeExtensionService approval flows, and SafeZoneDataService boundary calculations. |
 | **[BatteryOptimizationAndAppAlertsTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/BatteryOptimizationAndAppAlertsTest.kt)** | Validates BatteryOptimizationHelper intent routing, OEM battery optimization dialog states, and new app install alert generation. |
@@ -209,7 +222,7 @@ Run all unit tests via Gradle:
 ```bash
 ./gradlew testDebugUnitTest
 ```
-*(All 64 unit tests pass with 0 failures).*
+*(All 70 unit tests pass with 0 failures).*
 
 ---
 

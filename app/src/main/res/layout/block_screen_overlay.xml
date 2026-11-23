@@ -65,6 +65,17 @@
         android:backgroundTint="#1E2638"
         android:textColor="#F8FAFC"
         android:textStyle="bold"
-        android:textSize="14sp"/>
+        android:textSize="14sp"
+        android:layout_marginBottom="12dp"/>
+
+    <Button
+        android:id="@+id/btnOverlaySos"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/send_sos_alert"
+        android:backgroundTint="#991B1B"
+        android:textColor="#FEE2E2"
+        android:textStyle="bold"
+        android:textSize="13sp"/>
 
 </LinearLayout>

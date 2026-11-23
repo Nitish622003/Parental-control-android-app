@@ -56,6 +56,9 @@ fun OverviewTab(
     onRefreshVerificationStatus: () -> Unit = {},
     onRenameDevice: (String, String) -> Unit = { _, _ -> },
     onUnlinkDevice: (String) -> Unit = {},
+    quickFocusPreset: FirestoreManager.QuickFocusPreset = FirestoreManager.QuickFocusPreset(),
+    onStartQuickFocusPreset: (String, Int) -> Unit = { _, _ -> },
+    onStopQuickFocusPreset: () -> Unit = {},
     onDailyLimitChanged: (Int) -> Unit,
     onRemoteLockChanged: (Boolean) -> Unit,
     onRequestPro: () -> Unit
@@ -809,6 +812,15 @@ fun OverviewTab(
                 iconBgColor = if (isRemoteLocked) BrandRose else BrandIndigoContainer,
                 isChecked = isRemoteLocked,
                 onCheckedChange = onRemoteLockChanged
+            )
+        }
+
+        // 1-Tap Quick Focus Timer Presets (Dinner, Study, 30m Pause)
+        item {
+            QuickFocusPresetCard(
+                quickFocusPreset = quickFocusPreset,
+                onStartPreset = onStartQuickFocusPreset,
+                onStopPreset = onStopQuickFocusPreset
             )
         }
 

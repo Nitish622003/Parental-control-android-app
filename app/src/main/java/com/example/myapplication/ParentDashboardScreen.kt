@@ -1,12 +1,18 @@
 package com.example.myapplication
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +37,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.ui.theme.*
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 fun formatRelativeTime(timestamp: Long): String {
     if (timestamp <= 0L) return "Recently"
@@ -198,6 +207,8 @@ fun DashboardContent(
     var safeZonesList by remember { mutableStateOf(listOf<SafeZoneDataService.SafeZone>()) }
     var geofenceEventsList by remember { mutableStateOf(listOf<SafeZoneDataService.GeofenceTransitionEvent>()) }
     var webCategoryPolicy by remember { mutableStateOf(FirestoreManager.WebCategoryPolicy()) }
+    var sosStatus by remember { mutableStateOf(FirestoreManager.SosStatus()) }
+    var quickFocusPreset by remember { mutableStateOf(FirestoreManager.QuickFocusPreset()) }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
     val activeChildDevice = remember(connectedDevices, selectedDeviceId) {
         connectedDevices.find { it.deviceId == selectedDeviceId } ?: connectedDevices.firstOrNull()
@@ -272,6 +283,8 @@ fun DashboardContent(
         launch { firestoreManager.getSafeZonesFlow(email).collect { safeZonesList = it } }
         launch { firestoreManager.getGeofenceEventsFlow(email).collect { geofenceEventsList = it } }
         launch { firestoreManager.getWebCategoryPolicyFlow(email).collect { webCategoryPolicy = it } }
+        launch { firestoreManager.getSosStatusFlow(email).collect { sosStatus = it } }
+        launch { firestoreManager.getQuickFocusPresetFlow(email).collect { quickFocusPreset = it } }
     }
 
     LaunchedEffect(email, selectedRangeDays) {
@@ -401,69 +414,162 @@ fun DashboardContent(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            when (selectedTab) {
-                0 -> OverviewTab(
-                    email = email,
-                    userSubscription = userSubscription,
-                    isPro = isPro,
-                    isRemoteLocked = isRemoteLocked,
-                    deviceHealth = deviceHealth,
-                    usageStats = usageStats,
-                    dailyLimitMinutes = dailyLimitMinutes,
-                    installedApps = installedApps,
-                    connectedDevices = connectedDevices,
-                    selectedDeviceId = activeChildDevice?.deviceId,
-                    onSelectDevice = { selectedDeviceId = it },
-                    appInstallAlerts = appInstallAlerts,
-                    onReviewAppInstall = { alertId, pkg, shouldBlock ->
-                        scope.launch {
-                            firestoreManager.reviewAppInstall(email, alertId, pkg, shouldBlock)
-                            val statusMsg = if (shouldBlock) "App blocked on child device!" else "App allowed."
-                            android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    timeExtensionRequests = timeExtensionRequests,
-                    onReviewTimeExtension = { reqId, mins, isApproved ->
-                        scope.launch {
-                            firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
-                            val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
-                            android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    activePairingCode = activePairingCode,
-                    isEmailVerified = isEmailVerified,
-                    onGeneratePairingCode = {
-                        scope.launch {
-                            val code = firestoreManager.generatePairingCode(email)
-                            if (code != null) {
-                                android.widget.Toast.makeText(context, "Pairing code generated: $code", android.widget.Toast.LENGTH_SHORT).show()
-                            } else {
-                                android.widget.Toast.makeText(context, "Failed to generate pairing code.", android.widget.Toast.LENGTH_SHORT).show()
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            // High-Visibility Persistent Red Emergency SOS Banner across all tabs
+            AnimatedVisibility(
+                visible = sosStatus.isActive,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Surface(
+                    color = BrandRose,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Emergency,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "EMERGENCY SOS TRIGGERED!",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                                val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(sosStatus.timestamp))
+                                Text(
+                                    text = "Child pressed distress button at $timeStr",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White.copy(alpha = 0.9f)
+                                )
                             }
                         }
-                    },
-                    onSendVerificationEmail = onSendVerificationEmail,
-                    onRefreshVerificationStatus = onRefreshVerificationStatus,
-                    onRenameDevice = { devId, newName ->
-                        scope.launch { firestoreManager.updateDeviceNickname(email, devId, newName) }
-                    },
-                    onUnlinkDevice = { devId ->
-                        scope.launch { firestoreManager.unlinkDevice(email, devId) }
-                    },
-                    onDailyLimitChanged = { newLimit ->
-                        dailyLimitMinutes = newLimit
-                        scope.launch { firestoreManager.updateDailyLimit(email, newLimit) }
-                    },
-                    onRemoteLockChanged = { checked ->
-                        if (isPro) {
-                            scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) }
-                        } else {
-                            proModalFeature = "Instant Remote Lock"
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (sosStatus.lat != 0.0 || sosStatus.lng != 0.0) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        val uri = android.net.Uri.parse("geo:${sosStatus.lat},${sosStatus.lng}?q=${sosStatus.lat},${sosStatus.lng}(Child+SOS)")
+                                        val mapIntent = Intent(Intent.ACTION_VIEW, uri)
+                                        context.startActivity(mapIntent)
+                                    },
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = Color.White,
+                                        contentColor = BrandRose
+                                    ),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Map", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    scope.launch { firestoreManager.resolveSosAlert(email) }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Black.copy(alpha = 0.35f),
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Text("Resolve", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
                         }
-                    },
-                    onRequestPro = { proModalFeature = "Family Guard Pro" }
-                )
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (selectedTab) {
+                    0 -> OverviewTab(
+                        email = email,
+                        userSubscription = userSubscription,
+                        isPro = isPro,
+                        isRemoteLocked = isRemoteLocked,
+                        deviceHealth = deviceHealth,
+                        usageStats = usageStats,
+                        dailyLimitMinutes = dailyLimitMinutes,
+                        installedApps = installedApps,
+                        connectedDevices = connectedDevices,
+                        selectedDeviceId = activeChildDevice?.deviceId,
+                        onSelectDevice = { selectedDeviceId = it },
+                        appInstallAlerts = appInstallAlerts,
+                        onReviewAppInstall = { alertId, pkg, shouldBlock ->
+                            scope.launch {
+                                firestoreManager.reviewAppInstall(email, alertId, pkg, shouldBlock)
+                                val statusMsg = if (shouldBlock) "App blocked on child device!" else "App allowed."
+                                android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        timeExtensionRequests = timeExtensionRequests,
+                        onReviewTimeExtension = { reqId, mins, isApproved ->
+                            scope.launch {
+                                firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
+                                val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
+                                android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        activePairingCode = activePairingCode,
+                        isEmailVerified = isEmailVerified,
+                        onGeneratePairingCode = {
+                            scope.launch {
+                                val code = firestoreManager.generatePairingCode(email)
+                                if (code != null) {
+                                    android.widget.Toast.makeText(context, "Pairing code generated: $code", android.widget.Toast.LENGTH_SHORT).show()
+                                } else {
+                                    android.widget.Toast.makeText(context, "Failed to generate pairing code.", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        onSendVerificationEmail = onSendVerificationEmail,
+                        onRefreshVerificationStatus = onRefreshVerificationStatus,
+                        onRenameDevice = { devId, newName ->
+                            scope.launch { firestoreManager.updateDeviceNickname(email, devId, newName) }
+                        },
+                        onUnlinkDevice = { devId ->
+                            scope.launch { firestoreManager.unlinkDevice(email, devId) }
+                        },
+                        quickFocusPreset = quickFocusPreset,
+                        onStartQuickFocusPreset = { name, mins ->
+                            scope.launch { firestoreManager.startQuickFocusPreset(email, name, mins) }
+                        },
+                        onStopQuickFocusPreset = {
+                            scope.launch { firestoreManager.stopQuickFocusPreset(email) }
+                        },
+                        onDailyLimitChanged = { newLimit ->
+                            dailyLimitMinutes = newLimit
+                            scope.launch { firestoreManager.updateDailyLimit(email, newLimit) }
+                        },
+                        onRemoteLockChanged = { checked ->
+                            if (isPro) {
+                                scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) }
+                            } else {
+                                proModalFeature = "Instant Remote Lock"
+                            }
+                        },
+                        onRequestPro = { proModalFeature = "Family Guard Pro" }
+                    )
                 1 -> RulesTab(
                     email = email,
                     installedApps = installedApps,
@@ -547,6 +653,7 @@ fun DashboardContent(
             }
         }
     }
+}
 
     // Pro Upgrade Modal
     if (proModalFeature != null) {
