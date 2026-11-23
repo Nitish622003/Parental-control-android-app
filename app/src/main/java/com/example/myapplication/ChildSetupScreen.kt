@@ -32,7 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,6 +142,9 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     val firestoreManager = remember { FirestoreManager() }
     val scope = rememberCoroutineScope()
     var isSosSending by remember { mutableStateOf(false) }
+    var showExitPinDialog by remember { mutableStateOf(false) }
+    var exitPinInput by remember { mutableStateOf("") }
+    var exitPinError by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -172,7 +177,13 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     CountryBadge(countryInfo = countryInfo)
                     Spacer(modifier = Modifier.width(6.dp))
                     OutlinedButton(
-                        onClick = onNavigateBack,
+                        onClick = {
+                            if (familyId.isNotBlank() && PrefsManager.isParentPinSet(context)) {
+                                showExitPinDialog = true
+                            } else {
+                                onNavigateBack()
+                            }
+                        },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.padding(end = 6.dp).height(36.dp)
                     ) {
@@ -292,6 +303,188 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     Icon(Icons.Rounded.Emergency, contentDescription = null, modifier = Modifier.size(24.dp))
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text("SEND EMERGENCY SOS", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Emergency Call 112
+                            OutlinedButton(
+                                onClick = {
+                                    val dialIntent = Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))
+                                    context.startActivity(dialIntent)
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, BrandRose.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                            ) {
+                                Icon(Icons.Rounded.Phone, contentDescription = null, tint = BrandRose, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Emergency Call (112)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = BrandRose)
+                            }
+                        }
+                    }
+                }
+
+                // Screen Time Remaining & Allowance Card
+                item {
+                    var dailyLimitMinutes by remember { mutableStateOf(120) }
+                    LaunchedEffect(familyId) {
+                        firestoreManager.getDailyLimitFlow(familyId).collect { dailyLimitMinutes = it }
+                    }
+                    val todayUsedMinutes = remember { DeviceInfoHelper.getTodayScreenTimeMinutes(context) }
+                    val remainingMinutes = (dailyLimitMinutes - todayUsedMinutes).coerceAtLeast(0)
+                    val progressFraction = (todayUsedMinutes.toFloat() / dailyLimitMinutes.toFloat()).coerceIn(0f, 1f)
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.HourglassBottom, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("My Screen Time Today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (remainingMinutes > 30) BrandEmeraldContainer else BrandRoseContainer
+                                ) {
+                                    Text(
+                                        text = "${remainingMinutes}m left",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (remainingMinutes > 30) BrandOnEmeraldContainer else BrandOnRoseContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            LinearProgressIndicator(
+                                progress = { progressFraction },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(CircleShape),
+                                color = if (progressFraction >= 1f) BrandRose else MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Used: ${todayUsedMinutes}m", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Daily Limit: ${dailyLimitMinutes}m", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+
+                // Ask Parents for Extra Time Card
+                item {
+                    var selectedMinutes by remember { mutableStateOf(15) }
+                    var selectedReason by remember { mutableStateOf("Finishing homework") }
+                    var isSendingRequest by remember { mutableStateOf(false) }
+                    var requestSentSuccess by remember { mutableStateOf(false) }
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.MoreTime, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(22.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Ask Parents for Extra Time", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Need more time to study or finish an assignment? Send a quick request to your parents.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(15, 30, 60).forEach { mins ->
+                                    val isSelected = selectedMinutes == mins
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { selectedMinutes = mins },
+                                        label = { Text("+$mins mins", fontWeight = FontWeight.Bold) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            OutlinedTextField(
+                                value = selectedReason,
+                                onValueChange = { selectedReason = it },
+                                label = { Text("Reason for Parent") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            if (requestSentSuccess) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = BrandEmeraldContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = BrandEmerald, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Request for +${selectedMinutes}m sent! Waiting for parent approval.", style = MaterialTheme.typography.bodySmall, color = BrandOnEmeraldContainer, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            } else {
+                                Button(
+                                    onClick = {
+                                        isSendingRequest = true
+                                        scope.launch {
+                                            val devId = PrefsManager.getOrCreateDeviceId(context)
+                                            val devName = DeviceInfoHelper.getDefaultDeviceName()
+                                            firestoreManager.requestTimeExtension(familyId, selectedMinutes, selectedReason, devId, devName)
+                                            isSendingRequest = false
+                                            requestSentSuccess = true
+                                        }
+                                    },
+                                    enabled = !isSendingRequest && familyId.isNotBlank(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                                ) {
+                                    if (isSendingRequest) {
+                                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
+                                    } else {
+                                        Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Send Request to Parent", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
@@ -803,6 +996,83 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showExitPinDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showExitPinDialog = false
+                exitPinInput = ""
+                exitPinError = false
+            },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Parent PIN Required", fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Column {
+                    Text(
+                        "To prevent children from turning off protection, enter the Parent PIN to return to mode selection.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = exitPinInput,
+                        onValueChange = {
+                            val digits = it.filter { ch -> ch.isDigit() }
+                            if (digits.length <= 4) {
+                                exitPinInput = digits
+                                exitPinError = false
+                            }
+                        },
+                        label = { Text("Parent PIN (4 digits)") },
+                        singleLine = true,
+                        isError = exitPinError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (exitPinError) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            "Incorrect PIN. Please try again.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (PrefsManager.verifyParentPin(context, exitPinInput)) {
+                            showExitPinDialog = false
+                            exitPinInput = ""
+                            exitPinError = false
+                            onNavigateBack()
+                        } else {
+                            exitPinError = true
+                        }
+                    }
+                ) {
+                    Text("Confirm")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showExitPinDialog = false
+                        exitPinInput = ""
+                        exitPinError = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

@@ -7,15 +7,26 @@ import android.os.LocaleList
 import java.util.Locale
 
 object LocaleHelper {
+    private const val PREFS_NAME = "LocalePrefs"
+    private const val KEY_LANG = "selected_language"
 
     @Suppress("DEPRECATION")
     fun setLocale(context: Context, languageCode: String): Context {
-        val locale = Locale(languageCode)
+        // Save preference for reliable restoration
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LANG, languageCode)
+            .apply()
+
+        // Indonesian ISO 639-1 legacy code in Java/Android is "in", modern is "id"
+        val actualCode = if (languageCode == "id") "in" else languageCode
+        val locale = Locale(actualCode)
         Locale.setDefault(locale)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val languageTags = if (languageCode == "id" || languageCode == "in") "id,in" else languageCode
             context.getSystemService(LocaleManager::class.java)?.applicationLocales =
-                LocaleList.forLanguageTags(languageCode)
+                LocaleList.forLanguageTags(languageTags)
             return context
         } else {
             val resources = context.resources
@@ -27,11 +38,22 @@ object LocaleHelper {
     }
 
     fun getCurrentLanguage(context: Context): String {
+        val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_LANG, null)
+        if (saved != null) return saved
+
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales
-            if (locales != null && !locales.isEmpty) locales.get(0).language else Locale.getDefault().language
+            if (locales != null && !locales.isEmpty) {
+                val lang = locales.get(0).language
+                if (lang == "in") "id" else lang
+            } else {
+                val defaultLang = Locale.getDefault().language
+                if (defaultLang == "in") "id" else defaultLang
+            }
         } else {
-            Locale.getDefault().language
+            val lang = Locale.getDefault().language
+            if (lang == "in") "id" else lang
         }
     }
 }

@@ -46,6 +46,11 @@ object PrefsManager {
             .apply()
     }
 
+    fun isParentPinSet(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_PARENT_PIN_HASH, null)?.isNotBlank() == true
+    }
+
     /**
      * Returns remaining lockout seconds if the user is currently locked out due to
      * excessive failed PIN attempts, or 0 if active attempts are permitted.

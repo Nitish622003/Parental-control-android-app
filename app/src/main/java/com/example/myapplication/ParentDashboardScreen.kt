@@ -142,7 +142,10 @@ fun ParentDashboardScreen(
                                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                             }
                         },
-                        onSignOut = { viewModel.signOut() },
+                        onSignOut = {
+                            viewModel.signOut()
+                            onNavigateBack()
+                        },
                         onNavigateBack = onNavigateBack,
                         onNavigateToLocation = onNavigateToLocation
                     )

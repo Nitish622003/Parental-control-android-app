@@ -59,6 +59,25 @@ object DeviceInfoHelper {
         }
     }
 
+    fun getTodayScreenTimeMinutes(context: Context): Int {
+        return try {
+            val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? android.app.usage.UsageStatsManager ?: return 0
+            val calendar = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val startTime = calendar.timeInMillis
+            val endTime = System.currentTimeMillis()
+            val stats = usageStatsManager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_DAILY, startTime, endTime)
+            val totalMs = stats?.sumOf { it.totalTimeInForeground } ?: 0L
+            (totalMs / (1000 * 60)).toInt()
+        } catch (_: Exception) {
+            0
+        }
+    }
+
     fun collectDeviceInfo(context: Context): FirestoreManager.ChildDeviceInfo {
         val deviceId = PrefsManager.getOrCreateDeviceId(context)
         val nickname = PrefsManager.getDeviceNickname(context) ?: getDefaultDeviceName()

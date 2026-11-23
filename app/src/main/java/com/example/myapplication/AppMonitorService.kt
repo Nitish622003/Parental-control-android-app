@@ -590,6 +590,12 @@ class AppMonitorService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val packageName = event?.packageName?.toString() ?: return
 
+        // Banking & Payment App Safety Shield: complete immunity for financial & UPI apps
+        if (SecurityUtils.isFinancialOrBankingApp(packageName)) {
+            removeBlockScreen()
+            return
+        }
+
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             Log.d("AppMonitor", "Opened App: $packageName")
             currentlyBlockedPackage = packageName // Keep track of foreground app
@@ -861,6 +867,7 @@ class AppMonitorService : AccessibilityService() {
     }
 
     private fun showBlockScreen(packageName: String) {
+        if (SecurityUtils.isFinancialOrBankingApp(packageName)) return // Banking & UPI Immunity
         if (blockView != null) return // Already showing
 
         currentlyBlockedPackage = packageName

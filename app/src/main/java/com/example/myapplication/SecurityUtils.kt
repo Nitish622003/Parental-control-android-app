@@ -37,6 +37,74 @@ object SecurityUtils {
     )
 
     /**
+     * Financial, Banking, UPI, and Digital Wallet apps.
+     * ZERO MONITORING IMMUNITY POLICY:
+     * To comply with NPCI, Google Pay, PhonePe, Paytm, and RBI security guidelines,
+     * Parental Guard strictly ignores and NEVER monitors, reads, captures, or overlays
+     * any payment, banking, or financial applications.
+     */
+    val FINANCIAL_AND_BANKING_PACKAGES: Set<String> = setOf(
+        // Indian UPI & Wallets
+        "com.phonepe.app",
+        "com.google.android.apps.nbu.paisa.user", // Google Pay
+        "net.one97.paytm", // Paytm
+        "in.org.npci.upiapp", // BHIM UPI
+        "in.amazon.mShop.android.shopping", // Amazon Pay
+        "com.whatsapp", // WhatsApp Pay
+        "com.cred.android", // CRED
+        "com.freecharge.android",
+        "com.mobikwik_new",
+        "com.sliceit",
+        "com.jupiter.money",
+        "com.fi.money",
+        "money.groww",
+        "com.zerodha.kite3",
+        "com.angelbroking.speedpro",
+        "com.upstox.pro",
+        // Indian Major Banks
+        "com.sbi.lotusintouch", // SBI YONO
+        "com.sbi.SBIFreedomPlus", // Yono Lite
+        "com.msf.kbank.mobile", // Kotak 811
+        "com.hdfcbank.corebanking", // HDFC Bank Mobile
+        "com.csam.icici.bank.imobile", // ICICI iMobile
+        "com.axis.mobile", // Axis Mobile
+        "com.bankofbaroda.mconnect", // Bob World
+        "com.pnb.pnbone", // PNB ONE
+        "com.canarabank.mobility", // Canara ai1
+        "com.unionbank.ecommerce.mobile.android", // Union Bank
+        "com.idbi.mpassbook",
+        "com.indusind.indusmobile",
+        "com.rblbank.mobank",
+        "com.fedmobile",
+        "com.yesbank",
+        // Global / International Wallets & Banks
+        "com.paypal.android.p2pmobile",
+        "com.venmo",
+        "com.squareup.cash",
+        "com.revolut.revolut",
+        "com.chase.sig.android",
+        "com.infonow.bofa",
+        "com.wf.wellsfargomobile",
+        "com.citi.citimobile"
+    )
+
+    /**
+     * Checks if a package belongs to a banking, payment, or financial institution.
+     */
+    fun isFinancialOrBankingApp(packageName: String): Boolean {
+        if (packageName.isBlank()) return false
+        val lower = packageName.lowercase()
+        if (FINANCIAL_AND_BANKING_PACKAGES.contains(lower)) return true
+        return lower.contains(".bank.") ||
+               lower.contains(".upi.") ||
+               lower.contains(".banking") ||
+               lower.contains("netbanking") ||
+               lower.endsWith(".paytm") ||
+               lower.endsWith(".phonepe") ||
+               lower.endsWith(".bhim")
+    }
+
+    /**
      * Sanitizes Firestore document IDs to prevent path traversal (e.g. "../../collection").
      * Replaces slashes, backslashes, periods, and path traversal sequences.
      */
