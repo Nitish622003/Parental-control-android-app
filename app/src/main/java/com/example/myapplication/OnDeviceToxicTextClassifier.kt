@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.tensorflow.lite.Interpreter
+import org.tensorflow.lite.InterpreterApi
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -77,14 +77,15 @@ object OnDeviceToxicTextClassifier {
         sensitivityMode: String,
         startTime: Long
     ): ToxicTextClassificationResult? {
-        var interpreter: Interpreter? = null
+        var interpreter: InterpreterApi? = null
         try {
             val modelBuffer = loadModelFileOrNull(context, ASSET_MODEL_NAME) ?: return null
 
-            val options = Interpreter.Options().apply {
+            val options = InterpreterApi.Options().apply {
+                setRuntime(InterpreterApi.Options.TfLiteRuntime.FROM_SYSTEM_ONLY)
                 setNumThreads(2)
             }
-            interpreter = Interpreter(modelBuffer, options)
+            interpreter = InterpreterApi.create(modelBuffer, options)
 
             // Input token IDs: [1, MAX_SEQUENCE_LENGTH] Int32
             val inputBuffer = ByteBuffer.allocateDirect(1 * MAX_SEQUENCE_LENGTH * 4).apply {

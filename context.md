@@ -53,6 +53,7 @@ Defined in [app/build.gradle.kts](file:///D:/android_Project/app/build.gradle.kt
 | **Play Services Maps** | `18.2.0` | Google Maps SDK for Android |
 | **Maps Compose** | `4.3.0` | Declarative Google Maps composable container |
 | **Lifecycle ViewModel** | `2.6.2` | Lifecycle-aware coroutine state management |
+| **TensorFlow Lite API** | `2.16.1` | 16 KB & 4 KB adaptive on-device neural API interface |
 
 ---
 
