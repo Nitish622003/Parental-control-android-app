@@ -178,6 +178,32 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - On-device vision neural classifier (MobileNetV3 / LiteRT / TFLite) running on child phone.
   - Automatically analyzes screenshots before upload for adult, explicit, or inappropriate content.
   - Features high-fidelity Perceptual Chrominance & Skin Cluster Distribution fallback when `.tflite` model asset is not yet cached.
+
+### 4.8 Ultra-Premium Glassmorphic UI/UX Architecture & Multi-Theme Engine
+- **[GlassTokens.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/theme/GlassTokens.kt)**:
+  - Bespoke glass design token system injected via `CompositionLocalProvider(LocalGlassTokens provides ...)`.
+  - Custom modifiers: `Modifier.glassCard()`, `Modifier.ambientGlow()`, `Modifier.specularBorder()`, and `Modifier.innerHighlight()`.
+- **[Color.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/theme/Color.kt)**:
+  - 5 curated luxury palettes:
+    1. **Midnight Obsidian** (Default luxury dark mode with matte black surfaces `#08080C` and indigo luminescence `#818CF8`).
+    2. **Aurora Frost** (Pristine frosted glass light mode `#F0F4F8`).
+    3. **Cosmic Violet** (Nebula deep purple `#0F0A1A` with lavender `#A78BFA` & rose `#F472B6`).
+    4. **Emerald Depth** (Forest deep teal `#071210` with mint emerald `#34D399`).
+    5. **Sunset Rose** (Burgundy warm dark `#120B10` with rose `#FB7185` & amber gold `#FBBF24`).
+- **[Theme.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/theme/Theme.kt)**:
+  - `AppThemes` identifier registry and dynamic `MyApplicationTheme` switching engine supporting instant reactive switching.
+- **[Type.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/theme/Type.kt)**:
+  - `AppTypography` scale featuring tight negative letter-spacing for headlines (`-0.5sp` to `-1.5sp`), proportional leading, and strong visual hierarchy.
+- **[ThemePickerSheet.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ThemePickerSheet.kt)**:
+  - Modal bottom sheet displaying all 5 themes with live trio-color preview swatches, active badges, and instant reactive switching.
+- **Floating Frosted Glass Bottom Navigation Bar** in **[ParentDashboardScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ParentDashboardScreen.kt)**:
+  - Pill-shaped floating bar (height 56dp, radius 26dp) with specular vertical gradient border and animated tab indicator pill.
+- **Illuminated Glass Screen Time Gauge** in **[OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt)**:
+  - Opal/Apple Screen Time inspired circular dial (170dp) with radial ambient backlighting, two-tone sweep gradient arc, and large bold display digits.
+- **Transformed Components**:
+  - `RoleSelectionScreen` with ambient glow shield emblem and glass role cards with inner highlights.
+  - `LoginSection` with glass card portal, ambient backlight, and theme-adaptive button styling.
+  - `PremiumSwitchCard` and `QuickFocusPresetCard` elevated with glassmorphic borders and theme-aware accents.
   - Includes `blurSensitiveBitmap` box blur to sanitize sensitive content and preserve child privacy.
   - Employs lazy lifecycle management: models and buffers close immediately after inference to keep idle RAM under 30 MB.
 - **[OnDeviceToxicTextClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceToxicTextClassifier.kt)**:
