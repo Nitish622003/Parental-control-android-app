@@ -219,12 +219,12 @@ fun OverviewTab(
         // ====================================================================
         item {
             val context = LocalContext.current
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 24.dp)
+                    .innerHighlight(cornerRadius = 24.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -369,12 +369,12 @@ fun OverviewTab(
         // CONNECTED CHILD DEVICES SECTION
         // ====================================================================
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 24.dp)
+                    .innerHighlight(cornerRadius = 24.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -707,23 +707,25 @@ fun OverviewTab(
             val strokeColor = if (progress >= 1f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             val secondaryAccent = if (progress >= 1f) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondary
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .innerHighlight(color = strokeColor, alpha = 0.05f, cornerRadius = 26.dp),
-                shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    Brush.verticalGradient(
-                        listOf(
-                            strokeColor.copy(alpha = 0.35f),
-                            tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha)
-                        )
+                    .glassCard(
+                        tokens.copy(
+                            glassTintColor = tokens.glassTintColor,
+                            glassTintAlpha = if (tokens.isDark) 0.45f else 0.65f,
+                            specularBorderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (tokens.isDark) 0.55f else 0.85f),
+                                    strokeColor.copy(alpha = 0.40f),
+                                    Color.Transparent
+                                )
+                            )
+                        ),
+                        cornerRadius = 28.dp,
+                        borderWidth = 1.2.dp
                     )
-                ),
-                shadowElevation = 4.dp
+                    .innerHighlight(color = strokeColor, alpha = 0.08f, cornerRadius = 28.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),

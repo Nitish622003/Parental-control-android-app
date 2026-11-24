@@ -41,8 +41,8 @@ data class ThemeOption(
 val availableThemeOptions = listOf(
     ThemeOption(
         id = AppThemes.MIDNIGHT_OBSIDIAN,
-        name = "Midnight Obsidian",
-        description = "Deep matte black with luminous indigo accents",
+        name = "Obsidian & Champagne",
+        description = "Deep charcoal canvas with brushed champagne gold",
         primaryColor = MidnightObsidian.primary,
         secondaryColor = MidnightObsidian.secondary,
         surfaceColor = MidnightObsidian.surface,
@@ -50,8 +50,8 @@ val availableThemeOptions = listOf(
     ),
     ThemeOption(
         id = AppThemes.AURORA_FROST,
-        name = "Aurora Frost",
-        description = "Pristine frosted glass light mode",
+        name = "Cashmere & Bronze",
+        description = "Warm alabaster editorial light mode with cognac bronze",
         primaryColor = AuroraFrost.primary,
         secondaryColor = AuroraFrost.secondary,
         surfaceColor = AuroraFrost.surface,
@@ -59,8 +59,8 @@ val availableThemeOptions = listOf(
     ),
     ThemeOption(
         id = AppThemes.COSMIC_VIOLET,
-        name = "Cosmic Violet",
-        description = "Nebula deep purple with glowing lavender & pink",
+        name = "Cosmic Royal Violet",
+        description = "Ultraviolet midnight with radiant amethyst lavender",
         primaryColor = CosmicViolet.primary,
         secondaryColor = CosmicViolet.secondary,
         surfaceColor = CosmicViolet.surface,
@@ -68,8 +68,8 @@ val availableThemeOptions = listOf(
     ),
     ThemeOption(
         id = AppThemes.EMERALD_DEPTH,
-        name = "Emerald Depth",
-        description = "Forest deep teal with mint emerald luminescence",
+        name = "Abyssal Pine & Mint",
+        description = "Bioluminescent spruce forest with vivid glowing mint",
         primaryColor = EmeraldDepth.primary,
         secondaryColor = EmeraldDepth.secondary,
         surfaceColor = EmeraldDepth.surface,
@@ -77,7 +77,7 @@ val availableThemeOptions = listOf(
     ),
     ThemeOption(
         id = AppThemes.SUNSET_ROSE,
-        name = "Sunset Rose",
+        name = "Sunset Rose & Amber",
         description = "Deep burgundy with warm rose & amber gold",
         primaryColor = SunsetRose.primary,
         secondaryColor = SunsetRose.secondary,

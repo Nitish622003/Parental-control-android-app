@@ -112,14 +112,14 @@ fun ParentDashboardScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Box(
+        AmbientMeshCanvas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -375,22 +375,25 @@ fun DashboardContent(
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    border = BorderStroke(
-                        1.dp,
-                        Brush.verticalGradient(
-                            listOf(
-                                tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha * 1.5f),
-                                tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha * 0.4f)
-                            )
-                        )
-                    ),
-                    shadowElevation = 10.dp,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(58.dp)
+                        .glassCard(
+                            tokens.copy(
+                                glassTintAlpha = if (tokens.isDark) 0.55f else 0.75f,
+                                specularBorderBrush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (tokens.isDark) 0.55f else 0.85f),
+                                        tokens.glassBorderColor.copy(alpha = 0.30f),
+                                        Color.Transparent
+                                    )
+                                )
+                            ),
+                            cornerRadius = 28.dp,
+                            borderWidth = 1.2.dp
+                        )
+                        .innerHighlight(cornerRadius = 28.dp)
                 ) {
                     Row(
                         modifier = Modifier

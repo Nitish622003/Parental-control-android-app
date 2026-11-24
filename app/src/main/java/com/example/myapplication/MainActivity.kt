@@ -116,13 +116,14 @@ fun RoleSelectionScreen(
     var showThemePicker by remember { mutableStateOf(false) }
     val tokens = LocalGlassTokens.current
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    AmbientMeshCanvas {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
         // Top Bar Controls (Theme Picker Pill, Country Badge & Language Pills)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -259,6 +260,7 @@ fun RoleSelectionScreen(
             },
             onDismiss = { showThemePicker = false }
         )
+    }
     }
 }
 
@@ -401,24 +403,26 @@ fun RoleCard(
     tokens: GlassDesignTokens,
     onClick: () -> Unit
 ) {
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable { onClick() }
-            .innerHighlight(color = accentColor, alpha = 0.05f, cornerRadius = 24.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                listOf(
-                    accentColor.copy(alpha = 0.35f),
-                    tokens.glassBorderColor.copy(alpha = tokens.glassBorderAlpha)
-                )
+            .glassCard(
+                tokens.copy(
+                    glassTintColor = tokens.glassTintColor,
+                    glassTintAlpha = if (tokens.isDark) 0.45f else 0.65f,
+                    specularBorderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (tokens.isDark) 0.50f else 0.80f),
+                            accentColor.copy(alpha = 0.40f),
+                            Color.Transparent
+                        )
+                    )
+                ),
+                cornerRadius = 24.dp,
+                borderWidth = 1.2.dp
             )
-        ),
-        shadowElevation = 2.dp
+            .innerHighlight(color = accentColor, alpha = 0.08f, cornerRadius = 24.dp)
+            .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier

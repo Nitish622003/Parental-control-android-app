@@ -29,11 +29,11 @@ object AppThemes {
     )
 
     fun displayName(id: String): String = when (id) {
-        MIDNIGHT_OBSIDIAN -> "Midnight Obsidian"
-        AURORA_FROST -> "Aurora Frost"
-        COSMIC_VIOLET -> "Cosmic Violet"
-        EMERALD_DEPTH -> "Emerald Depth"
-        SUNSET_ROSE -> "Sunset Rose"
+        MIDNIGHT_OBSIDIAN -> "Obsidian & Champagne"
+        AURORA_FROST -> "Cashmere & Bronze"
+        COSMIC_VIOLET -> "Cosmic Royal Violet"
+        EMERALD_DEPTH -> "Abyssal Pine & Mint"
+        SUNSET_ROSE -> "Sunset Rose & Amber"
         SYSTEM -> "System Default"
         else -> id
     }
@@ -198,7 +198,11 @@ private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) 
         accentGradient = MidnightObsidian.accentGradient,
         isDark = true,
         specularBorderBrush = Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f))
+            listOf(
+                Color.White.copy(alpha = 0.50f),
+                MidnightObsidian.glassBorderColor.copy(alpha = 0.35f),
+                Color.White.copy(alpha = 0.06f)
+            )
         )
     )
     AppThemes.AURORA_FROST -> GlassDesignTokens(
@@ -211,7 +215,11 @@ private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) 
         accentGradient = AuroraFrost.accentGradient,
         isDark = false,
         specularBorderBrush = Brush.verticalGradient(
-            listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.02f))
+            listOf(
+                Color.White.copy(alpha = 0.85f),
+                AuroraFrost.glassBorderColor.copy(alpha = 0.30f),
+                Color.Black.copy(alpha = 0.05f)
+            )
         )
     )
     AppThemes.COSMIC_VIOLET -> GlassDesignTokens(
@@ -224,7 +232,11 @@ private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) 
         accentGradient = CosmicViolet.accentGradient,
         isDark = true,
         specularBorderBrush = Brush.verticalGradient(
-            listOf(Color(0xFFA78BFA).copy(alpha = 0.20f), Color(0xFFA78BFA).copy(alpha = 0.03f))
+            listOf(
+                Color.White.copy(alpha = 0.55f),
+                CosmicViolet.glassBorderColor.copy(alpha = 0.35f),
+                Color.White.copy(alpha = 0.05f)
+            )
         )
     )
     AppThemes.EMERALD_DEPTH -> GlassDesignTokens(
@@ -237,7 +249,11 @@ private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) 
         accentGradient = EmeraldDepth.accentGradient,
         isDark = true,
         specularBorderBrush = Brush.verticalGradient(
-            listOf(Color(0xFF34D399).copy(alpha = 0.18f), Color(0xFF34D399).copy(alpha = 0.03f))
+            listOf(
+                Color.White.copy(alpha = 0.50f),
+                EmeraldDepth.glassBorderColor.copy(alpha = 0.35f),
+                Color.White.copy(alpha = 0.05f)
+            )
         )
     )
     AppThemes.SUNSET_ROSE -> GlassDesignTokens(
@@ -250,7 +266,11 @@ private fun glassTokensFor(themeId: String): GlassDesignTokens = when (themeId) 
         accentGradient = SunsetRose.accentGradient,
         isDark = true,
         specularBorderBrush = Brush.verticalGradient(
-            listOf(Color(0xFFFB7185).copy(alpha = 0.18f), Color(0xFFFB7185).copy(alpha = 0.03f))
+            listOf(
+                Color.White.copy(alpha = 0.50f),
+                SunsetRose.glassBorderColor.copy(alpha = 0.35f),
+                Color.White.copy(alpha = 0.05f)
+            )
         )
     )
     else -> GlassDesignTokens()
