@@ -17,8 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.myapplication.ui.theme.BrandIndigo
-import com.example.myapplication.ui.theme.PrimaryGradient
+import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
@@ -32,6 +32,7 @@ fun LocationTrackerScreen(
     onNavigateBack: () -> Unit
 ) {
     val firestoreManager = remember { FirestoreManager() }
+    val tokens = LocalGlassTokens.current
 
     // State
     val childLocation by firestoreManager.getLocationFlow(familyId).collectAsState(initial = null)
@@ -150,15 +151,13 @@ fun LocationTrackerScreen(
             }
 
             // Floating Tip Card at Bottom
-            Surface(
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(16.dp)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 6.dp
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 20.dp)
+                    .innerHighlight(cornerRadius = 20.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),

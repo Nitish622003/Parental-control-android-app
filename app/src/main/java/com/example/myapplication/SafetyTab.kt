@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -34,6 +35,8 @@ fun SafetyTab(
     firestoreManager: FirestoreManager,
     scope: CoroutineScope
 ) {
+    val tokens = LocalGlassTokens.current
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -42,12 +45,11 @@ fun SafetyTab(
         contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
     ) {
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -108,12 +110,11 @@ fun SafetyTab(
         item {
             var currentSpeedThreshold by remember(maxSpeedLimitKmH) { mutableStateOf(maxSpeedLimitKmH) }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

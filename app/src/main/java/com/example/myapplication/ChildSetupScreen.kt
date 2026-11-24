@@ -45,6 +45,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.launch
 
@@ -53,6 +54,7 @@ import kotlinx.coroutines.launch
 fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val tokens = LocalGlassTokens.current
 
     var hasUsageStatsPermission by remember { mutableStateOf(checkUsageStatsPermission(context)) }
     var hasOverlayPermission by remember { mutableStateOf(checkOverlayPermission(context)) }
@@ -217,12 +219,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                 // Protected Active Status Card
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 28.dp)
+                            .innerHighlight(cornerRadius = 28.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -338,12 +339,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     val remainingMinutes = (dailyLimitMinutes - todayUsedMinutes).coerceAtLeast(0)
                     val progressFraction = (todayUsedMinutes.toFloat() / dailyLimitMinutes.toFloat()).coerceIn(0f, 1f)
 
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(
@@ -402,12 +402,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     var isSendingRequest by remember { mutableStateOf(false) }
                     var requestSentSuccess by remember { mutableStateOf(false) }
 
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -499,12 +498,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     }
 
                     if (chores.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 2.dp
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard(tokens, cornerRadius = 24.dp)
+                                .innerHighlight(cornerRadius = 24.dp)
                         ) {
                             Column(modifier = Modifier.padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -571,12 +569,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                         firestoreManager.getWellbeingStreakFlow(familyId).collect { wellbeingStreak = it }
                     }
 
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -620,12 +617,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                 // Tamper-Proof Managed Companion Policy Card (Child Lockout)
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -691,12 +687,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                 // SETUP WIZARD VIEW
                 // ==========================================
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(
@@ -849,12 +844,11 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                 // 6-Digit Pairing Connection Card
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1084,12 +1078,15 @@ fun PermissionCard(
     isGranted: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (isGranted) BrandEmerald.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp
+    val tokens = LocalGlassTokens.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassCard(
+                if (isGranted) tokens.copy(glassBorderColor = BrandEmerald, glassBorderAlpha = 0.35f) else tokens,
+                cornerRadius = 20.dp
+            )
+            .innerHighlight(cornerRadius = 20.dp)
     ) {
         Row(
             modifier = Modifier

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -52,6 +53,7 @@ fun SurveillanceTab(
     scope: CoroutineScope
 ) {
     val context = LocalContext.current
+    val tokens = LocalGlassTokens.current
     val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
 
     LazyColumn(
@@ -63,12 +65,11 @@ fun SurveillanceTab(
     ) {
         // Live Screen Stream Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -192,12 +193,11 @@ fun SurveillanceTab(
 
         // Ambient Audio Check-In Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -299,12 +299,11 @@ fun SurveillanceTab(
         item {
             var isRingingDevice by remember { mutableStateOf(false) }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -385,12 +384,11 @@ fun SurveillanceTab(
 
         // Anti-Bullying Watchdog Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -464,12 +462,11 @@ fun SurveillanceTab(
 
         // Call & SMS Logs Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

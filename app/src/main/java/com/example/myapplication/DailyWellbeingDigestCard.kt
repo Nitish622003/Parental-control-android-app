@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 
 /**
  * Micro-component: DailyWellbeingDigestCard
@@ -39,12 +40,13 @@ fun DailyWellbeingDigestCard(
         streakDays = streakDays
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 2.dp
+    val tokens = LocalGlassTokens.current
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassCard(tokens)
+            .innerHighlight()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(

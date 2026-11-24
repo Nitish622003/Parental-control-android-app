@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -9,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 
 /**
  * Micro-component: AppInstallApprovalCard
@@ -34,23 +35,32 @@ fun AppInstallApprovalCard(
     val isPending = alert.actionTaken == "PENDING"
     val isInstall = alert.isInstall
 
-    val containerColor = when {
-        isPending && isInstall -> BrandAmberContainer.copy(alpha = 0.5f)
-        alert.actionTaken == "BLOCKED" -> BrandRoseContainer.copy(alpha = 0.4f)
-        else -> MaterialTheme.colorScheme.surfaceContainer
+    val tokens = LocalGlassTokens.current
+    val statusTokens = remember(tokens, isPending, isInstall, alert.actionTaken) {
+        if (isPending && isInstall) {
+            tokens.copy(
+                glassTintColor = BrandAmber,
+                glassTintAlpha = 0.15f,
+                glassBorderColor = BrandAmber,
+                glassBorderAlpha = 0.35f
+            )
+        } else if (alert.actionTaken == "BLOCKED") {
+            tokens.copy(
+                glassTintColor = BrandRose,
+                glassTintAlpha = 0.15f,
+                glassBorderColor = BrandRose,
+                glassBorderAlpha = 0.35f
+            )
+        } else {
+            tokens
+        }
     }
 
-    val borderColor = when {
-        isPending && isInstall -> BrandAmber.copy(alpha = 0.4f)
-        alert.actionTaken == "BLOCKED" -> BrandRose.copy(alpha = 0.3f)
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassCard(statusTokens, cornerRadius = 16.dp)
+            .innerHighlight(cornerRadius = 16.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

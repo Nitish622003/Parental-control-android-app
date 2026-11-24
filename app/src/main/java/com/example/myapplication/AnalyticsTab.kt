@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -53,6 +54,7 @@ fun AnalyticsTab(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val tokens = LocalGlassTokens.current
 
     val rangeOptions = listOf(
         "7D" to 7,
@@ -86,12 +88,11 @@ fun AnalyticsTab(
 
         // Multi-Day Analytics & Bar Chart Card (Always visible!)
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Historical Analytics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -239,12 +240,11 @@ fun AnalyticsTab(
 
         // Chores for Minutes Gamification Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -375,12 +375,11 @@ fun AnalyticsTab(
 
         // Digital Wellbeing Streaks & Trophies Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -428,12 +427,11 @@ fun AnalyticsTab(
 
         // Parent Security PIN & Exit Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

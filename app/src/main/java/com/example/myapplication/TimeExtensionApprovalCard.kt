@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 
 /**
  * Micro-component: TimeExtensionApprovalCard
@@ -31,12 +31,13 @@ fun TimeExtensionApprovalCard(
     onDeny: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = BrandIndigoContainer.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, BrandIndigo.copy(alpha = 0.4f)),
-        shadowElevation = 2.dp
+    val tokens = LocalGlassTokens.current
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassCard(tokens, cornerRadius = 18.dp)
+            .innerHighlight(cornerRadius = 18.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

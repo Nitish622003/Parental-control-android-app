@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
+import com.example.myapplication.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -48,6 +48,7 @@ fun RulesTab(
     scope: CoroutineScope
 ) {
     var appSearchQuery by remember { mutableStateOf("") }
+    val tokens = LocalGlassTokens.current
 
     val filteredApps = remember(installedApps, appSearchQuery) {
         if (appSearchQuery.isBlank()) installedApps
@@ -66,12 +67,11 @@ fun RulesTab(
     ) {
         // Category Quotas Card (Modern Stepper & Progress Design)
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -412,12 +412,11 @@ fun RulesTab(
 
         // App Manager Search & List Header
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens)
+                    .innerHighlight()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -498,12 +497,15 @@ fun RulesTab(
             val currentLimit = appTimeLimits[app.packageName]
             val usageMinutes = (usageStats[app.packageName] ?: 0L) / (1000 * 60)
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, if (isBlocked) BrandRose.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 1.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(
+                        if (isBlocked) {
+                            tokens.copy(glassTintColor = BrandRose, glassTintAlpha = 0.12f, glassBorderColor = BrandRose, glassBorderAlpha = 0.3f)
+                        } else tokens,
+                        cornerRadius = 16.dp
+                    )
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Row(
