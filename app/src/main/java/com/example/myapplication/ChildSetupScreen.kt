@@ -197,21 +197,25 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     Spacer(modifier = Modifier.width(8.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        LazyColumn(
+        AmbientMeshCanvas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp)
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(vertical = 16.dp)
+            ) {
             if (isSetupComplete) {
                 // ==========================================
                 // CHILD ACTIVE MODE VIEW
@@ -989,6 +993,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 

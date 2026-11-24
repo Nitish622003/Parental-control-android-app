@@ -82,7 +82,7 @@ fun LocationTrackerScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )

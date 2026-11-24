@@ -859,12 +859,12 @@ fun OverviewTab(
 
         // Live Device Pulse Bento Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 2.dp
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 24.dp)
+                    .innerHighlight(cornerRadius = 24.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Column {
@@ -945,12 +945,12 @@ fun OverviewTab(
 
         // Top Apps Today Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 24.dp)
+                    .innerHighlight(cornerRadius = 24.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -1045,12 +1045,12 @@ fun OverviewTab(
 
         // Account & Membership Tier Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = 2.dp
+            val tokens = LocalGlassTokens.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(tokens, cornerRadius = 24.dp)
+                    .innerHighlight(cornerRadius = 24.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
