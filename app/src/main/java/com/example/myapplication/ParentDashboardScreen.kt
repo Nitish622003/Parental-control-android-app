@@ -59,7 +59,10 @@ fun formatRelativeTime(timestamp: Long): String {
 fun ParentDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToLocation: () -> Unit = {},
+    currentTheme: String = AppThemes.SYSTEM,
+    currentFps: Int = 30,
     onThemeChanged: (String) -> Unit = {},
+    onFpsChanged: (Int) -> Unit = {},
     viewModel: AuthViewModel = viewModel()
 ) {
     val authState by viewModel.authState.collectAsState()
@@ -67,8 +70,6 @@ fun ParentDashboardScreen(
     val context = LocalContext.current
     val countryInfo = remember { CountryDetector.detectCountry(context) }
     var showThemePicker by remember { mutableStateOf(false) }
-    val currentTheme = remember { PrefsManager.getThemeMode(context) }
-    var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(context)) }
     val tokens = LocalGlassTokens.current
 
     Scaffold(
@@ -179,10 +180,9 @@ fun ParentDashboardScreen(
             onThemeSelected = { newTheme ->
                 onThemeChanged(newTheme)
                 PrefsManager.saveThemeMode(context, newTheme)
-                showThemePicker = false
             },
             onFpsSelected = { newFps ->
-                currentFps = newFps
+                onFpsChanged(newFps)
                 PrefsManager.saveParticleFps(context, newFps)
             },
             onDismiss = { showThemePicker = false }

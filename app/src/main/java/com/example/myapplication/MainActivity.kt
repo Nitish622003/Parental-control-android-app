@@ -87,18 +87,30 @@ class MainActivity : ComponentActivity() {
                             ParentDashboardScreen(
                                 onNavigateBack = { currentScreen = "role_selection" },
                                 onNavigateToLocation = { currentScreen = "location_tracker" },
+                                currentTheme = currentTheme,
+                                currentFps = currentFps,
                                 onThemeChanged = { newTheme ->
                                     currentTheme = newTheme
                                     PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                                },
+                                onFpsChanged = { newFps ->
+                                    currentFps = newFps
+                                    PrefsManager.saveParticleFps(this@MainActivity, newFps)
                                 }
                             )
                         }
                         "child_setup" -> {
                             ChildSetupScreen(
                                 onNavigateBack = { currentScreen = "role_selection" },
+                                currentTheme = currentTheme,
+                                currentFps = currentFps,
                                 onThemeChanged = { newTheme ->
                                     currentTheme = newTheme
                                     PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                                },
+                                onFpsChanged = { newFps ->
+                                    currentFps = newFps
+                                    PrefsManager.saveParticleFps(this@MainActivity, newFps)
                                 }
                             )
                         }
@@ -271,7 +283,6 @@ fun RoleSelectionScreen(
             currentFps = currentFps,
             onThemeSelected = { newTheme ->
                 onThemeSelected(newTheme)
-                showThemePicker = false
             },
             onFpsSelected = onFpsSelected,
             onDismiss = { showThemePicker = false }

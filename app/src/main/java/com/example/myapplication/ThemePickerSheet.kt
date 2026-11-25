@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.*
@@ -282,6 +283,14 @@ fun ThemePickerSheet(
     onFpsSelected: (Int) -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val resolvedCurrentTheme = when (currentTheme) {
+        AppThemes.SYSTEM, "DARK" -> if (isSystemInDarkTheme()) AppThemes.STRIPE_LINEAR else AppThemes.EDITORIAL_LIGHT
+        "LIGHT", AppThemes.AURORA_FROST -> AppThemes.EDITORIAL_LIGHT
+        AppThemes.COSMIC_VIOLET, AppThemes.SUNSET_ROSE -> AppThemes.AWWWARDS_SUNSET
+        AppThemes.EMERALD_DEPTH -> AppThemes.ROLEX_SAGE
+        else -> currentTheme
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -303,53 +312,72 @@ fun ThemePickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
         ) {
-            // Header
+            // Header with Title & Explicit Done Action
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp)
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                                    )
                                 )
                             )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
                         )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Palette,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column {
+                        Text(
+                            text = "Visual Appearance",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "23 curated multi-paradigm themes",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column {
+                TextButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
                     Text(
-                        text = "Visual Appearance",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = "Done",
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Switch between 23 curated multi-paradigm themes",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // ── Framerate Switcher (Battery vs Smoothness) ──
             Surface(
@@ -406,10 +434,8 @@ fun ThemePickerSheet(
                         listOf(30 to "30 FPS", 60 to "60 FPS", 120 to "120 FPS").forEach { (fpsValue, label) ->
                             val isActive = currentFps == fpsValue
                             Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onFpsSelected(fpsValue) },
+                                onClick = { onFpsSelected(fpsValue) },
+                                modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
@@ -434,25 +460,21 @@ fun ThemePickerSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Theme Cards List
+            // Theme Cards List with Bounded Weight & Touch Slop Handling
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 48.dp)
             ) {
                 items(
                     items = availableThemeOptions,
                     key = { it.id }
                 ) { option ->
-                    val isSelected = currentTheme == option.id ||
-                            (currentTheme == "SYSTEM" && option.id == AppThemes.STRIPE_LINEAR) ||
-                            (currentTheme == "DARK" && option.id == AppThemes.STRIPE_LINEAR) ||
-                            (currentTheme == "LIGHT" && option.id == AppThemes.EDITORIAL_LIGHT) ||
-                            (currentTheme == AppThemes.AURORA_FROST && option.id == AppThemes.EDITORIAL_LIGHT) ||
-                            (currentTheme == AppThemes.COSMIC_VIOLET && option.id == AppThemes.AWWWARDS_SUNSET) ||
-                            (currentTheme == AppThemes.EMERALD_DEPTH && option.id == AppThemes.ROLEX_SAGE) ||
-                            (currentTheme == AppThemes.SUNSET_ROSE && option.id == AppThemes.AWWWARDS_SUNSET)
+                    val isSelected = resolvedCurrentTheme == option.id
 
                     val borderColor by animateColorAsState(
                         targetValue = if (isSelected) option.primaryColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
@@ -460,12 +482,10 @@ fun ThemePickerSheet(
                     )
 
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                onThemeSelected(option.id)
-                            },
+                        onClick = {
+                            onThemeSelected(option.id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor)
@@ -515,25 +535,29 @@ fun ThemePickerSheet(
 
                                 Spacer(modifier = Modifier.width(14.dp))
 
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = option.name,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
                                         if (option.tag != null) {
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Surface(
-                                                color = option.primaryColor.copy(alpha = 0.15f),
-                                                shape = RoundedCornerShape(6.dp)
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(option.primaryColor.copy(alpha = 0.15f))
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
                                                     text = option.tag,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = option.primaryColor,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
@@ -545,10 +569,13 @@ fun ThemePickerSheet(
                                         text = option.description,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
+
+                            Spacer(modifier = Modifier.width(8.dp))
 
                             if (isSelected) {
                                 Box(

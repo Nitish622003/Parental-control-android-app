@@ -53,7 +53,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChildSetupScreen(
     onNavigateBack: () -> Unit,
-    onThemeChanged: (String) -> Unit = {}
+    currentTheme: String = AppThemes.SYSTEM,
+    currentFps: Int = 30,
+    onThemeChanged: (String) -> Unit = {},
+    onFpsChanged: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -151,8 +154,6 @@ fun ChildSetupScreen(
     var exitPinInput by remember { mutableStateOf("") }
     var exitPinError by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
-    val currentTheme = remember { PrefsManager.getThemeMode(context) }
-    var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(context)) }
 
     Scaffold(
         topBar = {
@@ -1101,10 +1102,9 @@ fun ChildSetupScreen(
             onThemeSelected = { newTheme ->
                 onThemeChanged(newTheme)
                 PrefsManager.saveThemeMode(context, newTheme)
-                showThemePicker = false
             },
             onFpsSelected = { newFps ->
-                currentFps = newFps
+                onFpsChanged(newFps)
                 PrefsManager.saveParticleFps(context, newFps)
             },
             onDismiss = { showThemePicker = false }

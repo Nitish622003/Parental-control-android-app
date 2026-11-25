@@ -1214,6 +1214,7 @@ fun MyApplicationTheme(
         AppThemes.AWWWARDS_SUNSET, AppThemes.COSMIC_VIOLET, AppThemes.SUNSET_ROSE -> awwwardsSunsetScheme()
         AppThemes.CALM_HATCH -> calmHatchScheme()
         AppThemes.WISE_MONZO, AppThemes.EMERALD_DEPTH -> wiseMonzoScheme()
+        AppThemes.MIDNIGHT_OBSIDIAN -> midnightObsidianScheme()
         AppThemes.EDITORIAL_LIGHT, AppThemes.AURORA_FROST -> editorialLightScheme()
         AppThemes.GHIBLI_FOREST -> ghibliForestScheme()
         AppThemes.SHINKAI_TWILIGHT -> shinkaiTwilightScheme()
