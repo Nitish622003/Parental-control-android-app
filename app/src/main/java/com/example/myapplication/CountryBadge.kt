@@ -32,14 +32,18 @@ fun CountryBadge(
         ) {
             Text(
                 text = countryInfo.flagEmoji,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = countryInfo.countryCode,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

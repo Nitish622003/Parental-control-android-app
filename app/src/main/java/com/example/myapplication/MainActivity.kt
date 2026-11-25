@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -319,7 +320,11 @@ fun ThemeSelectorPill(
                 text = AppThemes.displayName(currentTheme),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 135.dp)
             )
         }
     }
@@ -341,7 +346,7 @@ fun LanguageSelectorDropdown() {
                 .clickable { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -350,28 +355,30 @@ fun LanguageSelectorDropdown() {
                     modifier = Modifier.size(15.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = when (currentLang) {
-                        "es" -> "Español"
-                        "hi" -> "हिंदी"
-                        "pt" -> "Português"
-                        "ar" -> "العربية"
-                        "fr" -> "Français"
-                        "id" -> "Bahasa Indonesia"
-                        "de" -> "Deutsch"
-                        "ru" -> "Русский"
-                        "tr" -> "Türkçe"
-                        "it" -> "Italiano"
-                        "bn" -> "বাংলা"
-                        "mr" -> "मराठी"
-                        "te" -> "తెలుగు"
-                        "ta" -> "தமிழ்"
-                        else -> "English"
+                        "es" -> "ES"
+                        "hi" -> "HI"
+                        "pt" -> "PT"
+                        "ar" -> "AR"
+                        "fr" -> "FR"
+                        "id" -> "ID"
+                        "de" -> "DE"
+                        "ru" -> "RU"
+                        "tr" -> "TR"
+                        "it" -> "IT"
+                        "bn" -> "BN"
+                        "mr" -> "MR"
+                        "te" -> "TE"
+                        "ta" -> "TA"
+                        else -> "EN"
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

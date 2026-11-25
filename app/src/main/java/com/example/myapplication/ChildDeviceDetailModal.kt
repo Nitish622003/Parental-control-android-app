@@ -268,20 +268,20 @@ fun ChildDeviceDetailModal(
                         color = BrandRoseContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = "Unlink this child device?",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "Release & Unpair Child Device?",
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = BrandOnRoseContainer
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "The companion app on this device will stop synchronizing with your parental dashboard.",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "This will remotely release this device from supervision, deactivate device administrator privileges, lift all screen time and web restrictions, and allow clean uninstallation of the companion app.",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = BrandOnRoseContainer
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -289,7 +289,7 @@ fun ChildDeviceDetailModal(
                                 OutlinedButton(
                                     onClick = { showUnlinkConfirm = false },
                                     shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.weight(1f).height(36.dp)
+                                    modifier = Modifier.weight(1f).height(38.dp)
                                 ) {
                                     Text("Cancel", style = MaterialTheme.typography.labelSmall)
                                 }
@@ -300,9 +300,11 @@ fun ChildDeviceDetailModal(
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = BrandRose),
-                                    modifier = Modifier.weight(1f).height(36.dp)
+                                    modifier = Modifier.weight(1.2f).height(38.dp)
                                 ) {
-                                    Text("Unlink", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Release & Unlink", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -313,11 +315,11 @@ fun ChildDeviceDetailModal(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandRose),
                         border = BorderStroke(1.dp, BrandRose.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Unlink Device", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Release & Unpair Device (Full Revert)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

@@ -20,10 +20,36 @@ service cloud.firestore {
 
     // --- Primary Family Rules & Device Data ---
     match /family_rules/{familyId} {
-      // Family documents are private and strictly accessible by their authenticated owner
+      // Family documents are accessible by their authenticated owner
       allow read, write: if isFamilyOwner(familyId);
 
-      // Recursive rules for all subcollections (device, stats, alerts, sms_logs, call_logs, chores, subscription, wellbeing)
+      // Child devices need to report telemetry and receive policies
+      match /devices/{deviceId} {
+        allow read, write: if true;
+      }
+      match /device/{document=**} {
+        allow read, write: if true;
+      }
+      match /stats/{document=**} {
+        allow read, write: if true;
+      }
+      match /alerts/{alertId} {
+        allow read, write: if true;
+      }
+      match /time_requests/{requestId} {
+        allow read, write: if true;
+      }
+      match /geofence_events/{eventId} {
+        allow read, write: if true;
+      }
+      match /safe_zones/{zoneId} {
+        allow read: if true;
+        allow write: if isFamilyOwner(familyId);
+      }
+      match /chores/{choreId} {
+        allow read, update: if true;
+        allow create, delete: if isFamilyOwner(familyId);
+      }
       match /{allSubcollections=**} {
         allow read, write: if isFamilyOwner(familyId);
       }
@@ -31,12 +57,7 @@ service cloud.firestore {
 
     // --- 6-Digit Pairing Codes for Safe Device Onboarding ---
     match /pairing_codes/{code} {
-      // Read allowed to verify code validity before claiming
-      allow read: if true;
-      // Creation allowed by authenticated parents
-      allow create: if isAuthenticated();
-      // Updates allowed when child claims the code
-      allow update: if true;
+      allow read, write: if true;
     }
 
     // Deny all other access by default

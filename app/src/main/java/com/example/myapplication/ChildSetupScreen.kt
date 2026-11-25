@@ -127,6 +127,7 @@ fun ChildSetupScreen(
 
     var familyId by remember { mutableStateOf(PrefsManager.getFamilyId(context) ?: "") }
     val isSetupComplete = familyId.isNotBlank() && hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
+    val deviceId = remember { PrefsManager.getOrCreateDeviceId(context) }
 
     val countryInfo = remember { CountryDetector.detectCountry(context) }
     var pairingCodeInput by remember { mutableStateOf("") }
@@ -151,9 +152,32 @@ fun ChildSetupScreen(
     val scope = rememberCoroutineScope()
     var isSosSending by remember { mutableStateOf(false) }
     var showExitPinDialog by remember { mutableStateOf(false) }
+    var showUnpairedByParentDialog by remember { mutableStateOf(false) }
     var exitPinInput by remember { mutableStateOf("") }
     var exitPinError by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
+
+    // Listen for remote release/unpair by parent from Parent Dashboard
+    LaunchedEffect(familyId) {
+        if (familyId.isNotBlank()) {
+            firestoreManager.isDeviceLinkedFlow(familyId, deviceId).collect { isLinked ->
+                if (!isLinked && familyId.isNotBlank()) {
+                    PrefsManager.saveFamilyId(context, "")
+                    familyId = ""
+                    try {
+                        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+                        val comp = ComponentName(context, MyDeviceAdminReceiver::class.java)
+                        if (dpm?.isAdminActive(comp) == true) {
+                            dpm.removeActiveAdmin(comp)
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("ChildSetupScreen", "Could not remove device admin", e)
+                    }
+                    showUnpairedByParentDialog = true
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -176,9 +200,12 @@ fun ChildSetupScreen(
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = if (isSetupComplete) "Protected Device" else "Device Setup",
+                            text = if (familyId.isNotBlank()) "Child Companion" else "Device Setup",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -206,7 +233,7 @@ fun ChildSetupScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ExitToApp, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Exit", style = MaterialTheme.typography.labelSmall)
+                        Text("Exit", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                     }
                     LanguageSelectorDropdown()
                     Spacer(modifier = Modifier.width(8.dp))
@@ -231,10 +258,68 @@ fun ChildSetupScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 16.dp)
             ) {
-            if (isSetupComplete) {
+            if (familyId.isNotBlank()) {
                 // ==========================================
                 // CHILD ACTIVE MODE VIEW
                 // ==========================================
+
+                // Incomplete setup banner if any permissions missing
+                if (grantedCount < 8) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = BrandAmberContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = BrandAmber, modifier = Modifier.size(22.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = "${8 - grantedCount} Permissions Pending",
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = BrandOnAmberContainer,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Grant permissions to enable full guardian protection",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BrandOnAmberContainer.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                TextButton(
+                                    onClick = {
+                                        if (!hasUsageStatsPermission) context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                                        else if (!hasOverlayPermission) context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                                        else if (!hasLocationPermission) locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                                        else if (!hasTelephonyPermissions) telephonyLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.RECEIVE_SMS))
+                                        else if (!hasMicrophonePermission) microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        else if (!hasContactsPermission) contactsLauncher.launch(Manifest.permission.READ_CONTACTS)
+                                        else if (!isBatteryOptIgnored) BatteryOptimizationHelper.requestIgnoreBatteryOptimization(context)
+                                    }
+                                ) {
+                                    Text("Grant", fontWeight = FontWeight.Bold, color = BrandOnAmberContainer)
+                                }
+                            }
+                        }
+                    }
+                }
 
                 // Protected Active Status Card
                 item {
@@ -934,7 +1019,7 @@ fun ChildSetupScreen(
                             Spacer(modifier = Modifier.height(20.dp))
 
                             val allPermissionsGranted = hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
-                            val canPair = allPermissionsGranted && pairingCodeInput.length == 6 && !isClaimingCode
+                            val canPair = pairingCodeInput.length == 6 && !isClaimingCode
 
                             Button(
                                 onClick = {
@@ -1001,14 +1086,24 @@ fun ChildSetupScreen(
                                 } else {
                                     Text(
                                         text = when {
-                                            !allPermissionsGranted -> "Grant All Permissions Above First"
                                             pairingCodeInput.length < 6 -> "Enter 6-Digit Pairing Code"
-                                            else -> "Verify Code & Complete Setup"
+                                            else -> "Verify Code & Connect Device"
                                         },
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                 }
+                            }
+
+                            if (!allPermissionsGranted) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Permissions can also be completed or reviewed after connecting.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -1090,6 +1185,34 @@ fun ChildSetupScreen(
                     }
                 ) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showUnpairedByParentDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnpairedByParentDialog = false },
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = BrandEmerald, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Device Released", fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Text(
+                    "Your parent has remotely unlinked this phone and released all parental controls. Device administrator and protection policies have been deactivated.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showUnpairedByParentDialog = false },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("OK")
                 }
             }
         )

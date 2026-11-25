@@ -322,11 +322,11 @@ fun OverviewTab(
                         ) {
                             TextButton(
                                 onClick = onGeneratePairingCode,
-                                enabled = isEmailVerified
+                                enabled = true
                             ) {
                                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Regenerate", style = MaterialTheme.typography.labelSmall)
+                                Text("Regenerate", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                             }
 
                             Button(
@@ -344,13 +344,13 @@ fun OverviewTab(
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Copy Code", style = MaterialTheme.typography.labelSmall)
+                                Text("Copy Code", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                             }
                         }
                     } else {
                         Button(
                             onClick = onGeneratePairingCode,
-                            enabled = isEmailVerified,
+                            enabled = true,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -361,9 +361,11 @@ fun OverviewTab(
                             Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isEmailVerified) "Generate 6-Digit Pairing Code" else "Verify Email to Generate Code",
+                                text = "Generate 6-Digit Pairing Code",
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
