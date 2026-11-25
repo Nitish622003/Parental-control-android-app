@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -116,9 +117,14 @@ fun DeviceSelectorDropdown(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            scrollState = rememberScrollState(),
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+            shadowElevation = 8.dp,
             modifier = Modifier
-                .width(260.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .width(280.dp)
+                .heightIn(max = 280.dp)
         ) {
             Text(
                 text = "SWITCH CHILD DEVICE (${devices.size})",
