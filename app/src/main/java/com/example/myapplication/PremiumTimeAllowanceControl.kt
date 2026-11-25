@@ -18,8 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.myapplication.ui.theme.BrandIndigo
-
 @Composable
 fun PremiumTimeAllowanceControl(
     minutes: Int,
@@ -28,7 +26,7 @@ fun PremiumTimeAllowanceControl(
     maxMinutes: Int = 480,
     step: Int = 15,
     presets: List<Int> = listOf(30, 60, 90, 120, 180, 240),
-    accentColor: Color = BrandIndigo,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
     Column(

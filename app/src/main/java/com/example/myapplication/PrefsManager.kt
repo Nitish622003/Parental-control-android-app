@@ -129,6 +129,16 @@ object PrefsManager {
         return prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
     }
 
+    fun saveParticleFps(context: Context, fps: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt("particle_fps", fps).apply()
+    }
+
+    fun getParticleFps(context: Context): Int {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getInt("particle_fps", 30)
+    }
+
     fun getOrCreateDeviceId(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         var id = prefs.getString(KEY_DEVICE_ID, null)

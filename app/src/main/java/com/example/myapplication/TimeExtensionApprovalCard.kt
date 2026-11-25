@@ -51,12 +51,12 @@ fun TimeExtensionApprovalCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(BrandIndigo)
+                            .background(MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreTime,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -77,13 +77,13 @@ fun TimeExtensionApprovalCard(
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = BrandIndigo
+                    color = MaterialTheme.colorScheme.primary
                 ) {
                     Text(
                         text = "+${request.requestedMinutes}m",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -103,7 +103,7 @@ fun TimeExtensionApprovalCard(
                     Icon(
                         imageVector = Icons.Rounded.FormatQuote,
                         contentDescription = null,
-                        tint = BrandIndigo,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -134,12 +134,15 @@ fun TimeExtensionApprovalCard(
                 Button(
                     onClick = onApprove,
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier.weight(1f).height(38.dp)
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Grant +${request.requestedMinutes}m", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                    Text("Grant +${request.requestedMinutes}m", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }

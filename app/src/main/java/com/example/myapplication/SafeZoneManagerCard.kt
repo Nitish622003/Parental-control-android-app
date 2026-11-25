@@ -86,9 +86,9 @@ fun SafeZoneManagerCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(BrandIndigoContainer)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add Safe Zone", tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = "Add Safe Zone", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -161,7 +161,7 @@ fun SafeZoneManagerCard(
                 text = "RECENT TRANSITION LOGS",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = BrandIndigo
+                color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -255,7 +255,10 @@ fun SafeZoneManagerCard(
                         }
                     },
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     enabled = zoneNameInput.isNotBlank()
                 ) {
                     Text("Save Zone")

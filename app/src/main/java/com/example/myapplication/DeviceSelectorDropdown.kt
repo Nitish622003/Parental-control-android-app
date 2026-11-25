@@ -70,7 +70,7 @@ fun DeviceSelectorDropdown(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, BrandIndigo.copy(alpha = 0.3f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
                 .clickable { expanded = true }
@@ -108,7 +108,7 @@ fun DeviceSelectorDropdown(
                     imageVector = Icons.Rounded.ArrowDropDown,
                     contentDescription = "Switch Device",
                     modifier = Modifier.size(16.dp),
-                    tint = BrandIndigo
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -124,7 +124,7 @@ fun DeviceSelectorDropdown(
                 text = "SWITCH CHILD DEVICE (${devices.size})",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = BrandIndigo,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
 
@@ -175,7 +175,7 @@ fun DeviceSelectorDropdown(
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = "Active",
-                                    tint = BrandIndigo,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -196,7 +196,7 @@ fun DeviceSelectorDropdown(
                         Icon(
                             imageVector = Icons.Rounded.AddLink,
                             contentDescription = null,
-                            tint = BrandIndigo,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -204,7 +204,7 @@ fun DeviceSelectorDropdown(
                             text = "Pair New Device...",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = BrandIndigo
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 },

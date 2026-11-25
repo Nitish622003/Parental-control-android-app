@@ -49,12 +49,12 @@ fun WebCategoryFilterCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(BrandIndigoContainer)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FilterAlt,
                             contentDescription = null,
-                            tint = BrandIndigo,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -149,7 +149,7 @@ private fun CategoryToggleRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = BrandIndigo
+                checkedTrackColor = MaterialTheme.colorScheme.primary
             )
         )
     }

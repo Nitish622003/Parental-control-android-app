@@ -68,6 +68,7 @@ fun ParentDashboardScreen(
     val countryInfo = remember { CountryDetector.detectCountry(context) }
     var showThemePicker by remember { mutableStateOf(false) }
     val currentTheme = remember { PrefsManager.getThemeMode(context) }
+    var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(context)) }
     val tokens = LocalGlassTokens.current
 
     Scaffold(
@@ -174,10 +175,15 @@ fun ParentDashboardScreen(
     if (showThemePicker) {
         ThemePickerSheet(
             currentTheme = currentTheme,
+            currentFps = currentFps,
             onThemeSelected = { newTheme ->
                 onThemeChanged(newTheme)
                 PrefsManager.saveThemeMode(context, newTheme)
                 showThemePicker = false
+            },
+            onFpsSelected = { newFps ->
+                currentFps = newFps
+                PrefsManager.saveParticleFps(context, newFps)
             },
             onDismiss = { showThemePicker = false }
         )
@@ -729,9 +735,9 @@ fun DashboardContent(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(BrandIndigoContainer)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {
-                        Icon(Icons.Rounded.Timer, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -763,7 +769,10 @@ fun DashboardContent(
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
                     Text("Save Limit")
                 }

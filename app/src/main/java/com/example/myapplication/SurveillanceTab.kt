@@ -78,7 +78,7 @@ fun SurveillanceTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Screen View & Stream", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
@@ -131,7 +131,8 @@ fun SurveillanceTab(
                             },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isLiveStreamingActive) BrandRose else BrandIndigo
+                                containerColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                contentColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
                             ),
                             modifier = Modifier.weight(1f).height(42.dp)
                         ) {
@@ -201,7 +202,7 @@ fun SurveillanceTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Mic, contentDescription = null, tint = BrandCyan, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Ambient Audio Check-In", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
@@ -228,7 +229,10 @@ fun SurveillanceTab(
                         },
                         enabled = !isAudioRequesting,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandCyan),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
+                        ),
                         modifier = Modifier.fillMaxWidth().height(42.dp)
                     ) {
                         if (isAudioRequesting) {
@@ -470,7 +474,7 @@ fun SurveillanceTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Phone, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Calls & SMS Telephony Logs", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }

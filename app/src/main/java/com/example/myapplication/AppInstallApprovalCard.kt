@@ -74,12 +74,12 @@ fun AppInstallApprovalCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (isInstall) BrandIndigoContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .background(if (isInstall) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Icon(
                             imageVector = if (isInstall) Icons.Rounded.DownloadForOffline else Icons.Rounded.DeleteOutline,
                             contentDescription = null,
-                            tint = if (isInstall) BrandIndigo else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (isInstall) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }

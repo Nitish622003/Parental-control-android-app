@@ -80,9 +80,9 @@ fun RulesTab(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(BrandIndigoContainer)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                         ) {
-                            Icon(Icons.Rounded.Category, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.Category, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         }
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
@@ -101,7 +101,7 @@ fun RulesTab(
                     val categories = listOf(
                         Triple("Games", Icons.Rounded.SportsEsports, BrandRose),
                         Triple("Social Media", Icons.Rounded.Forum, BrandCyan),
-                        Triple("Entertainment", Icons.Rounded.PlayCircle, BrandIndigo),
+                        Triple("Entertainment", Icons.Rounded.PlayCircle, MaterialTheme.colorScheme.primary),
                         Triple("Education", Icons.Rounded.School, BrandEmerald)
                     )
 
@@ -220,8 +220,8 @@ fun RulesTab(
                 title = stringResource(R.string.bedtime_schedule_title),
                 description = stringResource(R.string.bedtime_schedule_desc),
                 icon = Icons.Rounded.Bedtime,
-                iconTint = BrandIndigo,
-                iconBgColor = BrandIndigoContainer,
+                iconTint = MaterialTheme.colorScheme.primary,
+                iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 isChecked = bedtimeSchedule.isEnabled,
                 onCheckedChange = { checked ->
                     val newSchedule = bedtimeSchedule.copy(isEnabled = checked)
@@ -242,7 +242,7 @@ fun RulesTab(
                                         "${bedtimeSchedule.startHour.toString().padStart(2, '0')}:${bedtimeSchedule.startMinute.toString().padStart(2, '0')}",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = BrandIndigo
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -274,8 +274,8 @@ fun RulesTab(
                 title = "Study Focus Mode",
                 description = "Blocks distracting apps during designated study hours",
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
-                iconTint = BrandCyan,
-                iconBgColor = BrandCyanContainer,
+                iconTint = MaterialTheme.colorScheme.secondary,
+                iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                 isChecked = focusSchedule.isEnabled,
                 onCheckedChange = { checked ->
                     val updated = focusSchedule.copy(isEnabled = checked)
@@ -322,8 +322,8 @@ fun RulesTab(
                 title = "Forced SafeSearch",
                 description = "Enforces strict safe search filtering on Google & YouTube",
                 icon = Icons.Rounded.Search,
-                iconTint = BrandIndigo,
-                iconBgColor = BrandIndigoContainer,
+                iconTint = MaterialTheme.colorScheme.primary,
+                iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 isChecked = isForceSafeSearchEnabled,
                 onCheckedChange = { checked ->
                     scope.launch { firestoreManager.updateForceSafeSearch(email, checked) }
@@ -360,7 +360,10 @@ fun RulesTab(
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Text("Block")
                             }
@@ -473,7 +476,7 @@ fun RulesTab(
                                 modifier = Modifier.padding(16.dp).fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(30.dp))
+                                Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text("No Apps Synced Yet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -517,12 +520,12 @@ fun RulesTab(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isBlocked) BrandRoseContainer else BrandIndigoContainer)
+                                .background(if (isBlocked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Text(
                                 text = app.name.take(1).uppercase(),
                                 fontWeight = FontWeight.Bold,
-                                color = if (isBlocked) BrandRose else BrandIndigo,
+                                color = if (isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.titleSmall
                             )
                         }
@@ -559,7 +562,7 @@ fun RulesTab(
                                     else -> "Used today: ${usageMinutes}m"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isAlwaysAllowed) BrandEmerald else if (currentLimit != null) BrandIndigo else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isAlwaysAllowed) BrandEmerald else if (currentLimit != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 

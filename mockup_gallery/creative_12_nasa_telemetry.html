@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    background: #050608;
+    color: #F8FAFC;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+  }
+  .showcase-header {
+    text-align: center;
+    margin-bottom: 24px;
+    max-width: 600px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #FC3D21;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    color: #FFFFFF;
+  }
+  p.subtitle {
+    font-size: 14px;
+    color: #94A3B8;
+  }
+  .phone-frame {
+    width: 412px;
+    height: 892px;
+    border-radius: 44px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .notch {
+    width: 120px;
+    height: 28px;
+    background: #000000;
+    border-radius: 0 0 16px 16px;
+    margin: -24px auto 16px auto;
+  }
+  
+          .phone-frame {
+            background: linear-gradient(180deg, #070A12 0%, #0E1424 50%, #070A12 100%);
+            box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.25), 0 30px 80px rgba(0,0,0,0.95), 0 0 60px rgba(252, 61, 33, 0.15);
+            font-family: 'Space Mono', 'Courier New', monospace;
+          }
+          .custom-card {
+            background: #0E1424;
+            border: 1px solid #22314E;
+            border-radius: 8px;
+            padding: 18px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.8);
+          }
+          .reticle-dot {
+            position: absolute; width: 4px; height: 4px;
+            background: #00E5FF; border-radius: 50%;
+            box-shadow: 0 0 8px #00E5FF;
+          }
+        
+</style>
+</head>
+<body>
+
+<div class="showcase-header">
+  <div class="badge">Aerospace Telemetry • Flight Operations HUD</div>
+  <h1>NASA Apollo & Artemis: Mission Control Telemetry</h1>
+  <p class="subtitle">Deep Space Void with Apollo MOCR Slate, SLS Booster Orange & Phosphor Green CRT</p>
+</div>
+
+<div class="phone-frame">
+  
+          <div class="reticle-dot" style="top:120px; left:60px; opacity:0.8;"></div>
+          <div class="reticle-dot" style="top:280px; right:50px; width:6px; height:6px; opacity:0.9;"></div>
+          <div class="reticle-dot" style="top:520px; left:40px; opacity:0.65;"></div>
+          <div class="reticle-dot" style="top:740px; right:80px; opacity:0.75;"></div>
+        
+  <div class="notch"></div>
+
+  <!-- Content Container -->
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; z-index:2; position:relative;">
+
+    <!-- Top Bar -->
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:36px; height:36px; border-radius:16px; background:#FC3D21; display:flex; align-items:center; justify-content:center; color:#000; font-weight:800; font-size:18px; ">🛡️</div>
+        <div>
+          <div style="font-size:16px; font-weight:700; color:#F8FAFC;">Parental Guard</div>
+          <div style="font-size:11px; color:#8B95A5;">Active Protection</div>
+        </div>
+      </div>
+      <div style="padding:6px 14px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(0,0,0,0.2); color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); ">Child: Aarav</div>
+    </div>
+
+    <!-- Main Stack -->
+    <div style="display:flex; flex-direction:column; gap:16px; margin:auto 0;">
+      <!-- Hero Card -->
+      <div class="custom-card">
+        
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-family:monospace;">
+            <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#00E5FF;">🛰️ MET: 04:18:22 // MOCR-2</span>
+            <span style="padding:3px 10px; border-radius:4px; font-size:11px; font-weight:800; background:rgba(0,230,118,0.15); color:#00E676; border:1px solid #00E676;">COMM LOCK: NOMINAL</span>
+          </div>
+          <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:10px; font-family:monospace;">
+            <span style="font-size:38px; font-weight:800; color:#F8FAFC; letter-spacing:-1px;">03:42:00</span>
+            <span style="font-size:13px; color:#8B95A5;">/ 05:00:00 CAP</span>
+          </div>
+          <div style="height:8px; background:#172136; border:1px solid #22314E; border-radius:2px; overflow:hidden; margin-bottom:12px;">
+            <div style="width:74%; height:100%; background:linear-gradient(90deg, #00E676 0%, #00E5FF 70%, #FC3D21 100%);"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-family:monospace; color:#8B95A5;">
+            <span>RESERVE: <strong style="color:#00E676;">01:18:00</strong></span>
+            <span>DELTA-V: <strong style="color:#FC3D21;">74% BURN</strong></span>
+          </div>
+        
+      </div>
+
+      <!-- Bento Grid (2 Cards) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="custom-card" style="padding:16px; height:130px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8B95A5;">Geofence</div>
+          <div>
+            <div style="font-size:18px; font-weight:700; color:#F8FAFC;">DPS Campus</div>
+            <div style="font-size:11px; color:#FC3D21;">Safe Boundary</div>
+          </div>
+          <span style="font-size:10px; color:#8B95A5;">Verified 2m ago</span>
+        </div>
+
+        <div class="custom-card" style="padding:16px; height:130px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8B95A5;">Shield Status</div>
+          <div>
+            <div style="font-size:18px; font-weight:700; color:#F8FAFC;">12 Blocked</div>
+            <div style="font-size:11px; color:#00E676;">Zero Overrides</div>
+          </div>
+          <span style="font-size:10px; color:#8B95A5;">Strict Filter ON</span>
+        </div>
+      </div>
+
+      <!-- App Rows -->
+      <div class="custom-card" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8B95A5;">App Usage</span>
+          <span style="font-size:12px; font-weight:600; color:#FC3D21;">Details &rarr;</span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:rgba(0,0,0,0.15); border-radius:16px; margin-bottom:8px; ">
+          <div>
+            <div style="font-size:14px; font-weight:700; color:#F8FAFC;">YouTube</div>
+            <div style="font-size:11px; color:#8B95A5;">Entertainment</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:700; color:#F8FAFC;">1h 12m</div>
+            <div style="font-size:11px; color:#FC3D21;">45m left</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:rgba(0,0,0,0.15); border-radius:16px; ">
+          <div>
+            <div style="font-size:14px; font-weight:700; color:#F8FAFC;">Instagram</div>
+            <div style="font-size:11px; color:#8B95A5;">Social Media</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:700; color:#F8FAFC;">48m</div>
+            <div style="font-size:11px; color:#8B95A5;">12m left</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -50,12 +50,12 @@ fun ChildDeviceDetailModal(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(BrandIndigoContainer)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Smartphone,
                             contentDescription = null,
-                            tint = BrandIndigo,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -92,7 +92,7 @@ fun ChildDeviceDetailModal(
                     Icon(
                         imageVector = if (isEditingName) Icons.Rounded.Close else Icons.Rounded.Edit,
                         contentDescription = "Rename",
-                        tint = BrandIndigo,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -132,7 +132,10 @@ fun ChildDeviceDetailModal(
                                     }
                                 },
                                 shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
                                 enabled = editedName.isNotBlank()
                             ) {
                                 Text("Save", style = MaterialTheme.typography.labelSmall)
@@ -147,7 +150,7 @@ fun ChildDeviceDetailModal(
                     text = "HARDWARE & SYSTEM",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = BrandIndigo
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -177,7 +180,7 @@ fun ChildDeviceDetailModal(
                     text = "LIVE TELEMETRY",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = BrandIndigo
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -196,7 +199,7 @@ fun ChildDeviceDetailModal(
                         title = "Network",
                         value = device.networkType,
                         icon = if (device.networkType.equals("wi-fi", true)) Icons.Rounded.Wifi else Icons.Rounded.SignalCellularAlt,
-                        tint = BrandIndigo,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -215,7 +218,7 @@ fun ChildDeviceDetailModal(
                         Icon(
                             imageVector = Icons.Rounded.Apps,
                             contentDescription = null,
-                            tint = BrandIndigo,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -237,7 +240,7 @@ fun ChildDeviceDetailModal(
                     text = "PROTECTION MODULES",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = BrandIndigo
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -323,7 +326,10 @@ fun ChildDeviceDetailModal(
             Button(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Close", style = MaterialTheme.typography.labelSmall)
             }

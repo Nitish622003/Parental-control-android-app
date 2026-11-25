@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    background: #030407;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Inter', sans-serif;
+    display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 40px 20px;
+  }
+  .canvas { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .presentation-header { text-align: center; color: #F8FAFC; max-width: 560px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #E5C378; margin-bottom: 12px; text-transform: uppercase;
+  }
+  .presentation-header h1 {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; color: #FFFFFF;
+  }
+  .presentation-header p { font-size: 15px; color: #94A3B8; line-height: 1.5; }
+
+  .phone-frame {
+    width: 420px; height: 890px; border-radius: 54px; padding: 16px; position: relative; overflow: hidden;
+  }
+  
+          .phone-frame {
+            background: #0B0C0D;
+            box-shadow: 0 0 0 2px #4C5055, 0 30px 80px rgba(0,0,0,0.9), 0 0 80px rgba(229, 195, 120, 0.2);
+          }
+          .custom-card {
+            background-color: #1A1C1E;
+            /* Clous de Paris Guilloche hobnail pattern */
+            background-image:
+              linear-gradient(135deg, #2A2E33 25%, transparent 25%),
+              linear-gradient(225deg, #2A2E33 25%, transparent 25%),
+              linear-gradient(315deg, #101113 25%, transparent 25%),
+              linear-gradient(45deg, #101113 25%, transparent 25%);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 0, 4px -4px, 0px 4px;
+            border-radius: 24px;
+            padding: 22px;
+            border: 1px solid #3A3F45;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.15), inset 0 -4px 8px rgba(0, 0, 0, 0.7), 0 20px 40px rgba(0,0,0,0.8);
+          }
+        
+
+  .dynamic-island {
+    position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
+    width: 126px; height: 35px; background: #000; border-radius: 20px; z-index: 100;
+  }
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 24px 0 24px; color: #FFF4D0; font-size: 14px; font-weight: 600; margin-bottom: 24px;
+  }
+  .screen-content { padding: 0 12px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 10; }
+
+  .app-bar {
+    display: flex; justify-content: space-between; align-items: center; padding: 4px 6px;
+  }
+  .brand-text h2 { font-size: 17px; font-weight: 700; color: #FFF4D0; }
+  .brand-text span { font-size: 12px; color: #8F959C; }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+  <div class="presentation-header">
+    <div class="badge">High Horology Skeuomorphism • Physical Craftsmanship</div>
+    <h1>Haute Horlogerie: Patek Guilloché</h1>
+    <p>Skeuomorphic Luxury Dial with Engine-Turned Guilloché & Brushed Titanium</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="dynamic-island"></div>
+    
+
+    <div class="status-bar">
+      <span>9:41</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <span style="font-size:12px;">5G</span>
+        <span style="font-size:12px;">100%</span>
+      </div>
+    </div>
+
+    <div class="screen-content">
+      <div class="app-bar">
+        <div class="brand-text">
+          <h2>ParentShield</h2>
+          <span>Arjun's Galaxy S24 Ultra</span>
+        </div>
+        <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center; color:#E5C378; font-size:16px;">
+          ✦
+        </div>
+      </div>
+
+      <!-- Hero Card -->
+      <div class="custom-card">
+        
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#E5C378;">CHRONOMETER DIAL</span>
+            <span style="padding:4px 12px; border-radius:6px; font-size:11px; font-weight:700; background:linear-gradient(135deg, #E5C378, #C59B4B); color:#0B0C0D; box-shadow:0 2px 8px rgba(229,195,120,0.4);">SWISS CERTIFIED</span>
+          </div>
+          <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:12px;">
+            <span style="font-size:42px; font-weight:800; color:#FFF4D0; letter-spacing:-1px;">IIIh XLII m</span>
+            <span style="font-size:14px; color:#8F959C;">/ 5h Reserve</span>
+          </div>
+          <div style="height:8px; background:#101113; border:1px solid #2B2D31; border-radius:4px; overflow:hidden; margin-bottom:12px;">
+            <div style="width:74%; height:100%; background:linear-gradient(90deg, #9BA1A6 0%, #E5C378 100%); box-shadow:0 0 10px rgba(229,195,120,0.5);"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; color:#8F959C;">
+            <span>Power Reserve Left: <strong style="color:#E5C378;">1h 18m</strong></span>
+            <span>74% Escapement</span>
+          </div>
+        
+      </div>
+
+      <!-- Bento Grid (2 Cards) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="custom-card" style="padding:16px; height:130px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8F959C;">Geofence</div>
+          <div>
+            <div style="font-size:18px; font-weight:700; color:#FFF4D0;">DPS Campus</div>
+            <div style="font-size:11px; color:#E5C378;">Safe Boundary</div>
+          </div>
+          <span style="font-size:10px; color:#8F959C;">Verified 2m ago</span>
+        </div>
+
+        <div class="custom-card" style="padding:16px; height:130px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8F959C;">Shield Status</div>
+          <div>
+            <div style="font-size:18px; font-weight:700; color:#FFF4D0;">12 Blocked</div>
+            <div style="font-size:11px; color:#9BA1A6;">Zero Overrides</div>
+          </div>
+          <span style="font-size:10px; color:#8F959C;">Strict Filter ON</span>
+        </div>
+      </div>
+
+      <!-- App Rows -->
+      <div class="custom-card" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:#8F959C;">App Usage</span>
+          <span style="font-size:12px; font-weight:600; color:#E5C378;">Details &rarr;</span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:rgba(0,0,0,0.15); border-radius:12px; margin-bottom:8px;">
+          <div>
+            <div style="font-size:14px; font-weight:600; color:#FFF4D0;">YouTube</div>
+            <div style="font-size:11px; color:#8F959C;">Entertainment</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:700; color:#FFF4D0;">1h 12m</div>
+            <div style="font-size:11px; color:#E5C378;">45m left</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:rgba(0,0,0,0.15); border-radius:12px;">
+          <div>
+            <div style="font-size:14px; font-weight:600; color:#FFF4D0;">Instagram</div>
+            <div style="font-size:11px; color:#8F959C;">Social Media</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:700; color:#FFF4D0;">48m</div>
+            <div style="font-size:11px; color:#8F959C;">12m left</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

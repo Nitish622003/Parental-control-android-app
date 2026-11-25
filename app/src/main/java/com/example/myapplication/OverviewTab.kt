@@ -238,12 +238,12 @@ fun OverviewTab(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(BrandIndigoContainer)
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PhonelinkSetup,
                                     contentDescription = null,
-                                    tint = BrandIndigo,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -274,7 +274,7 @@ fun OverviewTab(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, BrandIndigo.copy(alpha = 0.3f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -285,7 +285,7 @@ fun OverviewTab(
                                     text = "ENTER THIS CODE ON CHILD DEVICE",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = BrandIndigo
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
@@ -337,7 +337,10 @@ fun OverviewTab(
                                     android.widget.Toast.makeText(context, "Pairing code copied!", android.widget.Toast.LENGTH_SHORT).show()
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -349,7 +352,10 @@ fun OverviewTab(
                             onClick = onGeneratePairingCode,
                             enabled = isEmailVerified,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
                             modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
                             Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -388,12 +394,12 @@ fun OverviewTab(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(BrandIndigoContainer)
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.DevicesOther,
                                     contentDescription = null,
-                                    tint = BrandIndigo,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -415,13 +421,13 @@ fun OverviewTab(
 
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (connectedDevices.isNotEmpty()) BrandIndigoContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                            color = if (connectedDevices.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             Text(
                                 text = "${connectedDevices.size} paired",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (connectedDevices.isNotEmpty()) BrandIndigo else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (connectedDevices.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -472,7 +478,7 @@ fun OverviewTab(
                                 val isSelected = dev.deviceId == (selectedDeviceId ?: connectedDevices.firstOrNull()?.deviceId)
                                 val dotColor = if (isOnline) BrandEmerald else MaterialTheme.colorScheme.outline
                                 val statusLabel = if (isOnline) "Online" else formatRelativeTime(dev.lastSeenTimestamp)
-                                val cardBorder = if (isSelected) BorderStroke(2.dp, BrandIndigo) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                val cardBorder = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
@@ -511,13 +517,13 @@ fun OverviewTab(
                                             if (isSelected) {
                                                 Surface(
                                                     shape = RoundedCornerShape(6.dp),
-                                                    color = BrandIndigoContainer
+                                                    color = MaterialTheme.colorScheme.primaryContainer
                                                 ) {
                                                     Text(
                                                         text = "Active",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = BrandIndigo,
+                                                        color = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
@@ -594,7 +600,7 @@ fun OverviewTab(
                                                     Icon(
                                                         imageVector = if (dev.networkType.equals("wi-fi", true)) Icons.Rounded.Wifi else Icons.Rounded.SignalCellularAlt,
                                                         contentDescription = null,
-                                                        tint = BrandIndigo,
+                                                        tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(12.dp)
                                                     )
                                                     Spacer(modifier = Modifier.width(3.dp))
@@ -674,17 +680,17 @@ fun OverviewTab(
                             text = "TIME EXTENSION REQUESTS (${pendingExtensions.size})",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = BrandIndigo
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = BrandIndigoContainer
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
                                 text = "Pending Review",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = BrandIndigo,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -841,8 +847,8 @@ fun OverviewTab(
                 title = stringResource(R.string.instant_remote_lock),
                 description = if (isRemoteLocked) "Device is currently locked with guardian shield" else "Device active and child access unlocked",
                 icon = if (isRemoteLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                iconTint = if (isRemoteLocked) Color.White else BrandIndigo,
-                iconBgColor = if (isRemoteLocked) BrandRose else BrandIndigoContainer,
+                iconTint = if (isRemoteLocked) Color.White else MaterialTheme.colorScheme.primary,
+                iconBgColor = if (isRemoteLocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primaryContainer,
                 isChecked = isRemoteLocked,
                 onCheckedChange = onRemoteLockChanged
             )
@@ -869,7 +875,7 @@ fun OverviewTab(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = BrandCyan, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Active App & Pulse", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
@@ -965,13 +971,13 @@ fun OverviewTab(
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = BrandIndigoContainer
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
                                 text = "${usageStats.size} active",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = BrandIndigo,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -1005,12 +1011,12 @@ fun OverviewTab(
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(BrandIndigo.copy(alpha = 0.12f))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                                 ) {
                                     Text(
                                         text = appName.take(1).uppercase(),
                                         fontWeight = FontWeight.Bold,
-                                        color = BrandIndigo,
+                                        color = MaterialTheme.colorScheme.primary,
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                 }
@@ -1023,7 +1029,7 @@ fun OverviewTab(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(appName, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${minutes}m", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = BrandIndigo)
+                                        Text("${minutes}m", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
                                     LinearProgressIndicator(
@@ -1032,7 +1038,7 @@ fun OverviewTab(
                                             .fillMaxWidth()
                                             .height(5.dp)
                                             .clip(CircleShape),
-                                        color = BrandIndigo,
+                                        color = MaterialTheme.colorScheme.primary,
                                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                     )
                                 }

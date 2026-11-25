@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: #030407;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Inter', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  /* Presentation Canvas */
+  .canvas {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .presentation-header {
+    text-align: center;
+    color: #F8FAFC;
+    max-width: 540px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    background: rgba(99, 102, 241, 0.15);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    color: #A5B4FC;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .presentation-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #94A3B8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .presentation-header p {
+    font-size: 15px;
+    color: #94A3B8;
+    line-height: 1.5;
+  }
+
+  /* Phone Chassis */
+  .phone-frame {
+    width: 420px;
+    height: 890px;
+    background: radial-gradient(circle at 80% 10%, rgba(99, 102, 241, 0.18) 0%, transparent 40%), radial-gradient(circle at 10% 60%, rgba(16, 185, 129, 0.14) 0%, transparent 45%), #080B11;
+    border-radius: 54px;
+    padding: 16px;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 0 0 5px #1E222B,
+      0 30px 80px -15px rgba(0, 0, 0, 0.8),
+      0 0 100px -20px rgba(99, 102, 241, 0.25);
+    overflow: hidden;
+  }
+
+  /* Dynamic Island */
+  .dynamic-island {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 126px;
+    height: 35px;
+    background: #000000;
+    border-radius: 20px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+  .camera-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #11141C;
+    border: 1px solid #1C2230;
+  }
+  .sensor-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #07090F;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 24px 0 24px;
+    color: #F8FAFC;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    margin-bottom: 24px;
+  }
+
+  /* Screen Content */
+  .screen-content {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* App Bar */
+  .app-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 6px;
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #00E5A3 0%, #6366F1 100%);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 16px -4px rgba(99, 102, 241, 0.25);
+  }
+  .brand-text h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #F8FAFC;
+    letter-spacing: -0.3px;
+  }
+  .brand-text span {
+    font-size: 12px;
+    color: #94A3B8;
+    display: block;
+    margin-top: -1px;
+  }
+  .icon-button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(17, 24, 39, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(12px);
+  }
+
+  /* Segmented Nav */
+  .segmented-nav {
+    display: flex;
+    background: rgba(17, 24, 39, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 4px;
+    backdrop-filter: blur(16px);
+  }
+  .nav-item {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #94A3B8;
+    border-radius: 10px;
+  }
+  .nav-item.active {
+    background: rgba(30, 41, 59, 0.7);
+    color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Glass Card Base */
+  .glass-card {
+    background: rgba(17, 24, 39, 0.65);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    padding: 20px;
+    position: relative;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.1),
+      0 16px 36px -10px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+
+  /* Hero Telemetry Card */
+  .hero-card {
+    position: relative;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 0%, #00E5A3 50%, transparent 100%);
+  }
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #94A3B8;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(0, 229, 163, 0.12);
+    color: #00E5A3;
+    border: 1px solid rgba(0, 229, 163, 0.25);
+  }
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00E5A3;
+    box-shadow: 0 0 8px #00E5A3;
+  }
+
+  .hero-metrics {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .hero-big-number {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    color: #F8FAFC;
+    font-feature-settings: 'tnum' on, 'lnum' on;
+  }
+  .hero-limit {
+    font-size: 16px;
+    font-weight: 500;
+    color: #94A3B8;
+  }
+
+  /* High Precision Progress Bar */
+  .progress-track {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 74%;
+    background: linear-gradient(90deg, #6366F1 0%, #00E5A3 100%);
+    border-radius: 999px;
+    box-shadow: 0 0 14px #00E5A3;
+  }
+
+  .hero-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #94A3B8;
+  }
+  .hero-footer strong {
+    color: #00E5A3;
+    font-weight: 600;
+  }
+
+  /* Bento 2-Col Grid */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .bento-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 135px;
+  }
+  .bento-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #94A3B8;
+  }
+  .bento-icon {
+    color: #00E5A3;
+  }
+  .bento-value {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #F8FAFC;
+    margin-top: 4px;
+  }
+  .bento-desc {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: 2px;
+  }
+  .bento-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #94A3B8;
+  }
+
+  /* Live Activity Stream */
+  .list-card {
+    padding: 16px;
+  }
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .list-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #94A3B8;
+  }
+  .list-link {
+    font-size: 12px;
+    color: #00E5A3;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .app-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    margin-bottom: 8px;
+  }
+  .app-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .app-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .app-meta h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #F8FAFC;
+    letter-spacing: -0.2px;
+  }
+  .app-meta span {
+    font-size: 11px;
+    color: #94A3B8;
+  }
+  .app-time {
+    font-size: 14px;
+    font-weight: 700;
+    font-feature-settings: 'tnum' on;
+    color: #F8FAFC;
+    text-align: right;
+  }
+  .app-time span {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: #00E5A3;
+  }
+
+  /* Floating Control Capsule */
+  .bottom-dock {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    height: 64px;
+    background: rgba(17, 24, 39, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 32px;
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #94A3B8;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .dock-item.active {
+    color: #00E5A3;
+  }
+  .dock-item svg {
+    width: 22px;
+    height: 22px;
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+  <div class="presentation-header">
+    <div class="badge">Stripe Infrastructure + Linear.app + Arc Browser</div>
+    <h1>Stripe & Linear Nocturne</h1>
+    <p>Deep Cosmic Slate with Bioluminescent Emerald & Electric Iris</p>
+  </div>
+
+  <div class="phone-frame">
+    <!-- Dynamic Island -->
+    <div class="dynamic-island">
+      <div class="sensor-dot"></div>
+      <div class="camera-dot"></div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor"><path d="M1 9.5C3.5 6.5 7.5 4.5 12 4.5c4.5 0 8.5 2 11 5M5 12c1.5-1.5 4-2.5 7-2.5s5.5 1 7 2.5"/></svg>
+        <span style="font-size:12px;">5G</span>
+        <svg width="22" height="11" viewBox="0 0 24 12" fill="currentColor"><rect x="1" y="1" width="19" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="3" width="13" height="6" rx="1.5"/><path d="M22 4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="screen-content">
+      <!-- App Bar -->
+      <div class="app-bar">
+        <div class="brand-group">
+          <div class="brand-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="brand-text">
+            <h2>ParentShield</h2>
+            <span>Arjun's Galaxy S24 Ultra</span>
+          </div>
+        </div>
+        <div class="icon-button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+      </div>
+
+      <!-- Segmented Nav -->
+      <div class="segmented-nav">
+        <div class="nav-item active">Overview</div>
+        <div class="nav-item">Rules</div>
+        <div class="nav-item">Safety</div>
+        <div class="nav-item">Analytics</div>
+      </div>
+
+      <!-- Hero Telemetry Card -->
+      <div class="glass-card hero-card">
+        <div class="hero-header">
+          <span class="hero-title">Daily Digital Quota</span>
+          <div class="status-pill">
+            <span class="live-dot"></span>
+            ACTIVE MONITOR
+          </div>
+        </div>
+
+        <div class="hero-metrics">
+          <span class="hero-big-number">3h 42m</span>
+          <span class="hero-limit">/ 5h 00m limit</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+        </div>
+
+        <div class="hero-footer">
+          <span>Remaining today: <strong>1h 18m</strong></span>
+          <span>74% consumed</span>
+        </div>
+      </div>
+
+      <!-- Bento Grid (2 Cards) -->
+      <div class="bento-grid">
+        <!-- Location Bento -->
+        <div class="glass-card bento-card">
+          <div class="bento-card-header">
+            <span class="bento-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <span>Geofence</span>
+          </div>
+          <div>
+            <div class="bento-value">DPS Campus</div>
+            <div class="bento-desc">Inside Safe Zone</div>
+          </div>
+          <span class="bento-tag">Verified 2m ago</span>
+        </div>
+
+        <!-- Protection Bento -->
+        <div class="glass-card bento-card">
+          <div class="bento-card-header">
+            <span class="bento-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span>Shield Mode</span>
+          </div>
+          <div>
+            <div class="bento-value">12 Blocks</div>
+            <div class="bento-desc">Zero Overrides</div>
+          </div>
+          <span class="bento-tag" style="color:#00E5A3;">Strict Filter ON</span>
+        </div>
+      </div>
+
+      <!-- Top Usage Live Rows -->
+      <div class="glass-card list-card">
+        <div class="list-header">
+          <span class="list-title">App Consumption</span>
+          <span class="list-link">Live Telemetry</span>
+        </div>
+
+        <div class="app-row">
+          <div class="app-left">
+            <div class="app-dot" style="background:#EF4444;">▶</div>
+            <div class="app-meta">
+              <h4>YouTube</h4>
+              <span>Streaming & Shorts</span>
+            </div>
+          </div>
+          <div class="app-time">
+            1h 12m
+            <span>45m left</span>
+          </div>
+        </div>
+
+        <div class="app-row">
+          <div class="app-left">
+            <div class="app-dot" style="background:#6366F1;">◈</div>
+            <div class="app-meta">
+              <h4>Instagram</h4>
+              <span>Social Feed</span>
+            </div>
+          </div>
+          <div class="app-time">
+            48m
+            <span style="color:#94A3B8;">12m left</span>
+          </div>
+        </div>
+
+        <div class="app-row" style="margin-bottom:0;">
+          <div class="app-left">
+            <div class="app-dot" style="background:#2563EB;">◉</div>
+            <div class="app-meta">
+              <h4>Chrome Mobile</h4>
+              <span>Web Search</span>
+            </div>
+          </div>
+          <div class="app-time">
+            32m
+            <span style="color:#10B981;">SafeSearch ON</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div class="bottom-dock">
+      <div class="dock-item active">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Overview</span>
+      </div>
+      <div class="dock-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Limits</span>
+      </div>
+      <div class="dock-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Safety</span>
+      </div>
+      <div class="dock-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+        <span>Wellbeing</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

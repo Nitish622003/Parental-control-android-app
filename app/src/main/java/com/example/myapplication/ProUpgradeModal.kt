@@ -130,7 +130,7 @@ fun ProUpgradeModal(
                                     text = pricing.formattedAnnual,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = BrandIndigo
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }

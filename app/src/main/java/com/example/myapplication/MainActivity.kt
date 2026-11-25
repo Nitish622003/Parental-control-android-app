@@ -49,8 +49,9 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             var currentTheme by remember { mutableStateOf(PrefsManager.getThemeMode(this@MainActivity)) }
+            var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(this@MainActivity)) }
 
-            MyApplicationTheme(themeMode = currentTheme) {
+            MyApplicationTheme(themeMode = currentTheme, particleFps = currentFps) {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background
@@ -62,9 +63,14 @@ class MainActivity : ComponentActivity() {
                             RoleSelectionScreen(
                                 modifier = Modifier.padding(innerPadding),
                                 currentTheme = currentTheme,
+                                currentFps = currentFps,
                                 onThemeSelected = { newTheme ->
                                     currentTheme = newTheme
                                     PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                                },
+                                onFpsSelected = { newFps ->
+                                    currentFps = newFps
+                                    PrefsManager.saveParticleFps(this@MainActivity, newFps)
                                 },
                                 onRoleSelected = { role ->
                                     if (role == "Parent") {
@@ -87,7 +93,11 @@ class MainActivity : ComponentActivity() {
                         }
                         "child_setup" -> {
                             ChildSetupScreen(
-                                onNavigateBack = { currentScreen = "role_selection" }
+                                onNavigateBack = { currentScreen = "role_selection" },
+                                onThemeChanged = { newTheme ->
+                                    currentTheme = newTheme
+                                    PrefsManager.saveThemeMode(this@MainActivity, newTheme)
+                                }
                             )
                         }
                         "location_tracker" -> {
@@ -108,7 +118,9 @@ class MainActivity : ComponentActivity() {
 fun RoleSelectionScreen(
     modifier: Modifier = Modifier,
     currentTheme: String = AppThemes.SYSTEM,
+    currentFps: Int = 30,
     onThemeSelected: (String) -> Unit = {},
+    onFpsSelected: (Int) -> Unit = {},
     onRoleSelected: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -254,10 +266,12 @@ fun RoleSelectionScreen(
     if (showThemePicker) {
         ThemePickerSheet(
             currentTheme = currentTheme,
+            currentFps = currentFps,
             onThemeSelected = { newTheme ->
                 onThemeSelected(newTheme)
                 showThemePicker = false
             },
+            onFpsSelected = onFpsSelected,
             onDismiss = { showThemePicker = false }
         )
     }

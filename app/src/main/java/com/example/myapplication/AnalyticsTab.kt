@@ -110,7 +110,7 @@ fun AnalyticsTab(
                             val isSelected = selectedRangeDays == days
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) BrandIndigo else MaterialTheme.colorScheme.surfaceContainer,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
@@ -121,7 +121,7 @@ fun AnalyticsTab(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(vertical = 6.dp)
                                 )
                             }
@@ -145,25 +145,25 @@ fun AnalyticsTab(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = BrandIndigoContainer,
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Total Screen Time", style = MaterialTheme.typography.labelSmall, color = BrandOnIndigoContainer)
+                                Text("Total Screen Time", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("${totalHrs}h ${totalRemMins}m", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BrandOnIndigoContainer)
+                                Text("${totalHrs}h ${totalRemMins}m", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
 
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = BrandCyanContainer,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Daily Average", style = MaterialTheme.typography.labelSmall, color = BrandOnCyanContainer)
+                                Text("Daily Average", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("${avgHrs}h ${avgRemMins}m", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BrandOnCyanContainer)
+                                Text("${avgHrs}h ${avgRemMins}m", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
                     }
@@ -179,6 +179,7 @@ fun AnalyticsTab(
                     if (dailyPoints.isEmpty()) {
                         Text("No historical activity logs recorded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
+                        val barColor = MaterialTheme.colorScheme.primary
                         Canvas(modifier = Modifier.fillMaxWidth().height(110.dp)) {
                             val width = size.width
                             val height = size.height
@@ -192,7 +193,7 @@ fun AnalyticsTab(
                                 val top = height - 10f - barHeight
 
                                 drawRoundRect(
-                                    color = BrandIndigo,
+                                    color = barColor,
                                     topLeft = Offset(left, top),
                                     size = Size(barWidth, barHeight.coerceAtLeast(4f)),
                                     cornerRadius = CornerRadius(6f, 6f)
@@ -410,14 +411,14 @@ fun AnalyticsTab(
 
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = BrandIndigoContainer,
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = BrandOnIndigoContainer)
-                                Text("Bedtime Streak", style = MaterialTheme.typography.labelSmall, color = BrandOnIndigoContainer)
+                                Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text("Bedtime Streak", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
                     }
@@ -435,7 +436,7 @@ fun AnalyticsTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Key, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Parent Security PIN", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
@@ -471,7 +472,10 @@ fun AnalyticsTab(
                             },
                             enabled = pinInput.length == 4,
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         ) {
                             Text("Save PIN", style = MaterialTheme.typography.labelSmall)
                         }

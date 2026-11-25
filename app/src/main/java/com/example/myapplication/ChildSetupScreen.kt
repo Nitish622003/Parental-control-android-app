@@ -51,7 +51,10 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChildSetupScreen(onNavigateBack: () -> Unit) {
+fun ChildSetupScreen(
+    onNavigateBack: () -> Unit,
+    onThemeChanged: (String) -> Unit = {}
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val tokens = LocalGlassTokens.current
@@ -147,6 +150,9 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
     var showExitPinDialog by remember { mutableStateOf(false) }
     var exitPinInput by remember { mutableStateOf("") }
     var exitPinError by remember { mutableStateOf(false) }
+    var showThemePicker by remember { mutableStateOf(false) }
+    val currentTheme = remember { PrefsManager.getThemeMode(context) }
+    var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(context)) }
 
     Scaffold(
         topBar = {
@@ -176,6 +182,14 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showThemePicker = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "Themes",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     CountryBadge(countryInfo = countryInfo)
                     Spacer(modifier = Modifier.width(6.dp))
                     OutlinedButton(
@@ -414,7 +428,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.MoreTime, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(22.dp))
+                                Icon(Icons.Rounded.MoreTime, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Ask Parents for Extra Time", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
@@ -478,7 +492,10 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     },
                                     enabled = !isSendingRequest && familyId.isNotBlank(),
                                     shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
                                     modifier = Modifier.fillMaxWidth().height(46.dp)
                                 ) {
                                     if (isSendingRequest) {
@@ -604,14 +621,14 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = BrandIndigoContainer,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(24.dp))
+                                        Icon(Icons.Rounded.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = BrandOnIndigoContainer)
-                                        Text("Bedtime Streak", style = MaterialTheme.typography.labelSmall, color = BrandOnIndigoContainer)
+                                        Text("${wellbeingStreak.bedtimeStreakDays} Days", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text("Bedtime Streak", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                     }
                                 }
                             }
@@ -634,9 +651,9 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(BrandIndigoContainer)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
                                 ) {
-                                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
@@ -672,7 +689,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Unpair Authorization:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("Parent Remote Only", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = BrandIndigo)
+                                        Text("Parent Remote Only", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -718,13 +735,13 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (grantedCount == 8) BrandEmeraldContainer else BrandIndigoContainer
+                                    color = if (grantedCount == 8) BrandEmeraldContainer else MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Text(
                                         text = "$grantedCount of 8 Active",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (grantedCount == 8) BrandOnEmeraldContainer else BrandOnIndigoContainer,
+                                        color = if (grantedCount == 8) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
@@ -738,7 +755,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     .fillMaxWidth()
                                     .height(8.dp)
                                     .clip(CircleShape),
-                                color = BrandIndigo,
+                                color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                             )
                         }
@@ -861,9 +878,9 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(BrandIndigoContainer)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
                                 ) {
-                                    Icon(Icons.Rounded.PhonelinkSetup, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.PhonelinkSetup, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
@@ -879,7 +896,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                 onValueChange = { childNicknameInput = it },
                                 label = { Text("Device Name") },
                                 placeholder = { Text("e.g. Alex's Phone") },
-                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = BrandIndigo) },
+                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                 shape = RoundedCornerShape(14.dp),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -898,7 +915,7 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                 },
                                 label = { Text("6-Digit Pairing Code") },
                                 placeholder = { Text("e.g. 849201") },
-                                leadingIcon = { Icon(Icons.Rounded.Pin, contentDescription = null, tint = BrandIndigo) },
+                                leadingIcon = { Icon(Icons.Rounded.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                 shape = RoundedCornerShape(14.dp),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -968,7 +985,10 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
                                 },
                                 enabled = canPair,
                                 shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)
@@ -1073,6 +1093,23 @@ fun ChildSetupScreen(onNavigateBack: () -> Unit) {
             }
         )
     }
+
+    if (showThemePicker) {
+        ThemePickerSheet(
+            currentTheme = currentTheme,
+            currentFps = currentFps,
+            onThemeSelected = { newTheme ->
+                onThemeChanged(newTheme)
+                PrefsManager.saveThemeMode(context, newTheme)
+                showThemePicker = false
+            },
+            onFpsSelected = { newFps ->
+                currentFps = newFps
+                PrefsManager.saveParticleFps(context, newFps)
+            },
+            onDismiss = { showThemePicker = false }
+        )
+    }
 }
 
 @Composable
@@ -1136,7 +1173,10 @@ fun PermissionCard(
                 Button(
                     onClick = onClick,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp)
                 ) {

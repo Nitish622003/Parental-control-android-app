@@ -116,12 +116,13 @@ fun LocationTrackerScreen(
                 }
 
                 // Draw Geofence Circles
+                val primaryColor = MaterialTheme.colorScheme.primary
                 geofences.forEach { fence ->
                     Circle(
                         center = LatLng(fence.lat, fence.lng),
                         radius = fence.radiusMeters.toDouble(),
-                        fillColor = Color(0x334F46E5),
-                        strokeColor = BrandIndigo,
+                        fillColor = primaryColor.copy(alpha = 0.20f),
+                        strokeColor = primaryColor,
                         strokeWidth = 3f
                     )
                     Marker(
@@ -144,7 +145,7 @@ fun LocationTrackerScreen(
                     .padding(16.dp),
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = BrandIndigo,
+                contentColor = MaterialTheme.colorScheme.primary,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
             ) {
                 Icon(Icons.Rounded.MyLocation, contentDescription = "Recenter")
@@ -168,12 +169,12 @@ fun LocationTrackerScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(BrandIndigo.copy(alpha = 0.12f))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = null,
-                            tint = BrandIndigo,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
