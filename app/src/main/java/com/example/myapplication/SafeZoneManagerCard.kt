@@ -393,15 +393,21 @@ fun SafeZoneManagerCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Address Search with Geocoder
+                    // Primary Method: Search Address / School / Place
                     Text(
-                        "Search Real Address or Landmark:",
+                        "1. SEARCH SCHOOL, ADDRESS OR PLACE",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Type your child's school name, landmark, or street address. Your phone's GPS is NOT used for this search.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -409,7 +415,7 @@ fun SafeZoneManagerCard(
                         OutlinedTextField(
                             value = searchAddressInput,
                             onValueChange = { searchAddressInput = it },
-                            placeholder = { Text("e.g. 100 Main St, Springfield", style = MaterialTheme.typography.bodySmall) },
+                            placeholder = { Text("e.g. Lincoln High School, Brooklyn", style = MaterialTheme.typography.bodySmall) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
@@ -419,7 +425,7 @@ fun SafeZoneManagerCard(
                             onClick = {
                                 if (searchAddressInput.isNotBlank()) {
                                     isGeocoding = true
-                                    geocodeStatusMessage = "Resolving GPS coordinates..."
+                                    geocodeStatusMessage = "Searching worldwide map database..."
                                     scope.launch {
                                         try {
                                             val results = withContext(Dispatchers.IO) {
@@ -434,14 +440,14 @@ fun SafeZoneManagerCard(
                                                     zoneNameInput = address.featureName ?: address.locality ?: "Safe Zone"
                                                 }
                                                 geocodeIsSuccess = true
-                                                geocodeStatusMessage = "Resolved: ${address.getAddressLine(0) ?: "${address.latitude}, ${address.longitude}"}"
+                                                geocodeStatusMessage = "Resolved GPS: ${address.getAddressLine(0) ?: "${address.latitude}, ${address.longitude}"}"
                                             } else {
                                                 geocodeIsSuccess = false
-                                                geocodeStatusMessage = "No GPS coordinates found for that address."
+                                                geocodeStatusMessage = "No location found. Please refine the school or address query."
                                             }
                                         } catch (e: Exception) {
                                             geocodeIsSuccess = false
-                                            geocodeStatusMessage = "Geocoding error: ${e.localizedMessage ?: "Unknown"}"
+                                            geocodeStatusMessage = "Geocoding error: ${e.localizedMessage ?: "Network issue"}"
                                         } finally {
                                             isGeocoding = false
                                         }
@@ -450,23 +456,35 @@ fun SafeZoneManagerCard(
                             },
                             enabled = !isGeocoding && searchAddressInput.isNotBlank(),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             if (isGeocoding) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
                             } else {
+                                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text("Find", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    // Use Current Location Button
+                    // Shortcut divider
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Text("  OR QUICK SHORTCUT  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
+
+                    // Use Current Location Button (Home Shortcut)
                     OutlinedButton(
                         onClick = {
                             isGeocoding = true
-                            geocodeStatusMessage = "Acquiring GPS fix..."
+                            geocodeStatusMessage = "Acquiring current GPS fix..."
                             try {
                                 val fusedClient = LocationServices.getFusedLocationProviderClient(context)
                                 fusedClient.lastLocation.addOnSuccessListener { loc ->
@@ -475,45 +493,66 @@ fun SafeZoneManagerCard(
                                         latitudeInput = String.format(Locale.US, "%.6f", loc.latitude)
                                         longitudeInput = String.format(Locale.US, "%.6f", loc.longitude)
                                         geocodeIsSuccess = true
-                                        geocodeStatusMessage = "Acquired current location: ${loc.latitude}, ${loc.longitude}"
+                                        geocodeStatusMessage = "Acquired current GPS: ${loc.latitude}, ${loc.longitude}"
                                         if (zoneNameInput.isBlank()) {
-                                            zoneNameInput = "Current Location"
+                                            zoneNameInput = "Home"
+                                            selectedType = "HOME"
                                         }
                                     } else {
                                         geocodeIsSuccess = false
-                                        geocodeStatusMessage = "Location unavailable. Please verify GPS is enabled."
+                                        geocodeStatusMessage = "Location unavailable. Please check that GPS is enabled."
                                     }
                                 }.addOnFailureListener { err ->
                                     isGeocoding = false
                                     geocodeIsSuccess = false
-                                    geocodeStatusMessage = "Failed to get location: ${err.localizedMessage}"
+                                    geocodeStatusMessage = "Failed to acquire location: ${err.localizedMessage}"
                                 }
-                            } catch (se: SecurityException) {
+                            } catch (_: SecurityException) {
                                 isGeocoding = false
                                 geocodeIsSuccess = false
-                                geocodeStatusMessage = "Location permission not granted."
+                                geocodeStatusMessage = "Location permission not granted on this device."
                             }
                         },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Use My Current Location", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Use My Current Location (Home Shortcut)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                     }
+                    Text(
+                        "1-tap shortcut if you are currently at home and setting up the Home safe zone.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
 
                     if (geocodeStatusMessage != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = geocodeStatusMessage!!,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (geocodeIsSuccess) BrandEmerald else MaterialTheme.colorScheme.error
-                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (geocodeIsSuccess) BrandEmeraldContainer else MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = geocodeStatusMessage!!,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (geocodeIsSuccess) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     // Explicit Lat / Long fields
+                    Text(
+                        "2. VERIFIED GPS COORDINATES",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
