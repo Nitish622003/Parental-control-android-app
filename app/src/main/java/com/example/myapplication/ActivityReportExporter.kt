@@ -18,8 +18,8 @@ import java.util.Locale
 object ActivityReportExporter {
 
     fun exportPdfReport(context: Context, rangeStats: FirestoreManager.RangeUsageStats, daysLabel: String, childEmail: String) {
+        val pdfDocument = PdfDocument()
         try {
-            val pdfDocument = PdfDocument()
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4 Size
             val page = pdfDocument.startPage(pageInfo)
             val canvas: Canvas = page.canvas
@@ -96,19 +96,24 @@ object ActivityReportExporter {
             // Save File
             val docsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
             val reportFile = File(docsDir, "Activity_Report_${System.currentTimeMillis()}.pdf")
-            pdfDocument.writeTo(FileOutputStream(reportFile))
-            pdfDocument.close()
+            FileOutputStream(reportFile).use { out ->
+                pdfDocument.writeTo(out)
+            }
 
             shareFile(context, reportFile, "application/pdf")
         } catch (e: Exception) {
             Log.e("ReportExporter", "Error generating PDF report", e)
+        } finally {
+            pdfDocument.close()
         }
     }
 
     fun exportCsvReport(context: Context, rangeStats: FirestoreManager.RangeUsageStats, daysLabel: String) {
         try {
             val csvBuilder = StringBuilder()
-            csvBuilder.append("Package Name, Total Time (Minutes)\n")
+            val safeRange = SecurityUtils.sanitizeCsvCell(daysLabel)
+            csvBuilder.append("Report Range,$safeRange\n")
+            csvBuilder.append("Package Name,Total Time (Minutes)\n")
 
             rangeStats.appTotals.forEach { (pkg, ms) ->
                 val mins = ms / (1000 * 60)

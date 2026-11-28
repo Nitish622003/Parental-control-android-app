@@ -181,6 +181,16 @@ object OnDeviceVisionClassifier {
         height: Int,
         startTime: Long = System.currentTimeMillis()
     ): VisionClassificationResult {
+        if (width <= 0 || height <= 0 || pixels.size < width * height) {
+            return VisionClassificationResult(
+                isInappropriate = false,
+                confidence = 0.0f,
+                category = VisionCategory.UNKNOWN,
+                inferenceTimeMs = System.currentTimeMillis() - startTime,
+                engineType = "Perceptual_Distribution_Fallback",
+                details = "Empty or invalid pixel buffer"
+            )
+        }
         val totalPixels = width * height
         var skinPixelCount = 0
         var centralSkinPixelCount = 0

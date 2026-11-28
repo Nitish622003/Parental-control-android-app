@@ -51,6 +51,26 @@ class InjectionSecurityTest {
         assertEquals("default_device", SecurityUtils.sanitizeDocId("!#$%^&*()"))
     }
 
+    @Test
+    fun testDocIdSanitization_CapsLengthAndNeutralizesReservedIds() {
+        val longId = "a".repeat(500)
+        val sanitizedLong = SecurityUtils.sanitizeDocId(longId)
+        assertTrue("Doc ID must be capped at 256 chars", sanitizedLong.length <= 256)
+
+        val reservedId = "__users__"
+        val sanitizedReserved = SecurityUtils.sanitizeDocId(reservedId)
+        assertFalse(
+            "Firestore reserved __.*__ doc IDs must be neutralized",
+            sanitizedReserved.startsWith("__") && sanitizedReserved.endsWith("__")
+        )
+
+        val nestedTraversal = "....//....\\\\secret"
+        val sanitizedNested = SecurityUtils.sanitizeDocId(nestedTraversal)
+        assertFalse(sanitizedNested.contains(".."))
+        assertFalse(sanitizedNested.contains("/"))
+        assertFalse(sanitizedNested.contains("\\"))
+    }
+
     // =========================================================================
     // 2. CSV FORMULA & DDE INJECTION DEFENSE TESTS
     // =========================================================================
@@ -63,7 +83,8 @@ class InjectionSecurityTest {
             "-2+3",
             "@SUM(1,2)",
             "\t=1+1",
-            "\r-cmd"
+            "\r-cmd",
+            "   =HYPERLINK(\"http://evil\",\"click\")"
         )
 
         dangerousPayloads.forEach { payload ->
@@ -81,6 +102,14 @@ class InjectionSecurityTest {
     }
 
     @Test
+    fun testCsvSanitization_StripsNewlinesToPreventRowInjection() {
+        val multiline = "SafeApp\r\n=CMD|'calc'!A0"
+        val sanitized = SecurityUtils.sanitizeCsvCell(multiline)
+        assertFalse("Sanitized CSV cell must not contain raw CR", sanitized.contains("\r"))
+        assertFalse("Sanitized CSV cell must not contain raw LF", sanitized.contains("\n"))
+    }
+
+    @Test
     fun testCsvSanitization_EscapesEmbeddedDoubleQuotes() {
         val input = "NormalApp \"with dangerous quotes\""
         val sanitized = SecurityUtils.sanitizeCsvCell(input)
@@ -94,5 +123,6 @@ class InjectionSecurityTest {
         val sanitized = SecurityUtils.sanitizeCsvCell(safeApp)
 
         assertEquals("\"com.google.android.youtube\"", sanitized)
+        assertEquals("\"\"", SecurityUtils.sanitizeCsvCell(""))
     }
 }

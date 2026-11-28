@@ -111,4 +111,35 @@ class MicroservicesAndZeroCostEnginesTest {
         )
         assertEquals("ARRIVED", event.transitionType)
     }
+
+    @Test
+    fun testWebCategoryFilterEngineEdgeCases() {
+        // Mixed-case URL with port and query parameters
+        val portRes = WebCategoryFilterEngine.evaluateUrl("HTTPS://PornHub.COM:8443/watch?v=1", blockAdult = true)
+        assertTrue(portRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.ADULT, portRes.category)
+
+        // Subdomain gambling match
+        val subGambling = WebCategoryFilterEngine.evaluateUrl("https://sports.stake.com/live", blockGambling = true)
+        assertTrue(subGambling.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.GAMBLING, subGambling.category)
+
+        // Blank URL must never block
+        val blankRes = WebCategoryFilterEngine.evaluateUrl("   ", blockAdult = true, blockGambling = true, blockSocialMedia = true, blockGaming = true)
+        assertFalse(blankRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.SAFE, blankRes.category)
+    }
+
+    @Test
+    fun testDailyWellbeingDigestZeroQuotaAndNegativeValues() {
+        val digest = DailyWellbeingDigestService.generateSummary(
+            usageStats = mapOf("com.bad.app" to -50_000L),
+            dailyLimitMinutes = 0,
+            installedApps = emptyList(),
+            streakDays = 0
+        )
+        assertEquals(0, digest.totalMinutesUsed)
+        assertEquals(0, digest.topAppMinutes)
+        assertTrue(digest.bedtimeGoalAchieved)
+    }
 }

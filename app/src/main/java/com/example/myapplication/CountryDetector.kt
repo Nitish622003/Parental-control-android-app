@@ -1,7 +1,6 @@
 package com.example.myapplication
 
 import android.content.Context
-import android.os.Build
 import android.telephony.TelephonyManager
 import java.util.Locale
 import java.util.TimeZone
@@ -53,12 +52,7 @@ object CountryDetector {
         // 3. System Configuration Locale
         if (iso.isBlank()) {
             try {
-                val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    context.resources.configuration.locales.get(0)
-                } else {
-                    @Suppress("DEPRECATION")
-                    context.resources.configuration.locale
-                }
+                val locale = context.resources.configuration.locales.get(0)
                 val localeIso = locale?.country
                 if (!localeIso.isNullOrBlank()) {
                     iso = localeIso.trim().uppercase(Locale.ROOT)
@@ -104,7 +98,7 @@ object CountryDetector {
 
     fun getCountryDisplayName(countryCode: String): String {
         return try {
-            val loc = Locale("", countryCode)
+            val loc = Locale.Builder().setRegion(countryCode).build()
             val name = loc.getDisplayCountry(Locale.getDefault())
             if (name.isNotBlank()) name else countryCode
         } catch (_: Exception) {

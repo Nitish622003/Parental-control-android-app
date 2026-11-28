@@ -1,6 +1,7 @@
 package com.example.myapplication
 
 import android.content.Context
+import androidx.core.content.edit
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -17,7 +18,7 @@ object PrefsManager {
 
     fun saveFamilyId(context: Context, familyId: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_FAMILY_ID, familyId).apply()
+        prefs.edit { putString(KEY_FAMILY_ID, familyId) }
     }
 
     fun getFamilyId(context: Context): String? {
@@ -30,7 +31,7 @@ object PrefsManager {
         var salt = prefs.getString(KEY_DEVICE_SALT, null)
         if (salt == null) {
             salt = UUID.randomUUID().toString()
-            prefs.edit().putString(KEY_DEVICE_SALT, salt).apply()
+            prefs.edit { putString(KEY_DEVICE_SALT, salt) }
         }
         return salt
     }
@@ -39,11 +40,11 @@ object PrefsManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val salt = getOrCreateDeviceSalt(context)
         val hashedPin = SecurityUtils.hashPinWithSalt(pin, salt)
-        prefs.edit()
-            .putString(KEY_PARENT_PIN_HASH, hashedPin)
-            .putInt(KEY_FAILED_ATTEMPTS, 0)
-            .putLong(KEY_LOCKOUT_UNTIL, 0L)
-            .apply()
+        prefs.edit {
+            putString(KEY_PARENT_PIN_HASH, hashedPin)
+            putInt(KEY_FAILED_ATTEMPTS, 0)
+            putLong(KEY_LOCKOUT_UNTIL, 0L)
+        }
     }
 
     fun isParentPinSet(context: Context): Boolean {
@@ -93,10 +94,10 @@ object PrefsManager {
     }
 
     private fun resetFailedAttempts(prefs: android.content.SharedPreferences) {
-        prefs.edit()
-            .putInt(KEY_FAILED_ATTEMPTS, 0)
-            .putLong(KEY_LOCKOUT_UNTIL, 0L)
-            .apply()
+        prefs.edit {
+            putInt(KEY_FAILED_ATTEMPTS, 0)
+            putLong(KEY_LOCKOUT_UNTIL, 0L)
+        }
     }
 
     private fun recordFailedAttempt(prefs: android.content.SharedPreferences) {
@@ -104,10 +105,10 @@ object PrefsManager {
         val lockoutMillis = SecurityUtils.calculateLockoutMillis(currentFailed)
         val lockoutUntil = if (lockoutMillis > 0L) System.currentTimeMillis() + lockoutMillis else 0L
 
-        prefs.edit()
-            .putInt(KEY_FAILED_ATTEMPTS, currentFailed)
-            .putLong(KEY_LOCKOUT_UNTIL, lockoutUntil)
-            .apply()
+        prefs.edit {
+            putInt(KEY_FAILED_ATTEMPTS, currentFailed)
+            putLong(KEY_LOCKOUT_UNTIL, lockoutUntil)
+        }
     }
 
     fun hashPin(pin: String): String {
@@ -121,7 +122,7 @@ object PrefsManager {
 
     fun saveThemeMode(context: Context, mode: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString("theme_mode", mode).apply()
+        prefs.edit { putString("theme_mode", mode) }
     }
 
     fun getThemeMode(context: Context): String {
@@ -131,7 +132,7 @@ object PrefsManager {
 
     fun saveParticleFps(context: Context, fps: Int) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putInt("particle_fps", fps).apply()
+        prefs.edit { putInt("particle_fps", fps) }
     }
 
     fun getParticleFps(context: Context): Int {
@@ -144,14 +145,14 @@ object PrefsManager {
         var id = prefs.getString(KEY_DEVICE_ID, null)
         if (id == null) {
             id = "dev_" + UUID.randomUUID().toString().replace("-", "").take(16)
-            prefs.edit().putString(KEY_DEVICE_ID, id).apply()
+            prefs.edit { putString(KEY_DEVICE_ID, id) }
         }
         return id
     }
 
     fun saveDeviceNickname(context: Context, name: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_DEVICE_NICKNAME, name).apply()
+        prefs.edit { putString(KEY_DEVICE_NICKNAME, name) }
     }
 
     fun getDeviceNickname(context: Context): String? {
@@ -166,12 +167,12 @@ object PrefsManager {
 
     fun setNotificationPermissionAsked(context: Context, asked: Boolean = true) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putBoolean(KEY_NOTIFICATION_ASKED, asked).apply()
+        prefs.edit { putBoolean(KEY_NOTIFICATION_ASKED, asked) }
     }
 
     fun saveBullyingSensitivity(context: Context, sensitivity: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString("bullying_sensitivity", sensitivity).apply()
+        prefs.edit { putString("bullying_sensitivity", sensitivity) }
     }
 
     fun getBullyingSensitivity(context: Context): String {
@@ -181,7 +182,7 @@ object PrefsManager {
 
     fun saveParentPairingCode(context: Context, email: String, code: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString("parent_pairing_code_${email.trim().lowercase()}", code).apply()
+        prefs.edit { putString("parent_pairing_code_${email.trim().lowercase()}", code) }
     }
 
     fun getParentPairingCode(context: Context, email: String): String? {
@@ -189,4 +190,3 @@ object PrefsManager {
         return prefs.getString("parent_pairing_code_${email.trim().lowercase()}", null)
     }
 }
-

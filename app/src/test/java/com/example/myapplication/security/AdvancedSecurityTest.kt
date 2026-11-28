@@ -40,6 +40,7 @@ class AdvancedSecurityTest {
 
     @Test
     fun testBruteForceLockout_CalculatesLockoutDurationAccurately() {
+        assertEquals("Negative attempts should be safe (0s)", 0L, SecurityUtils.calculateLockoutMillis(-3))
         assertEquals("Attempts < 5 should have 0s lockout", 0L, SecurityUtils.calculateLockoutMillis(0))
         assertEquals("Attempts < 5 should have 0s lockout", 0L, SecurityUtils.calculateLockoutMillis(4))
         assertEquals("5 failed attempts should trigger 30s lockout", 30_000L, SecurityUtils.calculateLockoutMillis(5))
@@ -70,7 +71,7 @@ class AdvancedSecurityTest {
     }
 
     // =========================================================================
-    // 4. ANTI-TAMPER PACKAGE GUARD SET
+    // 4. ANTI-TAMPER PACKAGE GUARD & BANKING IMMUNITY POLICY
     // =========================================================================
 
     @Test
@@ -82,5 +83,29 @@ class AdvancedSecurityTest {
         assertTrue("Must guard com.google.android.packageinstaller", guarded.contains("com.google.android.packageinstaller"))
         assertTrue("Must guard Samsung packageinstaller", guarded.contains("com.samsung.android.packageinstaller"))
         assertTrue("Must guard Xiaomi securitycenter", guarded.contains("com.miui.securitycenter"))
+    }
+
+    @Test
+    fun testBankingAndUpiImmunity_StrictMatching() {
+        // Explicit known wallets/banks
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.phonepe.app"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.google.android.apps.nbu.paisa.user"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("net.one97.paytm"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("in.org.npci.upiapp"))
+
+        // Heuristic patterns
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.acme.bank.mobile"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.acme.upi.pay"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.acme.banking"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.acme.netbanking"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.vendor.paytm"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.vendor.phonepe"))
+        assertTrue(SecurityUtils.isFinancialOrBankingApp("com.vendor.bhim"))
+
+        // Non-banking apps must NOT be exempted
+        assertFalse(SecurityUtils.isFinancialOrBankingApp(""))
+        assertFalse(SecurityUtils.isFinancialOrBankingApp("   "))
+        assertFalse(SecurityUtils.isFinancialOrBankingApp("com.instagram.android"))
+        assertFalse(SecurityUtils.isFinancialOrBankingApp("com.google.android.youtube"))
     }
 }

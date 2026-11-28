@@ -50,6 +50,10 @@ service cloud.firestore {
         allow read, update: if true;
         allow create, delete: if isFamilyOwner(familyId);
       }
+      match /device_commands/{commandId} {
+        allow read, update: if true;
+        allow create, delete: if isFamilyOwner(familyId);
+      }
       match /{allSubcollections=**} {
         allow read, write: if isFamilyOwner(familyId);
       }

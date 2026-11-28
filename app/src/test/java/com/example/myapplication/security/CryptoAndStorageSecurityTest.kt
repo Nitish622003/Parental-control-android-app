@@ -60,6 +60,17 @@ class CryptoAndStorageSecurityTest {
             } catch (e: IllegalArgumentException) {
                 // Expected behavior
             }
+            assertFalse(
+                "verifyPinWithSalt must safely return false for invalid PIN '$invalid'",
+                SecurityUtils.verifyPinWithSalt(invalid, "0".repeat(64), salt)
+            )
         }
+    }
+
+    @Test
+    fun testPinHashing_Produces64CharLowercaseHex() {
+        val hash = SecurityUtils.hashPinWithSalt("4920", "salt-hex-check")
+        assertEquals(64, hash.length)
+        assertTrue(hash.all { it in '0'..'9' || it in 'a'..'f' })
     }
 }

@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
+import androidx.core.content.edit
 import java.util.Locale
 
 object LocaleHelper {
@@ -14,9 +15,9 @@ object LocaleHelper {
     fun setLocale(context: Context, languageCode: String): Context {
         // Save preference for reliable restoration
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANG, languageCode)
-            .apply()
+            .edit {
+                putString(KEY_LANG, languageCode)
+            }
 
         // Indonesian ISO 639-1 legacy code in Java/Android is "in", modern is "id"
         val actualCode = if (languageCode == "id") "in" else languageCode

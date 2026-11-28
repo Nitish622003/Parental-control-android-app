@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -242,7 +243,6 @@ fun DashboardContent(
     var focusSchedule by remember { mutableStateOf(FirestoreManager.FocusSchedule()) }
     var blockedKeywords by remember { mutableStateOf(listOf<String>()) }
     var isRemoteLocked by remember { mutableStateOf(false) }
-    var parentPin by remember { mutableStateOf<String?>(null) }
     var isForceSafeSearchEnabled by remember { mutableStateOf(false) }
     var isLiveStreamingActive by remember { mutableStateOf(false) }
     var liveScreenFrame by remember { mutableStateOf<Pair<String, Long>?>(null) }
@@ -256,8 +256,6 @@ fun DashboardContent(
     var wellbeingStreak by remember { mutableStateOf(FirestoreManager.WellbeingStreak()) }
     var smsLogs by remember { mutableStateOf(listOf<FirestoreManager.SmsLogEntry>()) }
     var callLogs by remember { mutableStateOf(listOf<FirestoreManager.CallLogEntry>()) }
-    var contactsList by remember { mutableStateOf(listOf<FirestoreManager.ContactItem>()) }
-    var blockedNumbersList by remember { mutableStateOf(listOf<String>()) }
     var bullyingSensitivity by remember { mutableStateOf("BALANCED") }
     var bullyingAlertsList by remember { mutableStateOf(listOf<FirestoreManager.BullyingAlert>()) }
     var userSubscription by remember { mutableStateOf(FirestoreManager.UserSubscription()) }
@@ -318,8 +316,6 @@ fun DashboardContent(
         launch { firestoreManager.getBlockedKeywordsFlow(email).collect { blockedKeywords = it } }
         launch { firestoreManager.getSmsLogsFlow(email).collect { smsLogs = it } }
         launch { firestoreManager.getCallLogsFlow(email).collect { callLogs = it } }
-        launch { firestoreManager.getContactsFlow(email).collect { contactsList = it } }
-        launch { firestoreManager.getBlockedContactsFlow(email).collect { blockedNumbersList = it } }
         launch { firestoreManager.getRemoteLockStatusFlow(email).collect { isRemoteLocked = it } }
         launch { firestoreManager.getForceSafeSearchFlow(email).collect { isForceSafeSearchEnabled = it } }
         launch { firestoreManager.getLiveStreamStatusFlow(email).collect { isLiveStreamingActive = it } }
@@ -333,7 +329,7 @@ fun DashboardContent(
         launch { firestoreManager.getBullyingAlertsFlow(email).collect { bullyingAlertsList = it } }
         launch { firestoreManager.getSubscriptionStatusFlow(email).collect { userSubscription = it } }
         launch { firestoreManager.getConnectedDevicesFlow(email).collect { connectedDevices = it } }
-        launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
+        launch { firestoreManager.getParentPinFlow(email).collect { pin -> if (pin != null) pinInput = pin } }
         launch {
             firestoreManager.getActivePairingCodeFlow(email).collect { codeInfo ->
                 if (codeInfo != null) {
@@ -365,6 +361,24 @@ fun DashboardContent(
     }
 
     val isPro = userSubscription.isProActive()
+    val generateAndCachePairingCode: (Boolean) -> Unit = { showToast ->
+        scope.launch {
+            val code = firestoreManager.generatePairingCode(email)
+            if (code != null) {
+                activePairingCode = FirestoreManager.PairingCodeInfo(
+                    code = code,
+                    parentEmail = email,
+                    expiresAt = 0L
+                )
+                PrefsManager.saveParentPairingCode(context, email, code)
+                if (showToast) {
+                    android.widget.Toast.makeText(context, "Pairing code: $code", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            } else if (showToast) {
+                android.widget.Toast.makeText(context, "Failed to generate pairing code.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -387,18 +401,7 @@ fun DashboardContent(
                         onSelectDevice = { selectedDeviceId = it },
                         onPairNewDevice = {
                             selectedTab = 0
-                            scope.launch {
-                                val code = firestoreManager.generatePairingCode(email)
-                                if (code != null) {
-                                    val info = FirestoreManager.PairingCodeInfo(
-                                        code = code,
-                                        parentEmail = email,
-                                        expiresAt = 0L
-                                    )
-                                    activePairingCode = info
-                                    PrefsManager.saveParentPairingCode(context, email, code)
-                                }
-                            }
+                            generateAndCachePairingCode(false)
                         }
                     )
 
@@ -649,7 +652,6 @@ fun DashboardContent(
                 when (selectedTab) {
                     0 -> OverviewTab(
                         email = email,
-                        userSubscription = userSubscription,
                         isPro = isPro,
                         isRemoteLocked = isRemoteLocked,
                         deviceHealth = deviceHealth,
@@ -677,23 +679,7 @@ fun DashboardContent(
                         },
                         activePairingCode = activePairingCode,
                         isEmailVerified = isEmailVerified,
-                        onGeneratePairingCode = {
-                            scope.launch {
-                                val code = firestoreManager.generatePairingCode(email)
-                                if (code != null) {
-                                    val info = FirestoreManager.PairingCodeInfo(
-                                        code = code,
-                                        parentEmail = email,
-                                        expiresAt = 0L
-                                    )
-                                    activePairingCode = info
-                                    PrefsManager.saveParentPairingCode(context, email, code)
-                                    android.widget.Toast.makeText(context, "Pairing code: $code", android.widget.Toast.LENGTH_SHORT).show()
-                                } else {
-                                    android.widget.Toast.makeText(context, "Failed to generate pairing code.", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
+                        onGeneratePairingCode = { generateAndCachePairingCode(true) },
                         onSendVerificationEmail = onSendVerificationEmail,
                         onRefreshVerificationStatus = onRefreshVerificationStatus,
                         onRenameDevice = { devId, newName ->
@@ -1025,18 +1011,7 @@ fun DashboardContent(
                                     onClick = {
                                         showParentMenuSheet = false
                                         selectedTab = 0
-                                        scope.launch {
-                                            val code = firestoreManager.generatePairingCode(email)
-                                            if (code != null) {
-                                                val info = FirestoreManager.PairingCodeInfo(
-                                                    code = code,
-                                                    parentEmail = email,
-                                                    expiresAt = 0L
-                                                )
-                                                activePairingCode = info
-                                                PrefsManager.saveParentPairingCode(context, email, code)
-                                            }
-                                        }
+                                        generateAndCachePairingCode(false)
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(1f).height(40.dp)
@@ -1113,7 +1088,7 @@ fun DashboardContent(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth().height(46.dp)
                 ) {
-                    Icon(Icons.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Sign Out", fontWeight = FontWeight.Bold)
                 }

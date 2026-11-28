@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -70,6 +71,7 @@ fun ChildSetupScreen(
     var hasTelephonyPermissions by remember { mutableStateOf(checkTelephonyPermissions(context)) }
     var hasMicrophonePermission by remember { mutableStateOf(checkMicrophonePermission(context)) }
     var hasContactsPermission by remember { mutableStateOf(checkContactsPermission(context)) }
+    var isBatteryOptIgnored by remember { mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -82,6 +84,7 @@ fun ChildSetupScreen(
                 hasTelephonyPermissions = checkTelephonyPermissions(context)
                 hasMicrophonePermission = checkMicrophonePermission(context)
                 hasContactsPermission = checkContactsPermission(context)
+                isBatteryOptIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -126,7 +129,6 @@ fun ChildSetupScreen(
     }
 
     var familyId by remember { mutableStateOf(PrefsManager.getFamilyId(context) ?: "") }
-    val isSetupComplete = familyId.isNotBlank() && hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
     val deviceId = remember { PrefsManager.getOrCreateDeviceId(context) }
 
     val countryInfo = remember { CountryDetector.detectCountry(context) }
@@ -134,8 +136,6 @@ fun ChildSetupScreen(
     var childNicknameInput by remember { mutableStateOf(DeviceInfoHelper.getDefaultDeviceName()) }
     var isClaimingCode by remember { mutableStateOf(false) }
     var pairingErrorMessage by remember { mutableStateOf<String?>(null) }
-
-    var isBatteryOptIgnored by remember { mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)) }
 
     val grantedCount = listOf(
         hasUsageStatsPermission,
@@ -580,16 +580,7 @@ fun ChildSetupScreen(
                     if (bedtimeSchedule.isEnabled) {
                         val startStr = String.format(java.util.Locale.US, "%02d:%02d", bedtimeSchedule.startHour, bedtimeSchedule.startMinute)
                         val endStr = String.format(java.util.Locale.US, "%02d:%02d", bedtimeSchedule.endHour, bedtimeSchedule.endMinute)
-
-                        val nowCal = java.util.Calendar.getInstance()
-                        val currentMinutes = nowCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + nowCal.get(java.util.Calendar.MINUTE)
-                        val startTotal = bedtimeSchedule.startHour * 60 + bedtimeSchedule.startMinute
-                        val endTotal = bedtimeSchedule.endHour * 60 + bedtimeSchedule.endMinute
-                        val isCurrentlyBedtime = if (startTotal > endTotal) {
-                            currentMinutes >= startTotal || currentMinutes < endTotal
-                        } else {
-                            currentMinutes in startTotal until endTotal
-                        }
+                        val isCurrentlyBedtime = PolicyEvaluator.isBedtimeActive(bedtimeSchedule)
 
                         Box(
                             modifier = Modifier
@@ -828,7 +819,7 @@ fun ChildSetupScreen(
                                     if (isSendingRequest) {
                                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                                     } else {
-                                        Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Send Request to Parent", fontWeight = FontWeight.Bold)
                                     }
@@ -1104,7 +1095,6 @@ fun ChildSetupScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            val allPermissionsGranted = hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
                             val canPair = pairingCodeInput.length == 6 && !isClaimingCode
 
                             Button(

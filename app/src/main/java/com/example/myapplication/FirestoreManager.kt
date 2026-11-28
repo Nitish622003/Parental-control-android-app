@@ -23,6 +23,44 @@ class FirestoreManager {
         return SecurityUtils.sanitizeDocId(id)
     }
 
+    private fun getStringList(snapshot: com.google.firebase.firestore.DocumentSnapshot, field: String): List<String> {
+        return (snapshot.get(field) as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+    }
+
+    private fun getIntMap(snapshot: com.google.firebase.firestore.DocumentSnapshot, field: String): Map<String, Int> {
+        val raw = snapshot.get(field) as? Map<*, *> ?: return emptyMap()
+        return raw.entries.mapNotNull { (k, v) ->
+            val key = k as? String
+            val value = (v as? Number)?.toInt()
+            if (key != null && value != null) key to value else null
+        }.toMap()
+    }
+
+    private fun getStringAnyMap(snapshot: com.google.firebase.firestore.DocumentSnapshot, field: String): Map<String, Any>? {
+        val raw = snapshot.get(field) as? Map<*, *> ?: return null
+        val result = mutableMapOf<String, Any>()
+        for ((k, v) in raw) {
+            if (k is String && v != null) {
+                result[k] = v
+            }
+        }
+        return result
+    }
+
+    private fun getMapList(snapshot: com.google.firebase.firestore.DocumentSnapshot, field: String): List<Map<String, Any>> {
+        val rawList = snapshot.get(field) as? List<*> ?: return emptyList()
+        return rawList.mapNotNull { item ->
+            val rawMap = item as? Map<*, *> ?: return@mapNotNull null
+            val typed = mutableMapOf<String, Any>()
+            for ((k, v) in rawMap) {
+                if (k is String && v != null) {
+                    typed[k] = v
+                }
+            }
+            typed
+        }
+    }
+
     // --- Blocked Apps ---
 
     fun getBlockedAppsFlow(familyId: String): Flow<List<String>> = callbackFlow {
@@ -34,7 +72,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val blockedApps = snapshot.get("blockedApps") as? List<String> ?: emptyList()
+                    val blockedApps = getStringList(snapshot, "blockedApps")
                     trySend(blockedApps)
                 } else {
                     trySend(emptyList())
@@ -161,11 +199,11 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val rawList = snapshot.get("installedApps") as? List<Map<String, String>> ?: emptyList()
+                    val rawList = getMapList(snapshot, "installedApps")
                     val apps = rawList.mapNotNull {
-                        val name = it["name"]
-                        val pkg = it["packageName"]
-                        val cat = it["category"] ?: "Other"
+                        val name = it["name"] as? String
+                        val pkg = it["packageName"] as? String
+                        val cat = it["category"] as? String ?: "Other"
                         if (name != null && pkg != null) AppInfo(name, pkg, cat) else null
                     }
                     trySend(apps)
@@ -198,7 +236,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val sites = snapshot.get("blockedWebsites") as? List<String> ?: emptyList()
+                    val sites = getStringList(snapshot, "blockedWebsites")
                     trySend(sites)
                 } else {
                     trySend(emptyList())
@@ -256,8 +294,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val limitsData = snapshot.get("appTimeLimits") as? Map<String, Number>
-                    val limits = limitsData?.mapValues { it.value.toInt() } ?: emptyMap()
+                    val limits = getIntMap(snapshot, "appTimeLimits")
                     trySend(limits)
                 } else {
                     trySend(emptyMap())
@@ -287,7 +324,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val keywords = snapshot.get("blockedKeywords") as? List<String> ?: emptyList()
+                    val keywords = getStringList(snapshot, "blockedKeywords")
                     trySend(keywords)
                 } else {
                     trySend(emptyList())
@@ -347,8 +384,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val limitsData = snapshot.get("categoryTimeLimits") as? Map<String, Number>
-                    val limits = limitsData?.mapValues { it.value.toInt() } ?: emptyMap()
+                    val limits = getIntMap(snapshot, "categoryTimeLimits")
                     trySend(limits)
                 } else {
                     trySend(emptyMap())
@@ -378,7 +414,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val allowedApps = snapshot.get("alwaysAllowedApps") as? List<String> ?: emptyList()
+                    val allowedApps = getStringList(snapshot, "alwaysAllowedApps")
                     trySend(allowedApps)
                 } else {
                     trySend(emptyList())
@@ -426,7 +462,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val data = snapshot.get("focusSchedule") as? Map<String, Any>
+                    val data = getStringAnyMap(snapshot, "focusSchedule")
                     if (data != null) {
                         val daysRaw = data["daysOfWeek"] as? List<*>
                         val days = daysRaw?.mapNotNull { (it as? Number)?.toInt() } ?: listOf(2, 3, 4, 5, 6)
@@ -486,7 +522,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val data = snapshot.get("bedtimeSchedule") as? Map<String, Any>
+                    val data = getStringAnyMap(snapshot, "bedtimeSchedule")
                     if (data != null) {
                         val schedule = BedtimeSchedule(
                             isEnabled = data["isEnabled"] as? Boolean ?: false,
@@ -885,7 +921,7 @@ class FirestoreManager {
 
             if (shouldBlock) {
                 val doc = rulesCollection.document(sanitizeDocId(familyId)).get().await()
-                val currentBlocked = doc.get("blockedApps") as? List<String> ?: emptyList()
+                val currentBlocked = getStringList(doc, "blockedApps")
                 if (!currentBlocked.contains(packageName)) {
                     updateBlockedApps(familyId, currentBlocked + packageName)
                 }
@@ -1008,7 +1044,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val rawList = snapshot.get("geofences") as? List<Map<String, Any>> ?: emptyList()
+                    val rawList = getMapList(snapshot, "geofences")
                     val rules = rawList.mapNotNull {
                         val id = it["id"] as? String
                         val lat = (it["lat"] as? Number)?.toDouble()
@@ -1356,7 +1392,7 @@ class FirestoreManager {
                     return@addSnapshotListener
                 }
                 if (snapshot != null && snapshot.exists()) {
-                    val raw = snapshot.get("quickFocusPreset") as? Map<String, Any>
+                    val raw = getStringAnyMap(snapshot, "quickFocusPreset")
                     if (raw != null) {
                         val isActive = raw["isActive"] as? Boolean ?: false
                         val name = raw["name"] as? String ?: ""
@@ -1905,10 +1941,10 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val rawList = snapshot.get("contacts") as? List<Map<String, String>> ?: emptyList()
+                    val rawList = getMapList(snapshot, "contacts")
                     val contacts = rawList.mapNotNull {
-                        val name = it["name"] ?: ""
-                        val number = it["number"] ?: ""
+                        val name = it["name"] as? String ?: ""
+                        val number = it["number"] as? String ?: ""
                         if (name.isNotBlank() || number.isNotBlank()) ContactItem(name, number) else null
                     }
                     trySend(contacts)
@@ -1928,7 +1964,7 @@ class FirestoreManager {
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val numbers = snapshot.get("blockedNumbers") as? List<String> ?: emptyList()
+                    val numbers = getStringList(snapshot, "blockedNumbers")
                     trySend(numbers)
                 } else {
                     trySend(emptyList())
@@ -1970,7 +2006,7 @@ class FirestoreManager {
                 if (snapshot != null && snapshot.exists()) {
                     val underLimit = snapshot.getLong("underLimitStreakDays")?.toInt() ?: 0
                     val bedtime = snapshot.getLong("bedtimeStreakDays")?.toInt() ?: 0
-                    val badges = snapshot.get("earnedBadges") as? List<String> ?: emptyList()
+                    val badges = getStringList(snapshot, "earnedBadges")
                     trySend(WellbeingStreak(underLimit, bedtime, badges))
                 } else {
                     trySend(WellbeingStreak())

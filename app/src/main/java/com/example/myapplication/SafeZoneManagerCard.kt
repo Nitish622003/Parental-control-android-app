@@ -2,8 +2,10 @@ package com.example.myapplication
 
 import android.content.Context
 import android.content.Intent
+import android.location.Address
 import android.location.Geocoder
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,8 +34,10 @@ import com.example.myapplication.ui.theme.LocalGlassTokens
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.coroutines.resume
 
 /**
  * Micro-component: SafeZoneManagerCard
@@ -430,7 +434,27 @@ fun SafeZoneManagerCard(
                                         try {
                                             val results = withContext(Dispatchers.IO) {
                                                 val geocoder = Geocoder(context, Locale.getDefault())
-                                                geocoder.getFromLocationName(searchAddressInput.trim(), 1)
+                                                val query = searchAddressInput.trim()
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                    suspendCancellableCoroutine<List<Address>> { cont ->
+                                                        geocoder.getFromLocationName(
+                                                            query,
+                                                            1,
+                                                            object : Geocoder.GeocodeListener {
+                                                                override fun onGeocode(addresses: MutableList<Address>) {
+                                                                    if (cont.isActive) cont.resume(addresses)
+                                                                }
+
+                                                                override fun onError(errorMessage: String?) {
+                                                                    if (cont.isActive) cont.resume(emptyList())
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                } else {
+                                                    @Suppress("DEPRECATION")
+                                                    geocoder.getFromLocationName(query, 1)
+                                                }
                                             }
                                             if (!results.isNullOrEmpty()) {
                                                 val address = results[0]

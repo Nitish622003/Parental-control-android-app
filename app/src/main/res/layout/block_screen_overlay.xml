@@ -11,6 +11,7 @@
         android:layout_width="88dp"
         android:layout_height="88dp"
         android:src="@drawable/ic_shield_lock"
+        android:contentDescription="@string/app_name"
         android:layout_marginBottom="24dp"/>
 
     <TextView

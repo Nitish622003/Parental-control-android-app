@@ -27,19 +27,20 @@ object DailyWellbeingDigestService {
         installedApps: List<AppInfo>,
         streakDays: Int
     ): WellbeingSummary {
-        val totalMinutes = (usageStats.values.sum() / (1000 * 60)).toInt()
+        val safeQuota = dailyLimitMinutes.coerceAtLeast(0)
+        val totalMinutes = (usageStats.values.sumOf { it.coerceAtLeast(0L) } / (1000 * 60)).toInt()
 
-        val topEntry = usageStats.maxByOrNull { it.value }
-        val topAppMinutes = if (topEntry != null) (topEntry.value / (1000 * 60)).toInt() else 0
+        val topEntry = usageStats.maxByOrNull { it.value.coerceAtLeast(0L) }
+        val topAppMinutes = if (topEntry != null) (topEntry.value.coerceAtLeast(0L) / (1000 * 60)).toInt() else 0
         val topAppPkg = topEntry?.key ?: ""
         val topAppName = installedApps.find { it.packageName == topAppPkg }?.name ?: topAppPkg.ifBlank { "None" }
 
-        val underLimit = totalMinutes <= dailyLimitMinutes
-        val difference = Math.abs(dailyLimitMinutes - totalMinutes)
+        val underLimit = totalMinutes <= safeQuota
+        val difference = kotlin.math.abs(safeQuota - totalMinutes)
 
         val summaryText = buildString {
             append("FamilyGuard Digital Wellbeing Digest\n\n")
-            append("Total Screen Time: ${totalMinutes / 60}h ${totalMinutes % 60}m of ${dailyLimitMinutes / 60}h ${dailyLimitMinutes % 60}m quota.\n")
+            append("Total Screen Time: ${totalMinutes / 60}h ${totalMinutes % 60}m of ${safeQuota / 60}h ${safeQuota % 60}m quota.\n")
             if (underLimit) {
                 append("Great job! Stayed $difference mins under the daily limit.\n")
             } else {

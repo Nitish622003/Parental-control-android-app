@@ -22,12 +22,12 @@ import androidx.compose.ui.unit.dp
 fun PremiumTimeAllowanceControl(
     minutes: Int,
     onMinutesChanged: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     minMinutes: Int = 15,
     maxMinutes: Int = 480,
     step: Int = 15,
     presets: List<Int> = listOf(30, 60, 90, 120, 180, 240),
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    modifier: Modifier = Modifier
+    accentColor: Color = MaterialTheme.colorScheme.primary
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),

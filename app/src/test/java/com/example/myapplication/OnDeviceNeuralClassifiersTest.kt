@@ -155,9 +155,38 @@ class OnDeviceNeuralClassifiersTest {
 
     @Test
     fun testBullyingDetectionEngineNeuralIntegration() {
+        BullyingDetectionEngine.clearHistory()
         // Testing that BullyingDetectionEngine now seamlessly delegates to the neural classifier
         val outcome = BullyingDetectionEngine.evaluateMessage("BulliedClassmate", "touch grass nobody asked you clown")
         assertTrue(outcome.isReportable)
         assertTrue(outcome.category.contains("Neural"))
+    }
+
+    @Test
+    fun testVisionClassifierInvalidDimensionsDoNotCrash() {
+        val zeroWidth = OnDeviceVisionClassifier.evaluatePixelDistribution(IntArray(0), 0, 10)
+        assertFalse(zeroWidth.isInappropriate)
+        assertEquals(OnDeviceVisionClassifier.VisionCategory.UNKNOWN, zeroWidth.category)
+
+        val undersized = OnDeviceVisionClassifier.evaluatePixelDistribution(IntArray(5), 10, 10)
+        assertFalse(undersized.isInappropriate)
+        assertEquals(OnDeviceVisionClassifier.VisionCategory.UNKNOWN, undersized.category)
+    }
+
+    @Test
+    fun testBullyingDetectionEnginePersistentHarassmentEscalation() {
+        BullyingDetectionEngine.clearHistory()
+        val sender = "RepeatBully_99"
+        // Even with banter softeners, 3 repeated insults within 10m escalate to PERSISTENT_HARASSMENT
+        val first = BullyingDetectionEngine.evaluateMessage(sender, "you loser haha")
+        val second = BullyingDetectionEngine.evaluateMessage(sender, "you idiot lol")
+        val third = BullyingDetectionEngine.evaluateMessage(sender, "you dumb jk")
+
+        assertFalse(first.isReportable)
+        assertFalse(second.isReportable)
+        assertTrue(third.isReportable)
+        assertEquals(BullyingDetectionEngine.EvaluationResult.PERSISTENT_HARASSMENT, third.resultType)
+        assertEquals("HIGH", third.severity)
+        BullyingDetectionEngine.clearHistory()
     }
 }

@@ -191,7 +191,7 @@ fun ChildDeviceDetailModal(
                 ) {
                     TelemetryCard(
                         title = "Battery",
-                        value = "${device.batteryLevel}%" + if (device.isCharging) " ⚡" else "",
+                        value = "${device.batteryLevel}%" + if (device.isCharging) " (Charging)" else "",
                         icon = if (device.isCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
                         tint = if (device.batteryLevel > 20) BrandEmerald else BrandRose,
                         modifier = Modifier.weight(1f)
@@ -245,7 +245,6 @@ fun ChildDeviceDetailModal(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
-                var isRevokingAdmin by remember { mutableStateOf(false) }
                 var showAdminRevokedBanner by remember { mutableStateOf(false) }
 
                 Surface(
@@ -267,12 +266,10 @@ fun ChildDeviceDetailModal(
                             if (device.isDeviceAdminActive) {
                                 OutlinedButton(
                                     onClick = {
-                                        isRevokingAdmin = true
                                         onRevokeDeviceAdmin()
                                         showAdminRevokedBanner = true
-                                        isRevokingAdmin = false
                                     },
-                                    enabled = !isRevokingAdmin,
+                                    enabled = !showAdminRevokedBanner,
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandRose),
                                     border = BorderStroke(1.dp, BrandRose.copy(alpha = 0.5f)),

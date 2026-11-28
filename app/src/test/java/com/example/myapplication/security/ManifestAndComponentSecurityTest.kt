@@ -164,11 +164,98 @@ class ManifestAndComponentSecurityTest {
 
         val extractionRulesFile = File("src/main/res/xml/data_extraction_rules.xml")
         assertTrue("data_extraction_rules.xml must exist", extractionRulesFile.exists())
-        val content = extractionRulesFile.readText()
         assertTrue(
             "data_extraction_rules must explicitly exclude ParentalControlPrefs.xml",
-            content.contains("ParentalControlPrefs.xml")
+            extractionRulesFile.readText().contains("ParentalControlPrefs.xml")
         )
+
+        val backupRulesFile = File("src/main/res/xml/backup_rules.xml")
+        assertTrue("backup_rules.xml must exist", backupRulesFile.exists())
+        assertTrue(
+            "backup_rules must explicitly exclude ParentalControlPrefs.xml",
+            backupRulesFile.readText().contains("ParentalControlPrefs.xml")
+        )
+    }
+
+    @Test
+    fun testCleartextTraffic_IsNotEnabled() {
+        val application = getElementsByTagName("application").firstOrNull()
+        assertNotNull(application)
+        val cleartext = getAndroidAttr(application!!, "usesCleartextTraffic")
+        assertNotEquals("usesCleartextTraffic must never be true", "true", cleartext)
+    }
+
+    @Test
+    fun testLocationService_HasForegroundLocationTypeAndPermission() {
+        val permissions = getElementsByTagName("uses-permission").mapNotNull { getAndroidAttr(it, "name") }
+        assertTrue(
+            "Manifest must declare FOREGROUND_SERVICE_LOCATION",
+            permissions.contains("android.permission.FOREGROUND_SERVICE_LOCATION")
+        )
+
+        val locationService = getElementsByTagName("service").find {
+            (getAndroidAttr(it, "name") ?: "").endsWith(".LocationService")
+        }
+        assertNotNull("LocationService must be declared", locationService)
+        assertEquals(
+            "LocationService must declare foregroundServiceType='location'",
+            "location",
+            getAndroidAttr(locationService!!, "foregroundServiceType")
+        )
+    }
+
+    @Test
+    fun testAllDeclaredComponents_AreExplicitlyAccountedFor() {
+        val allowedExportedReceivers = setOf(
+            ".MyDeviceAdminReceiver",
+            ".BootReceiver",
+            ".AppChangeReceiver",
+            ".SmsReceiver"
+        )
+        val allowedExportedServices = setOf(".AppMonitorService")
+
+        for (service in getElementsByTagName("service")) {
+            val name = getAndroidAttr(service, "name") ?: ""
+            val exported = getAndroidAttr(service, "exported")
+            assertNotNull("Service '$name' must explicitly specify android:exported", exported)
+            if (exported == "true") {
+                assertTrue("Unexpected exported service '$name'", allowedExportedServices.any { name.endsWith(it) })
+            }
+        }
+
+        for (receiver in getElementsByTagName("receiver")) {
+            val name = getAndroidAttr(receiver, "name") ?: ""
+            val exported = getAndroidAttr(receiver, "exported")
+            assertNotNull("Receiver '$name' must explicitly specify android:exported", exported)
+            if (exported == "true") {
+                assertTrue("Unexpected exported receiver '$name'", allowedExportedReceivers.any { name.endsWith(it) })
+            }
+        }
+
+        for (provider in getElementsByTagName("provider")) {
+            val name = getAndroidAttr(provider, "name") ?: ""
+            val exported = getAndroidAttr(provider, "exported")
+            assertEquals("Provider '$name' must not be exported", "false", exported)
+        }
+    }
+
+    @Test
+    fun testTelephonyPermissions_DeclareOptionalHardwareFeature() {
+        val permissions = getElementsByTagName("uses-permission").mapNotNull { getAndroidAttr(it, "name") }
+        if (permissions.contains("android.permission.RECEIVE_SMS") || permissions.contains("android.permission.READ_SMS")) {
+            val telephonyFeature = getElementsByTagName("uses-feature").find {
+                getAndroidAttr(it, "name") == "android.hardware.telephony"
+            }
+            assertNotNull(
+                "Manifest using SMS permissions must declare <uses-feature android:name='android.hardware.telephony' android:required='false' />",
+                telephonyFeature
+            )
+            assertEquals(
+                "Telephony hardware feature must not be required so tablets/ChromeOS devices remain supported",
+                "false",
+                getAndroidAttr(telephonyFeature!!, "required")
+            )
+        }
     }
 
     @Test

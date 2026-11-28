@@ -109,16 +109,27 @@ object WebCategoryFilterEngine {
     }
 
     private fun extractHost(url: String): String {
+        val withoutScheme = url
+            .removePrefix("https://")
+            .removePrefix("http://")
         return try {
-            val formatted = if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                "https://$url"
-            } else url
+            val formatted = "https://$withoutScheme"
             val uri = URI(formatted)
-            val host = uri.host ?: ""
+            val host = uri.host ?: fallbackExtractHost(withoutScheme)
             if (host.startsWith("www.")) host.substring(4) else host
         } catch (_: Exception) {
-            url.split("/").firstOrNull()?.replace("www.", "") ?: url
+            fallbackExtractHost(withoutScheme)
         }
+    }
+
+    private fun fallbackExtractHost(withoutScheme: String): String {
+        val hostPort = withoutScheme
+            .substringBefore("/")
+            .substringBefore("?")
+            .substringBefore("#")
+            .substringBefore(":")
+            .trim()
+        return if (hostPort.startsWith("www.")) hostPort.substring(4) else hostPort
     }
 
     private fun matchesDomainList(host: String, domainSet: Set<String>): Boolean {

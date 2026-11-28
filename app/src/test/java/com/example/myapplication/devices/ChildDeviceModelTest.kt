@@ -60,4 +60,14 @@ class ChildDeviceModelTest {
         assertEquals(75, updated.batteryLevel)
         assertTrue(updated.isCharging)
     }
+
+    @Test
+    fun testChildDeviceInfo_isOnline_TwoMinuteExactBoundary() {
+        val now = System.currentTimeMillis()
+        val offlineAtTwoMins = FirestoreManager.ChildDeviceInfo(
+            deviceId = "dev_boundary",
+            lastSeenTimestamp = now - 120_000L
+        )
+        assertFalse("Device at or past 120s must be offline", offlineAtTwoMins.isOnline())
+    }
 }

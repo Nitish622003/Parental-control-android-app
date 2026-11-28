@@ -37,7 +37,6 @@ import com.example.myapplication.ui.theme.*
 @Composable
 fun OverviewTab(
     email: String,
-    userSubscription: FirestoreManager.UserSubscription,
     isPro: Boolean,
     isRemoteLocked: Boolean,
     deviceHealth: FirestoreManager.DeviceHealth?,

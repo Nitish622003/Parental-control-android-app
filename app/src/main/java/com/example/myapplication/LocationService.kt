@@ -98,7 +98,7 @@ class LocationService : Service() {
     private fun setupGeofencingSync(familyId: String) {
         serviceScope.launch {
             firestoreManager.getGeofencesFlow(familyId).collectLatest { geofences ->
-                Log.d("LocationService", "Received updated geofences: \$geofences")
+                Log.d("LocationService", "Received updated geofences: $geofences")
                 geofenceManager.updateGeofences(geofences)
             }
         }

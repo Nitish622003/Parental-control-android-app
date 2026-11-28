@@ -30,8 +30,8 @@ fun DeviceSelectorDropdown(
     devices: List<FirestoreManager.ChildDeviceInfo>,
     selectedDeviceId: String?,
     onSelectDevice: (String) -> Unit,
-    onPairNewDevice: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPairNewDevice: () -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
 

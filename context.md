@@ -3,7 +3,7 @@
 > **Target Audience**: Any AI Agent, Developer, or Reviewer working on this codebase.  
 > **Last Updated**: November 2026  
 > **Status**: Active, Tested & Verified on Physical Device (`Samsung Galaxy F12 / SM-F127G`).  
-> **Test Suite**: 70/70 Unit Tests Passing (`:app:testDebugUnitTest`).
+> **Test Suite**: 105/105 Unit Tests Passing (`:app:testDebugUnitTest`).
 
 ---
 
@@ -176,11 +176,13 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
     - **Tamper-Proof Managed Companion Policy**: Explains that protection is active and can only be released remotely by the parent.
 - **[AppMonitorService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppMonitorService.kt)**:
   - Core Accessibility Service running on the child's device.
-  - Enforces app blocking, bedtime schedules, and SafeSearch.
+  - Enforces app blocking, bedtime schedules, and SafeSearch via the shared pure [PolicyEvaluator.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/PolicyEvaluator.kt) decision engine.
   - **Multi-Browser Web Category Engine**: Monitors Chrome, Chrome Beta, Samsung Internet, Edge, Firefox, Firefox Focus, Brave, DuckDuckGo, Opera, Opera Mini, Opera GX, Kiwi, and Vivaldi, extracting URLs from their respective address bar view IDs and blocking restricted categories.
   - **Parent Remote Command Listener**: Listens to Firestore `device_commands` collection. When `REVOKE_ADMIN` is received, it accesses `DevicePolicyManager.removeActiveAdmin()` to strip administrator privileges immediately.
   - **Remote Unlink & Reset**: When parent releases or unlinks the device, `AppMonitorService` strips Device Admin, resets pairing state, and unblocks the screen.
   - Inspects screen captures with `OnDeviceVisionClassifier` before uploading frames, alerting parents and blurring explicit adult content on-device.
+- **[PolicyEvaluator.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/PolicyEvaluator.kt)**:
+  - Pure, deterministic policy & schedule evaluation engine shared across `AppMonitorService`, `ChildSetupScreen`, and unit tests (covers bedtime windows, focus mode days/hours, banking/UPI immunity, tamper guard, Pro gating, daily/app/category quotas, and SafeSearch filtering).
 
 ### 4.5 On-Device Neural Network Mini-Engines (Zero Cloud Cost)
 - **[OnDeviceVisionClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceVisionClassifier.kt)**:
@@ -234,13 +236,15 @@ OWASP MASVS-compliant security and domain testing suite located in `app/src/test
 | **[ManifestAndComponentSecurityTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/ManifestAndComponentSecurityTest.kt)** | Audits [AndroidManifest.xml](file:///D:/android_Project/app/src/main/AndroidManifest.xml) verifying component export flags, receiver permissions, `allowBackup='false'`, and FileProvider paths. |
 | **[FirestoreSecurityRulesTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/FirestoreSecurityRulesTest.kt)** | Validates [firestore.rules](file:///D:/android_Project/firestore.rules) enforcing strict multi-tenant isolation and pairing code claiming policies. |
 | **[AdvancedSecurityTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/AdvancedSecurityTest.kt)** | Tests constant-time verification against side-channel timing attacks, exponential anti-brute-force lockout calculations, telephone PII data masking, and package installer anti-tampering guards. |
+| **[PolicyEvaluatorTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/PolicyEvaluatorTest.kt)** | Validates bedtime/focus schedules, paused monitoring, banking/UPI immunity, tamper guard, Pro gating, daily/app/category quotas, and SafeSearch query rules. |
+| **[CodeQualityAndPolicyComplianceTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/security/CodeQualityAndPolicyComplianceTest.kt)** | Static repository audit enforcing zero UI emojis, zero broken `\$` interpolations, zero `FLAG_MUTABLE` PendingIntents, `FLAG_SECURE`, anti-tapjacking, R8/ProGuard rules, and `allWarningsAsErrors`. |
 | **[ChildDeviceModelTest.kt](file:///D:/android_Project/app/src/test/java/com/example/myapplication/devices/ChildDeviceModelTest.kt)** | Validates multi-device fleet model integrity, 2-minute online/offline heartbeat threshold calculation, and data immutability. |
 
 Run all unit tests via Gradle:
 ```bash
 ./gradlew testDebugUnitTest
 ```
-*(All 70 unit tests pass with 0 failures).*
+*(All 105 unit tests pass with 0 failures).*
 
 ---
 

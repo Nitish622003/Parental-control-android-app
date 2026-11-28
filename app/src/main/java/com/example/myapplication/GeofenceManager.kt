@@ -48,7 +48,7 @@ class GeofenceManager(private val context: Context) {
             try {
                 geofencingClient.addGeofences(request, geofencePendingIntent)
                     .addOnSuccessListener {
-                        Log.d("GeofenceManager", "Successfully added \${geofences.size} geofences")
+                        Log.d("GeofenceManager", "Successfully added ${geofences.size} geofences")
                     }
                     .addOnFailureListener { e ->
                         Log.e("GeofenceManager", "Failed to add geofences", e)

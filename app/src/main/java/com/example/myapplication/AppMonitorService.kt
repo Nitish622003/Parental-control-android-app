@@ -32,9 +32,6 @@ import android.content.ComponentName
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
-import android.os.BatteryManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Calendar
@@ -111,7 +108,7 @@ class AppMonitorService : AccessibilityService() {
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
-    private var currentlyBlockedPackage: String? = null
+    private var currentForegroundPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -138,23 +135,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getBlockedAppsFlow(familyId).collectLatest { apps ->
                     Log.d("AppMonitor", "Received new blocked apps list: $apps")
                     blockedApps = apps
-                    
-                    currentlyBlockedPackage?.let {
-                        if (blockedApps.contains(it)) {
-                            showBlockScreen(it)
-                        } else {
-                            // Check if it's over its time limit before unblocking
-                            val stats = getTodayUsageStats()
-                            val appTimeMinutes = (stats[it] ?: 0L) / (1000 * 60)
-                            val appLimit = appTimeLimits[it]
-                            
-                            // Check Bedtime and limits
-                            val isBedtime = isCurrentlyBedtime()
-                            if (!isBedtime && (appLimit == null || appTimeMinutes < appLimit)) {
-                                removeBlockScreen()
-                            }
-                        }
-                    }
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
 
@@ -252,13 +233,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getAlwaysAllowedAppsFlow(familyId).collectLatest { allowed ->
                     Log.d("AppMonitor", "Received new always-allowed apps: $allowed")
                     alwaysAllowedApps = allowed
-                    
-                    // If the current app was just marked as always allowed, unblock it (unless explicitly blocked)
-                    currentlyBlockedPackage?.let {
-                        if (alwaysAllowedApps.contains(it) && !blockedApps.contains(it)) {
-                            removeBlockScreen()
-                        }
-                    }
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
             
@@ -267,14 +242,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getBedtimeScheduleFlow(familyId).collectLatest { schedule ->
                     Log.d("AppMonitor", "Received new bedtime schedule: $schedule")
                     bedtimeSchedule = schedule
-                    
-                    if (isRemoteLocked || isCurrentlyBedtime() || isCurrentlyFocusTime()) {
-                        currentlyBlockedPackage?.let {
-                            if (!alwaysAllowedApps.contains(it)) {
-                                showBlockScreen(it)
-                            }
-                        }
-                    }
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
 
@@ -283,6 +251,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getFocusScheduleFlow(familyId).collectLatest { schedule ->
                     Log.d("AppMonitor", "Received new focus schedule: $schedule")
                     focusSchedule = schedule
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
 
@@ -306,7 +275,7 @@ class AppMonitorService : AccessibilityService() {
             // Listen to Firestore for Subscription Status
             serviceScope.launch {
                 firestoreManager.getSubscriptionStatusFlow(familyId).collectLatest { sub ->
-                    Log.d("AppMonitor", "Received new subscription status: tier=\${sub.tier}, isProActive=\${sub.isProActive()}")
+                    Log.d("AppMonitor", "Received new subscription status: tier=${sub.tier}, isProActive=${sub.isProActive()}")
                     userSubscription = sub
                 }
             }
@@ -397,18 +366,13 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getRemoteLockStatusFlow(familyId).collectLatest { locked ->
                     Log.d("AppMonitor", "Received new remote lock status: $locked")
                     isRemoteLocked = locked
-                    if (isRemoteLocked) {
-                        currentlyBlockedPackage?.let {
-                            showBlockScreen(it)
-                        } ?: showBlockScreen("REMOTE_LOCK")
-                    } else {
-                        if (!isCurrentlyBedtime()) {
-                            currentlyBlockedPackage?.let {
-                                if (!blockedApps.contains(it)) {
-                                    removeBlockScreen()
-                                }
-                            }
-                        }
+                    val pkg = currentForegroundPackage
+                    if (pkg != null) {
+                        evaluateAndEnforceCurrentApp(pkg)
+                    } else if (userSubscription.isProActive() && isRemoteLocked) {
+                        showBlockScreen("REMOTE_LOCK")
+                    } else if (!isCurrentlyBedtime()) {
+                        removeBlockScreen()
                     }
                 }
             }
@@ -430,13 +394,7 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.getQuickFocusPresetFlow(familyId).collectLatest { preset ->
                     Log.d("AppMonitor", "Received quick focus preset update: name=${preset.name}, active=${preset.isActive}")
                     activeQuickFocusPreset = preset
-                    if (!preset.isActive && !isCurrentlyBedtime() && !isRemoteLocked) {
-                        currentlyBlockedPackage?.let {
-                            if (!blockedApps.contains(it)) {
-                                removeBlockScreen()
-                            }
-                        }
-                    }
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
             
@@ -445,33 +403,8 @@ class AppMonitorService : AccessibilityService() {
                 while (true) {
                     val stats = getTodayUsageStats()
                     firestoreManager.updateUsageStats(familyId, stats)
-                    evaluateWellbeingBadges(familyId)
-                    
-                    val totalScreenTimeMs = stats.values.sum()
-                    val totalScreenTimeMinutes = totalScreenTimeMs / (1000 * 60)
-                    
-                    val isBedtime = isCurrentlyBedtime()
-                    
-                    // Enforce Remote Lock, Global Limit, or Bedtime
-                    if (isRemoteLocked || isBedtime || totalScreenTimeMinutes >= dailyLimitMinutes) { 
-                        currentlyBlockedPackage?.let {
-                            if (!alwaysAllowedApps.contains(it) || isRemoteLocked) {
-                                showBlockScreen(it)
-                            }
-                        }
-                    } else {
-                        // Enforce App-Specific Limits if global limit isn't reached
-                        currentlyBlockedPackage?.let { currentPkg ->
-                            val appLimit = appTimeLimits[currentPkg]
-                            if (appLimit != null && !alwaysAllowedApps.contains(currentPkg)) {
-                                val appTimeMinutes = (stats[currentPkg] ?: 0L) / (1000 * 60)
-                                if (appTimeMinutes >= appLimit) {
-                                    showBlockScreen(currentPkg)
-                                }
-                            }
-                        }
-                    }
-                    
+                    evaluateWellbeingBadges(familyId, stats)
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it, stats) }
                     delay(60_000) // update every minute
                 }
             }
@@ -685,6 +618,57 @@ class AppMonitorService : AccessibilityService() {
         }
     }
 
+    private fun getAppCategory(packageName: String): String {
+        return try {
+            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            classifyApp(appInfo)
+        } catch (_: Exception) {
+            "Other"
+        }
+    }
+
+    private fun evaluateAndEnforceCurrentApp(
+        packageName: String,
+        stats: Map<String, Long> = getTodayUsageStats()
+    ) {
+        val isProActive = userSubscription.isProActive()
+        val appCategory = getAppCategory(packageName)
+        val totalScreenTimeMinutes = stats.values.sum() / (1000 * 60)
+        val appTimeMinutes = (stats[packageName] ?: 0L) / (1000 * 60)
+        val categoryTimeMinutes = if (isProActive && categoryTimeLimits.containsKey(appCategory)) {
+            stats.entries.sumOf { (pkg, ms) ->
+                if (getAppCategory(pkg) == appCategory) ms else 0L
+            } / (1000 * 60)
+        } else {
+            0L
+        }
+
+        val evaluation = PolicyEvaluator.evaluateAppAccess(
+            packageName = packageName,
+            appCategory = appCategory,
+            isMonitoringPaused = isMonitoringPaused,
+            isProActive = isProActive,
+            blockedApps = blockedApps,
+            alwaysAllowedApps = alwaysAllowedApps,
+            isRemoteLocked = isRemoteLocked,
+            quickFocusActive = activeQuickFocusPreset.isActive && !activeQuickFocusPreset.isExpired(),
+            isBedtime = isCurrentlyBedtime(),
+            isFocusTime = isCurrentlyFocusTime(),
+            totalScreenTimeMinutes = totalScreenTimeMinutes,
+            dailyLimitMinutes = dailyLimitMinutes,
+            appTimeLimits = appTimeLimits,
+            categoryTimeLimits = categoryTimeLimits,
+            appTimeMinutes = appTimeMinutes,
+            categoryTimeMinutes = categoryTimeMinutes
+        )
+
+        if (evaluation.isBlocked) {
+            showBlockScreen(packageName)
+        } else {
+            removeBlockScreen()
+        }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (isMonitoringPaused) {
             removeBlockScreen()
@@ -700,88 +684,11 @@ class AppMonitorService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             Log.d("AppMonitor", "Opened App: $packageName")
-            currentlyBlockedPackage = packageName // Keep track of foreground app
+            currentForegroundPackage = packageName
             lastActiveTime = System.currentTimeMillis()
             lastActiveAppName = packageName
             syncDeviceHealth()
-            
-            // Anti-Bypass Guard: Block Android System Settings, Package Installers, and OEM Security Centers
-            if (SecurityUtils.TAMPER_GUARD_PACKAGES.contains(packageName)) {
-                showBlockScreen(packageName)
-                return
-            }
-            
-            // Check App Blocking (Free tier gets max 3 blocked apps)
-            val effectiveBlockedApps = if (userSubscription.isProActive()) blockedApps else blockedApps.take(3)
-            if (effectiveBlockedApps.contains(packageName)) {
-                showBlockScreen(packageName)
-                return
-            }
-            
-            // Pro Features: Instant Remote Lock
-            if (userSubscription.isProActive() && isRemoteLocked) {
-                showBlockScreen(packageName)
-                return
-            }
-            
-            // If the app is in the always-allowed list, do not block it for time limits/bedtime
-            if (alwaysAllowedApps.contains(packageName)) {
-                removeBlockScreen()
-                return
-            }
-
-            // Quick Focus Timer Preset (1-Tap Temporary Sessions e.g. "Dinner Time", "Homework", "Quick Pause")
-            if (activeQuickFocusPreset.isActive && !activeQuickFocusPreset.isExpired()) {
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    val cat = classifyApp(appInfo)
-                    if (cat == "Games" || cat == "Social Media" || cat == "Entertainment") {
-                        showBlockScreen(packageName)
-                        return
-                    }
-                } catch (_: Exception) {}
-            }
-            
-            // Pro Features: Bedtime Schedule
-            if (userSubscription.isProActive() && isCurrentlyBedtime()) {
-                showBlockScreen(packageName)
-                return
-            }
-
-            // Pro Features: Focus Mode Schedule (School/Study Hours)
-            if (userSubscription.isProActive() && isCurrentlyFocusTime()) {
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    val cat = classifyApp(appInfo)
-                    if (cat == "Games" || cat == "Social Media" || cat == "Entertainment") {
-                        showBlockScreen(packageName)
-                        return
-                    }
-                } catch (_: Exception) {}
-            }
-            
-            // Global Screen Time Limit (Available on both Free and Pro)
-            val stats = getTodayUsageStats()
-            val totalScreenTimeMs = stats.values.sum()
-            val totalScreenTimeMinutes = totalScreenTimeMs / (1000 * 60)
-            if (totalScreenTimeMinutes >= dailyLimitMinutes) {
-                showBlockScreen(packageName)
-                return
-            }
-            
-            // Pro Features: App-Specific Limit
-            if (userSubscription.isProActive()) {
-                val appLimit = appTimeLimits[packageName]
-                if (appLimit != null) {
-                    val appTimeMinutes = (stats[packageName] ?: 0L) / (1000 * 60)
-                    if (appTimeMinutes >= appLimit) {
-                        showBlockScreen(packageName)
-                        return
-                    }
-                }
-            }
-            
-            removeBlockScreen()
+            evaluateAndEnforceCurrentApp(packageName)
         } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             val node = event.source ?: return
             
@@ -817,7 +724,10 @@ class AppMonitorService : AccessibilityService() {
             val child = node.getChild(i)
             if (child != null) {
                 findKeywordInNode(child)
-                child.recycle()
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    @Suppress("DEPRECATION")
+                    child.recycle()
+                }
             }
         }
     }
@@ -845,15 +755,10 @@ class AppMonitorService : AccessibilityService() {
             }
 
             // 2. Forced SafeSearch Enforcement
-            if (userSubscription.isProActive() && isForceSafeSearchEnabled) {
-                if (lowerUrl.contains("google.com/search") || lowerUrl.contains("bing.com/search") || lowerUrl.contains("duckduckgo.com")) {
-                    val isSafeSearchActive = lowerUrl.contains("safe=active") || lowerUrl.contains("safe=strict") || lowerUrl.contains("safe=on") || lowerUrl.contains("kp=1")
-                    if (!isSafeSearchActive) {
-                        Log.d("AppMonitor", "Unfiltered Search Query Detected! Blocking $currentBrowserPackage due to Forced SafeSearch")
-                        showBlockScreen(currentBrowserPackage)
-                        return
-                    }
-                }
+            if (userSubscription.isProActive() && isForceSafeSearchEnabled && PolicyEvaluator.isUnfilteredSearchQuery(lowerUrl)) {
+                Log.d("AppMonitor", "Unfiltered Search Query Detected! Blocking $currentBrowserPackage due to Forced SafeSearch")
+                showBlockScreen(currentBrowserPackage)
+                return
             }
 
             // 3. Zero-Cost On-Device Web Category Filter Engine
@@ -876,7 +781,10 @@ class AppMonitorService : AccessibilityService() {
             val child = node.getChild(i)
             if (child != null) {
                 findUrlInNode(child, currentBrowserPackage)
-                child.recycle()
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    @Suppress("DEPRECATION")
+                    child.recycle()
+                }
             }
         }
     }
@@ -899,8 +807,7 @@ class AppMonitorService : AccessibilityService() {
         return map
     }
     
-    private fun evaluateWellbeingBadges(familyId: String) {
-        val stats = getTodayUsageStats()
+    private fun evaluateWellbeingBadges(familyId: String, stats: Map<String, Long> = getTodayUsageStats()) {
         val totalScreenTimeMs = stats.values.sum()
         val totalMins = (totalScreenTimeMs / (1000 * 60)).toInt()
 
@@ -932,59 +839,30 @@ class AppMonitorService : AccessibilityService() {
         }
     }
 
-    private fun isCurrentlyBedtime(): Boolean {
-        val schedule = bedtimeSchedule ?: return false
-        if (!schedule.isEnabled) return false
-        
-        val now = Calendar.getInstance()
-        val currentHour = now.get(Calendar.HOUR_OF_DAY)
-        val currentMinute = now.get(Calendar.MINUTE)
-        
-        val startMins = schedule.startHour * 60 + schedule.startMinute
-        val endMins = schedule.endHour * 60 + schedule.endMinute
-        val currentMins = currentHour * 60 + currentMinute
-        
-        return if (startMins < endMins) {
-            // e.g. 9:00 AM to 5:00 PM (same day)
-            currentMins in startMins..endMins
+    private fun isCurrentlyBedtime(): Boolean = PolicyEvaluator.isBedtimeActive(bedtimeSchedule)
+
+    private fun isCurrentlyFocusTime(): Boolean = PolicyEvaluator.isFocusScheduleActive(focusSchedule)
+
+    private fun overlayWindowType(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
-            // e.g. 9:00 PM to 7:00 AM (overnight)
-            currentMins >= startMins || currentMins <= endMins
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
         }
-    }
-
-    private fun isCurrentlyFocusTime(): Boolean {
-        val schedule = focusSchedule ?: return false
-        if (!schedule.isEnabled) return false
-
-        val now = Calendar.getInstance()
-        val currentDay = now.get(Calendar.DAY_OF_WEEK)
-        if (!schedule.daysOfWeek.contains(currentDay)) return false
-
-        val currentHour = now.get(Calendar.HOUR_OF_DAY)
-        val currentMinute = now.get(Calendar.MINUTE)
-
-        val startMins = schedule.startHour * 60 + schedule.startMinute
-        val endMins = schedule.endHour * 60 + schedule.endMinute
-        val currentMins = currentHour * 60 + currentMinute
-
-        return if (startMins < endMins) {
-            currentMins in startMins..endMins
-        } else {
-            currentMins >= startMins || currentMins <= endMins
-        }
-    }
 
     private fun showBlockScreen(packageName: String) {
         if (SecurityUtils.isFinancialOrBankingApp(packageName)) return // Banking & UPI Immunity
         if (blockView != null) return // Already showing
 
-        currentlyBlockedPackage = packageName
+        if (packageName != "REMOTE_LOCK") {
+            currentForegroundPackage = packageName
+        }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            overlayWindowType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -1116,7 +994,7 @@ class AppMonitorService : AccessibilityService() {
         builder.setNegativeButton("Cancel", null)
 
         val dialog = builder.create()
-        dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        dialog.window?.setType(overlayWindowType())
         dialog.show()
     }
 
@@ -1124,7 +1002,6 @@ class AppMonitorService : AccessibilityService() {
         if (blockView != null) {
             windowManager?.removeView(blockView)
             blockView = null
-            currentlyBlockedPackage = null
         }
     }
 
@@ -1162,24 +1039,8 @@ class AppMonitorService : AccessibilityService() {
 
     private fun syncDeviceHealth() {
         val familyId = PrefsManager.getFamilyId(this) ?: return
-        val batteryStatus: Intent? = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-
-        val level = batteryStatus?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = batteryStatus?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-        val batteryPct = if (level >= 0 && scale > 0) (level * 100 / scale.toFloat()).toInt() else 100
-
-        val status = batteryStatus?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-
-        val connManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = connManager.activeNetwork
-        val caps = connManager.getNetworkCapabilities(network)
-        val connType = when {
-            caps == null -> "Offline"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile Data"
-            else -> "Connected"
-        }
+        val (batteryPct, isCharging) = DeviceInfoHelper.getBatteryInfo(this)
+        val connType = DeviceInfoHelper.getNetworkType(this)
 
         val health = FirestoreManager.DeviceHealth(
             batteryLevel = batteryPct,

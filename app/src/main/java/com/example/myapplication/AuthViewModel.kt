@@ -2,8 +2,10 @@ package com.example.myapplication
 
 import android.content.Context
 import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -115,8 +117,9 @@ class AuthViewModel : ViewModel() {
                 val result = credentialManager.getCredential(context, request)
                 val credential = result.credential
 
-                if (credential is GoogleIdTokenCredential) {
-                    val idToken = credential.idToken
+                if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                    val idToken = googleIdTokenCredential.idToken
                     val authCredential = GoogleAuthProvider.getCredential(idToken, null)
                     val authResult = auth.signInWithCredential(authCredential).await()
                     val user = authResult.user
@@ -125,6 +128,8 @@ class AuthViewModel : ViewModel() {
                 } else {
                     _authState.value = AuthState.Error("Unexpected credential type")
                 }
+            } catch (_: NoCredentialException) {
+                _authState.value = AuthState.Error("No Google account credentials found on this device")
             } catch (e: GetCredentialException) {
                 _authState.value = AuthState.Error("Google Sign-In failed: ${e.message}")
             } catch (e: Exception) {

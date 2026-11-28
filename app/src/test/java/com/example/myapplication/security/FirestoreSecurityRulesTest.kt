@@ -54,5 +54,29 @@ class FirestoreSecurityRulesTest {
             "Rules must have a catch-all deny rule",
             rulesContent.contains("allow read, write: if false;")
         )
+        assertFalse(
+            "Rules must never allow global unauthenticated read/write across the entire database",
+            rulesContent.contains(Regex("""match\s+/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+true"""))
+        )
+    }
+
+    @Test
+    fun testFirestoreRules_EnforcesFamilyOwnerOnProtectedSubcollections() {
+        assertTrue(
+            "safe_zones writes must require isFamilyOwner(familyId)",
+            rulesContent.contains(Regex("""match\s+/safe_zones/\{zoneId\}[\s\S]*?allow write:\s*if isFamilyOwner\(familyId\)"""))
+        )
+        assertTrue(
+            "chores create/delete must require isFamilyOwner(familyId)",
+            rulesContent.contains(Regex("""match\s+/chores/\{choreId\}[\s\S]*?allow create, delete:\s*if isFamilyOwner\(familyId\)"""))
+        )
+        assertTrue(
+            "device_commands must be explicitly declared and restrict create/delete to isFamilyOwner(familyId)",
+            rulesContent.contains(Regex("""match\s+/device_commands/\{commandId\}[\s\S]*?allow create, delete:\s*if isFamilyOwner\(familyId\)"""))
+        )
+        assertTrue(
+            "Wildcard subcollection fallback must require isFamilyOwner(familyId)",
+            rulesContent.contains(Regex("""match\s+/\{allSubcollections=\*\*\}\s*\{\s*allow read, write:\s*if isFamilyOwner\(familyId\);"""))
+        )
     }
 }

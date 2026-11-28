@@ -118,7 +118,12 @@ object SecurityUtils {
 
         // Retain only alphanumeric, underscore, hyphen, and @ characters
         clean = clean.filter { it.isLetterOrDigit() || it == '_' || it == '-' || it == '@' }
-        return if (clean.isBlank()) "default_device" else clean
+            .take(256)
+        if (clean.isBlank()) return "default_device"
+        if (clean.startsWith("__") && clean.endsWith("__")) {
+            clean = "id_$clean".take(256)
+        }
+        return clean
     }
 
     /**
@@ -129,6 +134,8 @@ object SecurityUtils {
     fun sanitizeCsvCell(raw: String): String {
         if (raw.isEmpty()) return "\"\""
         var text = raw.trim()
+            .replace("\r", " ")
+            .replace("\n", " ")
 
         // If the cell begins with dangerous formula invocation characters, prefix with single quote
         if (INJECTION_PREFIXES.any { text.startsWith(it) }) {

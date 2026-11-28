@@ -96,4 +96,35 @@ class SubscriptionPricingAndPairingTest {
         assertEquals("🇮🇳", device.countryFlag)
         assertTrue(device.isOnline())
     }
+
+    @Test
+    fun testSubscriptionEntitlementAndTrialBoundaries() {
+        val now = System.currentTimeMillis()
+        val free = FirestoreManager.UserSubscription(tier = "FREE", trialEndTimestamp = now + 100_000L)
+        assertFalse(free.isProActive())
+        assertEquals(0, free.remainingTrialDays())
+
+        val activeTrial = FirestoreManager.UserSubscription(tier = "PRO_TRIAL", trialEndTimestamp = now + (3L * 24 * 60 * 60 * 1000L))
+        assertTrue(activeTrial.isProActive())
+        assertTrue(activeTrial.remainingTrialDays() >= 3)
+
+        val expiredTrial = FirestoreManager.UserSubscription(tier = "PRO_TRIAL", trialEndTimestamp = now - 1000L)
+        assertFalse(expiredTrial.isProActive())
+        assertEquals(0, expiredTrial.remainingTrialDays())
+
+        val pro = FirestoreManager.UserSubscription(tier = "PRO", trialEndTimestamp = 0L)
+        assertTrue(pro.isProActive())
+        assertEquals(0, pro.remainingTrialDays())
+    }
+
+    @Test
+    fun testPricingHandlesLowercaseAndUnknownCountryFallback() {
+        val lowerIn = SubscriptionPricingManager.getPricingForCountry("in")
+        assertEquals("INR", lowerIn.currencyCode)
+        assertEquals(3, lowerIn.tier)
+
+        val unknown = SubscriptionPricingManager.getPricingForCountry("ZZ")
+        assertEquals("USD", unknown.currencyCode)
+        assertEquals(2, unknown.tier)
+    }
 }

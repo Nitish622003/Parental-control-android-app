@@ -1,7 +1,5 @@
 package com.example.myapplication
 
-import android.util.Log
-
 object BullyingDetectionEngine {
 
     enum class EvaluationResult {
@@ -177,6 +175,12 @@ object BullyingDetectionEngine {
         return syncOutcome
     }
 
+    @Synchronized
+    fun clearHistory() {
+        senderHistory.clear()
+    }
+
+    @Synchronized
     private fun recordSenderHistory(sender: String): Int {
         val now = System.currentTimeMillis()
         val window = 10 * 60 * 1000L // 10 minutes
