@@ -499,6 +499,247 @@ fun ChildSetupScreen(
                     }
                 }
 
+                // Quick Focus / Study Session Banner (if parent triggered focus preset)
+                item {
+                    var quickFocus by remember { mutableStateOf(FirestoreManager.QuickFocusPreset()) }
+                    LaunchedEffect(familyId) {
+                        firestoreManager.getQuickFocusPresetFlow(familyId).collect { quickFocus = it }
+                    }
+
+                    if (quickFocus.isActive && !quickFocus.isExpired()) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = BrandIndigoContainer,
+                            border = BorderStroke(1.dp, BrandIndigo.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(BrandIndigo)
+                                    ) {
+                                        Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column {
+                                        Text(
+                                            text = quickFocus.name.ifBlank { "Study Focus Mode" },
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = BrandOnIndigoContainer,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Distracting apps locked for quiet study time",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BrandOnIndigoContainer.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = BrandIndigo
+                                ) {
+                                    Text(
+                                        text = "${quickFocus.remainingMinutes()}m left",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Bedtime & Sleep Downtime Card
+                item {
+                    var bedtimeSchedule by remember { mutableStateOf(FirestoreManager.BedtimeSchedule()) }
+                    LaunchedEffect(familyId) {
+                        firestoreManager.getBedtimeScheduleFlow(familyId).collect { if (it != null) bedtimeSchedule = it }
+                    }
+
+                    if (bedtimeSchedule.isEnabled) {
+                        val startStr = String.format(java.util.Locale.US, "%02d:%02d", bedtimeSchedule.startHour, bedtimeSchedule.startMinute)
+                        val endStr = String.format(java.util.Locale.US, "%02d:%02d", bedtimeSchedule.endHour, bedtimeSchedule.endMinute)
+
+                        val nowCal = java.util.Calendar.getInstance()
+                        val currentMinutes = nowCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + nowCal.get(java.util.Calendar.MINUTE)
+                        val startTotal = bedtimeSchedule.startHour * 60 + bedtimeSchedule.startMinute
+                        val endTotal = bedtimeSchedule.endHour * 60 + bedtimeSchedule.endMinute
+                        val isCurrentlyBedtime = if (startTotal > endTotal) {
+                            currentMinutes >= startTotal || currentMinutes < endTotal
+                        } else {
+                            currentMinutes in startTotal until endTotal
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard(tokens, cornerRadius = 24.dp)
+                                .innerHighlight(cornerRadius = 24.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isCurrentlyBedtime) BrandRoseContainer else MaterialTheme.colorScheme.primaryContainer)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Bedtime,
+                                                contentDescription = null,
+                                                tint = if (isCurrentlyBedtime) BrandRose else MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column {
+                                            Text(
+                                                text = "Bedtime & Sleep Schedule",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "$startStr to $endStr daily",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isCurrentlyBedtime) BrandRoseContainer else BrandEmeraldContainer
+                                    ) {
+                                        Text(
+                                            text = if (isCurrentlyBedtime) "Sleep Lock Active" else "Scheduled Tonight",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isCurrentlyBedtime) BrandOnRoseContainer else BrandOnEmeraldContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Text(
+                                    text = if (isCurrentlyBedtime)
+                                        "Device is currently in sleep mode. Only emergency calls and essential contacts are available."
+                                    else
+                                        "Phone automatically locks at $startStr for healthy sleep habits and unlocks at $endStr.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // App Rules & Daily Limits Card
+                item {
+                    var appLimits by remember { mutableStateOf(mapOf<String, Int>()) }
+                    var blockedApps by remember { mutableStateOf(listOf<String>()) }
+                    LaunchedEffect(familyId) {
+                        launch { firestoreManager.getAppTimeLimitsFlow(familyId).collect { appLimits = it } }
+                        launch { firestoreManager.getBlockedAppsFlow(familyId).collect { blockedApps = it } }
+                    }
+
+                    if (appLimits.isNotEmpty() || blockedApps.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard(tokens, cornerRadius = 24.dp)
+                                .innerHighlight(cornerRadius = 24.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.AppBlocking, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "App Rules & Limits",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Daily usage allowances set by your parent",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                if (appLimits.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        appLimits.entries.take(5).forEach { (pkg, limitMins) ->
+                                            val appName = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(Icons.Rounded.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        Text(appName, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                                                    }
+                                                    Text("${limitMins}m / day", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (blockedApps.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "${blockedApps.size} apps restricted by parent guardian",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Ask Parents for Extra Time Card
                 item {
                     var selectedMinutes by remember { mutableStateOf(15) }
