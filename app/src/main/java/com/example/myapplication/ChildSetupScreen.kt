@@ -1032,8 +1032,168 @@ fun ChildSetupScreen(
                 }
             } else {
                 // ==========================================
-                // SETUP WIZARD VIEW
+                // SETUP WIZARD VIEW (BEFORE PAIRING)
                 // ==========================================
+
+                // 1. PIN THE 6-DIGIT PAIRING CARD AT THE VERY TOP
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCard(tokens, cornerRadius = 24.dp)
+                            .innerHighlight(cornerRadius = 24.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                ) {
+                                    Icon(Icons.Rounded.PhonelinkSetup, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text("Pair with Parent Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Enter 6-digit code shown on Parent Dashboard", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            OutlinedTextField(
+                                value = childNicknameInput,
+                                onValueChange = { childNicknameInput = it },
+                                label = { Text("Device Name") },
+                                placeholder = { Text("e.g. Alex's Phone") },
+                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                shape = RoundedCornerShape(14.dp),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            OutlinedTextField(
+                                value = pairingCodeInput,
+                                onValueChange = { input ->
+                                    val digitsOnly = input.filter { it.isDigit() }
+                                    if (digitsOnly.length <= 6) {
+                                        pairingCodeInput = digitsOnly
+                                        pairingErrorMessage = null
+                                    }
+                                },
+                                label = { Text("6-Digit Pairing Code") },
+                                placeholder = { Text("e.g. 849201") },
+                                leadingIcon = { Icon(Icons.Rounded.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                shape = RoundedCornerShape(14.dp),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            if (pairingErrorMessage != null) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = pairingErrorMessage ?: "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            val allPermissionsGranted = hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
+                            val canPair = pairingCodeInput.length == 6 && !isClaimingCode
+
+                            Button(
+                                onClick = {
+                                    if (canPair) {
+                                        scope.launch {
+                                            isClaimingCode = true
+                                            pairingErrorMessage = null
+                                            val baseInfo = DeviceInfoHelper.collectDeviceInfo(context)
+                                            val info = baseInfo.copy(
+                                                deviceName = childNicknameInput.trim().ifBlank { baseInfo.deviceName },
+                                                pairedAtTimestamp = System.currentTimeMillis(),
+                                                isDeviceAdminActive = hasDeviceAdmin,
+                                                isLocationActive = hasLocationPermission
+                                            )
+
+                                            when (val result = firestoreManager.verifyAndClaimPairingCode(pairingCodeInput, info)) {
+                                                is FirestoreManager.PairingClaimResult.Success -> {
+                                                    val parentEmail = result.parentEmail
+                                                    PrefsManager.saveFamilyId(context, parentEmail)
+                                                    PrefsManager.saveDeviceNickname(context, info.deviceName)
+                                                    familyId = parentEmail
+
+                                                    val locationServiceIntent = Intent(context, LocationService::class.java)
+                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                        context.startForegroundService(locationServiceIntent)
+                                                    } else {
+                                                        context.startService(locationServiceIntent)
+                                                    }
+                                                    android.widget.Toast.makeText(context, "Device successfully paired!", android.widget.Toast.LENGTH_SHORT).show()
+                                                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                                    context.startActivity(intent)
+                                                }
+                                                is FirestoreManager.PairingClaimResult.InvalidCode -> {
+                                                    pairingErrorMessage = "Invalid pairing code. Please verify the code on the Parent Dashboard."
+                                                }
+                                                is FirestoreManager.PairingClaimResult.Expired -> {
+                                                    pairingErrorMessage = "This pairing code has expired. Please generate a new code on the Parent Dashboard."
+                                                }
+                                                is FirestoreManager.PairingClaimResult.AlreadyClaimed -> {
+                                                    pairingErrorMessage = "This pairing code has already been claimed. Please generate a fresh code."
+                                                }
+                                                is FirestoreManager.PairingClaimResult.Error -> {
+                                                    pairingErrorMessage = result.message
+                                                }
+                                            }
+                                            isClaimingCode = false
+                                        }
+                                    }
+                                },
+                                enabled = canPair,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                            ) {
+                                if (isClaimingCode) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Verifying Code...", style = MaterialTheme.typography.labelLarge)
+                                } else {
+                                    Text(
+                                        text = when {
+                                            pairingCodeInput.length < 6 -> "Enter 6-Digit Pairing Code"
+                                            else -> "Verify Code & Connect Device"
+                                        },
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Pair first using the 6-digit code. Permissions can be granted below or anytime after connecting.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                // 2. ONBOARDING CHECKLIST & PERMISSIONS SECTION
                 item {
                     Box(
                         modifier = Modifier
@@ -1049,12 +1209,12 @@ fun ChildSetupScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "Onboarding Checklist",
+                                        text = "Device Permissions Checklist",
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Grant required device permissions to enable guardian rules",
+                                        text = "Grant required permissions for full guardian enforcement",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1188,166 +1348,6 @@ fun ChildSetupScreen(
                             isBatteryOptIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
                         }
                     )
-                }
-
-                // 6-Digit Pairing Connection Card
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassCard(tokens, cornerRadius = 24.dp)
-                            .innerHighlight(cornerRadius = 24.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                ) {
-                                    Icon(Icons.Rounded.PhonelinkSetup, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text("Pair with Parent Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("Enter 6-digit code shown on Parent Dashboard", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            OutlinedTextField(
-                                value = childNicknameInput,
-                                onValueChange = { childNicknameInput = it },
-                                label = { Text("Device Name") },
-                                placeholder = { Text("e.g. Alex's Phone") },
-                                leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                                shape = RoundedCornerShape(14.dp),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            OutlinedTextField(
-                                value = pairingCodeInput,
-                                onValueChange = { input ->
-                                    val digitsOnly = input.filter { it.isDigit() }
-                                    if (digitsOnly.length <= 6) {
-                                        pairingCodeInput = digitsOnly
-                                        pairingErrorMessage = null
-                                    }
-                                },
-                                label = { Text("6-Digit Pairing Code") },
-                                placeholder = { Text("e.g. 849201") },
-                                leadingIcon = { Icon(Icons.Rounded.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                                shape = RoundedCornerShape(14.dp),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            if (pairingErrorMessage != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = pairingErrorMessage ?: "",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(20.dp))
-
-                            val allPermissionsGranted = hasUsageStatsPermission && hasOverlayPermission && hasDeviceAdmin && hasLocationPermission && hasBackgroundLocationPermission && hasTelephonyPermissions
-                            val canPair = pairingCodeInput.length == 6 && !isClaimingCode
-
-                            Button(
-                                onClick = {
-                                    if (canPair) {
-                                        scope.launch {
-                                            isClaimingCode = true
-                                            pairingErrorMessage = null
-                                            val baseInfo = DeviceInfoHelper.collectDeviceInfo(context)
-                                            val info = baseInfo.copy(
-                                                deviceName = childNicknameInput.trim().ifBlank { baseInfo.deviceName },
-                                                pairedAtTimestamp = System.currentTimeMillis(),
-                                                isDeviceAdminActive = hasDeviceAdmin,
-                                                isLocationActive = hasLocationPermission
-                                            )
-
-                                            when (val result = firestoreManager.verifyAndClaimPairingCode(pairingCodeInput, info)) {
-                                                is FirestoreManager.PairingClaimResult.Success -> {
-                                                    val parentEmail = result.parentEmail
-                                                    PrefsManager.saveFamilyId(context, parentEmail)
-                                                    PrefsManager.saveDeviceNickname(context, info.deviceName)
-                                                    familyId = parentEmail
-
-                                                    val locationServiceIntent = Intent(context, LocationService::class.java)
-                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                                        context.startForegroundService(locationServiceIntent)
-                                                    } else {
-                                                        context.startService(locationServiceIntent)
-                                                    }
-                                                    android.widget.Toast.makeText(context, "Device successfully paired!", android.widget.Toast.LENGTH_SHORT).show()
-                                                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                                    context.startActivity(intent)
-                                                }
-                                                is FirestoreManager.PairingClaimResult.InvalidCode -> {
-                                                    pairingErrorMessage = "Invalid pairing code. Please verify the code on the Parent Dashboard."
-                                                }
-                                                is FirestoreManager.PairingClaimResult.Expired -> {
-                                                    pairingErrorMessage = "This pairing code has expired. Please generate a new code on the Parent Dashboard."
-                                                }
-                                                is FirestoreManager.PairingClaimResult.AlreadyClaimed -> {
-                                                    pairingErrorMessage = "This pairing code has already been claimed. Please generate a fresh code."
-                                                }
-                                                is FirestoreManager.PairingClaimResult.Error -> {
-                                                    pairingErrorMessage = result.message
-                                                }
-                                            }
-                                            isClaimingCode = false
-                                        }
-                                    }
-                                },
-                                enabled = canPair,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                            ) {
-                                if (isClaimingCode) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Verifying Code...", style = MaterialTheme.typography.labelLarge)
-                                } else {
-                                    Text(
-                                        text = when {
-                                            pairingCodeInput.length < 6 -> "Enter 6-Digit Pairing Code"
-                                            else -> "Verify Code & Connect Device"
-                                        },
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                }
-                            }
-
-                            if (!allPermissionsGranted) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Permissions can also be completed or reviewed after connecting.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
