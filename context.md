@@ -2,7 +2,8 @@
 
 > **Target Audience**: Any AI Agent, Developer, or Reviewer working on this codebase.  
 > **Last Updated**: November 2026  
-> **Status**: Active, Tested & Verified on Physical Device (`Samsung Galaxy F12 / SM-F127G`).
+> **Status**: Active, Tested & Verified on Physical Device (`Samsung Galaxy F12 / SM-F127G`).  
+> **Test Suite**: 70/70 Unit Tests Passing (`:app:testDebugUnitTest`).
 
 ---
 
@@ -11,8 +12,8 @@
 **Parental Guard** (internally titled *Family Guardian* or *My Application*, package: `com.example.myapplication`) is a modern, enterprise-grade Android parental control and digital wellbeing ecosystem.
 
 The application operates as a **dual-node system**:
-1. **Parent Control Center (Parent Mode)**: A clean, premium dashboard where parents can monitor screen time, configure app quotas, enforce bedtime and study modes, view live GPS location & geofences, receive real-time screen stream snapshots and ambient audio check-ins, review AI cyberbullying alerts, examine telephony logs (calls & SMS), and assign screen-time rewarding chores.
-2. **Child Companion Node (Child Mode)**: An invisible, resilient background enforcement engine running on the child's device. It enforces app blocklists, daily category/app quotas, browser domain filtering, geofencing, and speed-limit alerts, while synchronizing device telemetry (battery, charging state, active app, Wi-Fi) with the parent in real time via Firebase Firestore.
+1. **Parent Control Center (Parent Mode)**: A clean, premium dashboard where parents can monitor screen time, configure app quotas, enforce bedtime and study modes, view live GPS location & geofences, receive real-time screen stream snapshots and ambient audio check-ins, review AI cyberbullying alerts, examine telephony logs (calls & SMS), manage multi-child device fleets, assign screen-time rewarding chores, and revoke child administrative privileges remotely.
+2. **Child Companion Node (Child Mode)**: An invisible, resilient background enforcement engine running on the child's device paired with an interactive **Child Companion Hub**. It enforces app blocklists, daily category/app quotas, universal multi-browser domain filtering, geofencing, and speed-limit alerts, while synchronizing device telemetry (battery, charging state, active app, Wi-Fi) with the parent in real time via Firebase Firestore.
 
 ---
 
@@ -48,6 +49,7 @@ Defined in [app/build.gradle.kts](file:///D:/android_Project/app/build.gradle.kt
 | **Firebase Auth** | `33.7.0` | Email/Password & Google Sign-In with Email Verification |
 | **Firebase Firestore** | `33.7.0` | Real-time bi-directional synchronization |
 | **Firebase Messaging** | `33.7.0` | Push notifications and remote silent push commands |
+| **Play Billing Library** | `7.1.1` (`billing-ktx`) | Production Google Play In-App Subscriptions & native checkout flow |
 | **Credential Manager** | `1.3.0` | Modern OTP-less Google Sign-In authentication |
 | **Play Services Location** | `21.1.0` | FusedLocationProvider & Geofencing API |
 | **Play Services Maps** | `18.2.0` | Google Maps SDK for Android |
@@ -83,6 +85,11 @@ All application source code resides under `app/src/main/java/com/example/myappli
     - Tier 2 (ES, IT, PL, TR, MX, BR, etc.): $2.99/mo, $24.99/yr
     - Tier 3 India (IN): ₹99/mo, ₹799/yr (33% annual discount)
     - Tier 3 Emerging (ID, VN, PH, etc.): $1.29/mo, $9.99/yr
+- **[BillingManager.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BillingManager.kt)**:
+  - Production Google Play In-App Billing manager connecting to Google Play Services (`BillingClient`).
+  - Queries active subscription product details (`guardian_pro_monthly`, `guardian_pro_annual`).
+  - Launches official Google Play native bottom-sheet checkout (`launchBillingFlow`).
+  - Listens for purchases, acknowledges transactions with Google Play, and syncs verified entitlement tokens to Firestore via `recordVerifiedPlayStorePurchase`.
 - **[AuthViewModel.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AuthViewModel.kt)**:
   - Firebase Authentication state machine (`AuthState.Initial`, `Loading`, `Success`, `Error`).
   - Implements Email/Password login, registration with automatic verification email triggering, and Credential Manager Google Sign-In.
@@ -96,25 +103,26 @@ All application source code resides under `app/src/main/java/com/example/myappli
     - `users/{email}`: User profile, subscription status (`isProActive()`), parent security PIN.
     - `family_rules/{familyId}`: Remote lock state (`isLocked`), daily screen time limit, bedtime schedules, study focus schedules, app time quotas, blocked apps, always-allowed apps, domain blacklists, speed limit thresholds, active pairing code (`activePairingCode`, `pairingCodeExpiresAt`).
     - `family_rules/{familyId}/devices/{deviceId}`: Connected fleet registry storing hardware specs, online status, and verified `countryCode` / `countryFlag`.
-    - `pairing_codes/{code}`: 6-digit ephemeral pairing codes with 15-minute validity (`code`, `parentEmail`, `expiresAt`, `isClaimed`, `claimedByDeviceId`).
+    - `family_rules/{familyId}/device_commands/{commandId}`: Remote command queue for parent-to-child actions (`REVOKE_ADMIN`, `PAUSE_MONITORING`, `RESUME_MONITORING`, `UNLINK_AND_RESET`).
+    - `pairing_codes/{code}`: 6-digit ephemeral pairing codes with expiration timestamps (`code`, `parentEmail`, `expiresAt`, `isClaimed`, `claimedByDeviceId`).
     - Subcollections under family record: `telephony_logs`, `bullying_alerts`, `chores`, `wellbeing`.
-  - Implements `generatePairingCode()`, `getActivePairingCodeFlow()`, `verifyAndClaimPairingCode()`, and `isDeviceLinkedFlow()`.
+  - Implements `generatePairingCode()`, `getActivePairingCodeFlow()`, `verifyAndClaimPairingCode()`, `sendDeviceCommand()`, `getDeviceCommandsFlow()`, and `isDeviceLinkedFlow()`.
 
 ### 4.3 Parent Control Center (Modular Clean Architecture)
 The parent dashboard is composed of clean, modular files under `app/src/main/java/com/example/myapplication/`:
 
 - **[ParentDashboardScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ParentDashboardScreen.kt)**:
-  - High-level coordinator with top app bar (showing `CountryBadge` and language switcher), sub-header device switcher bar (`DeviceSelectorDropdown`), auth state gate, and docked 48dp bottom navigation bar coordinating the 5 tabs.
+  - High-level coordinator with top app bar, floating frosted glass bottom navigation bar, sub-header device switcher bar (`DeviceSelectorDropdown`), auth state gate, and `BillingManager` integration for seamless Play Store checkout.
 - **[DeviceSelectorDropdown.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DeviceSelectorDropdown.kt)**:
   - Microservice-style isolated UI component for multi-child device switching. Shows active child name with country flag, live online/offline color indicator, battery level, network type, and a direct "Pair New Device..." trigger.
 - **[AppInstallApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppInstallApprovalCard.kt)**:
   - Micro-component card notifying parents of newly installed or uninstalled child apps with instant 1-tap "Allow App" and "Block Instantly" controls.
 - **[TimeExtensionApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionApprovalCard.kt)**:
-  - Micro-component card for instant approval/denial of child screen time extension requests (+15m).
+  - Micro-component card for instant approval/denial of child screen time extension requests (+15m, +30m, +60m).
 - **[WebCategoryFilterCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterCard.kt)**:
   - Micro-component providing 1-tap toggles for zero-cost on-device domain category blocking (Adult, Gambling, Social Media, Gaming).
 - **[SafeZoneManagerCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneManagerCard.kt)**:
-  - Micro-component managing geofence safe zones (School, Home, Library) and rendering real-time arrival/departure transition events.
+  - Geofence safe zone management with real worldwide address search via Android `Geocoder(context).getFromLocationName()`, 1-tap "Use My Current Location (Home Shortcut)" GPS fix, adjustable radius (100m–2km), Google Maps preview, and transition logs.
 - **[DailyWellbeingDigestCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestCard.kt)**:
   - Micro-component rendering daily digital wellbeing digests with 1-tap system share sheet triggers.
 - **[WebCategoryFilterEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterEngine.kt)**:
@@ -124,62 +132,68 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
 - **[LoginSection.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/LoginSection.kt)**:
   - Dedicated authentication UI component for email/password sign-in and Google Sign-In.
 - **[ProUpgradeModal.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ProUpgradeModal.kt)**:
-  - Upgraded with country-aware Purchasing Power Parity (PPP) pricing card showing the user's localized monthly and annual pricing tiers.
+  - Regional Purchasing Power Parity (PPP) upgrade dialog with selectable Monthly and Annual plan chips and real Google Play Billing integration.
 - **[ChildDeviceDetailModal.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ChildDeviceDetailModal.kt)**:
-  - Material 3 dialog modal displaying detailed hardware specs (Model, OS version, API level, app version, **Hardware Country (Verified)**), real-time battery & network telemetry, protection module status indicators, device nickname editing, and unlinking.
+  - Dialog modal displaying detailed hardware specs (Model, OS version, API level, app version, **Hardware Country (Verified)**), real-time battery & network telemetry, protection module status indicators, active **"Revoke Access"** Device Admin button, device nickname editing, and unlinking.
 - **[DeviceInfoHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DeviceInfoHelper.kt)**:
   - Hardware, OS, battery, network, app version, and country info collector utility for child companion nodes.
 - **[OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt)**:
   - **Tab 0**:
     - **Email Verification Banner**: Warns unverified parents and provides "Resend Email" and "I Have Verified" actions.
-    - **6-Digit Pairing Code Card**: Generates and displays active 6-digit codes with countdown timer (e.g. `849 201`, expires in 15m), copy button, and regenerate button.
+    - **6-Digit Pairing Code Card**: Generates and persistently caches 6-digit pairing codes with one-time generation logic, copy button, and countdown timer.
     - **Connected Child Devices Fleet Carousel**: Shows paired devices with country flag (`🇮🇳 Alex's Phone`), real-time online/offline status dots, hardware info, and detail inspection modals.
     - Live protection badge; live battery/Wi-Fi health card; circular SVG/Canvas screen-time usage ring gauge; tactile time allowance control; Instant Remote Lock switch card; Active App & Pulse bento card; and Pro subscription upgrade banner.
 - **[RulesTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/RulesTab.kt)**:
-  - **Tab 1**: Category Allowances with steppers and live progress bars, Bedtime Mode schedule card with start/end time pickers, Study Focus Mode, Forced SafeSearch toggle, Chrome domain blacklist URL input/chips, and Installed Apps Manager with search filter and custom quotas.
+  - **Tab 1**: Category Allowances with steppers and live progress bars, Bedtime Mode schedule card with start/end time pickers, Study Focus Mode, Forced SafeSearch toggle, domain blacklist URL input/chips, and Installed Apps Manager with search filter and custom quotas.
 - **[SafetyTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafetyTab.kt)**:
-  - **Tab 2**: Real-time GPS location banner that launches `LocationTrackerScreen`, and Driving & Speed Safety tactile speed threshold stepper.
+  - **Tab 2**: Real-time GPS location banner that launches `LocationTrackerScreen`, Geofence safe zones card, and Driving & Speed Safety tactile speed threshold stepper.
 - **[SurveillanceTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SurveillanceTab.kt)**:
-  - **Tab 3**: Live screen streaming snapshot viewer, 10-second ambient audio recording trigger with integrated `MediaPlayer` playback, Cyberbullying watchdog with sensitivity filter chips, and telephony logs.
+  - **Tab 3**: Live screen streaming snapshot viewer, 10-second ambient audio recording trigger with integrated `MediaPlayer` playback, Cyberbullying watchdog with sensitivity filter chips, Remote Siren / Find Device trigger, and telephony logs.
 - **[AnalyticsTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AnalyticsTab.kt)**:
   - **Tab 4**: Multi-day historical usage bar chart, PDF and CSV report exporters via `ActivityReportExporter`, Chores for Minutes task board, Wellbeing streaks & trophies, 4-digit Parent Security PIN configuration, and Sign Out.
 
 ### 4.4 Child Companion Node & Background Services
 - **[ChildSetupScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ChildSetupScreen.kt)**:
-  - Companion onboarding flow verifying all mandatory Android permissions:
-    - App Usage Stats (`ACTION_USAGE_ACCESS_SETTINGS`)
-    - Display Over Other Apps (`ACTION_MANAGE_OVERLAY_PERMISSION`)
-    - Device Administrator (`ACTION_ADD_DEVICE_ADMIN` via `MyDeviceAdminReceiver`)
-    - Background GPS Location (`ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`)
-    - Telephony & SMS (`READ_CALL_LOG`, `RECEIVE_SMS`, `READ_SMS`)
-    - Ambient Audio Check-in (`RECORD_AUDIO`)
-    - Address Book (`READ_CONTACTS`)
-  - **6-Digit Pairing Input**: Streamlined pairing replaces tedious email entry with Device Name + 6-digit PIN input, validating against Firestore and binding the device.
-  - **Strict One-Way Child Lockout**: The old unpair PIN dialog has been completely removed from the child device. Once paired, the child UI displays a read-only "Tamper-Proof Managed Companion" card indicating unpairing can only be performed remotely from the Parent Dashboard.
+  - **Setup Wizard View (Before Pairing)**:
+    - 6-digit Pairing Code Card pinned at the very top.
+    - Companion onboarding flow verifying all mandatory Android permissions:
+      - App Usage Stats (`ACTION_USAGE_ACCESS_SETTINGS`)
+      - Display Over Other Apps (`ACTION_MANAGE_OVERLAY_PERMISSION`)
+      - Device Administrator (`ACTION_ADD_DEVICE_ADMIN` via `MyDeviceAdminReceiver`)
+      - Background GPS Location (`ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`)
+      - Telephony & SMS (`READ_CALL_LOG`, `RECEIVE_SMS`, `READ_SMS`)
+      - Ambient Audio Check-in (`RECORD_AUDIO`)
+      - Address Book (`READ_CONTACTS`)
+  - **Child Active Mode View (After Pairing - Child Companion Hub)**:
+    - **Screen Time Remaining & Progress Gauge**: Shows used vs daily allowed minutes with color-coded progress.
+    - **Emergency SOS & 112 Direct Dial**: High-impact SOS button querying GPS to burst emergency alerts, plus emergency dialer button (`tel:112`).
+    - **Quick Focus / Study Session Banner**: Displays active study mode and remaining focus time.
+    - **Bedtime & Sleep Downtime Card**: Dynamic schedule indicator showing active sleep lock or scheduled sleep times.
+    - **App Rules & Daily Limits Card**: Lists parent-enforced app usage allowances and restricted apps.
+    - **Ask Parents for Extra Time Card**: Child can select +15m, +30m, +60m with a custom reason and submit an extension request directly to the parent's dashboard.
+    - **My Chores & Screen Time Rewards Board**: Real-time synchronized chore list where the child can tap "Mark Done" to claim bonus screen time.
+    - **Streaks & Wellbeing Trophies**: Tracks consecutive days staying under daily limits and meeting bedtime goals.
+    - **Tamper-Proof Managed Companion Policy**: Explains that protection is active and can only be released remotely by the parent.
 - **[AppMonitorService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppMonitorService.kt)**:
   - Core Accessibility Service running on the child's device.
-  - Enforces app blocking, bedtime schedules, URL detection in browsers, and SafeSearch.
-  - Listens to Firestore `isDeviceLinkedFlow`: if the parent remotely unlinks the device from the dashboard, `AppMonitorService` clears local pairing state and unblocks the device.
+  - Enforces app blocking, bedtime schedules, and SafeSearch.
+  - **Multi-Browser Web Category Engine**: Monitors Chrome, Chrome Beta, Samsung Internet, Edge, Firefox, Firefox Focus, Brave, DuckDuckGo, Opera, Opera Mini, Opera GX, Kiwi, and Vivaldi, extracting URLs from their respective address bar view IDs and blocking restricted categories.
+  - **Parent Remote Command Listener**: Listens to Firestore `device_commands` collection. When `REVOKE_ADMIN` is received, it accesses `DevicePolicyManager.removeActiveAdmin()` to strip administrator privileges immediately.
+  - **Remote Unlink & Reset**: When parent releases or unlinks the device, `AppMonitorService` strips Device Admin, resets pairing state, and unblocks the screen.
   - Inspects screen captures with `OnDeviceVisionClassifier` before uploading frames, alerting parents and blurring explicit adult content on-device.
 
-### 4.6 Microservice Zero-Cost Engines & Specialized Cards
-- **[WebCategoryFilterEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterEngine.kt)**: Zero-cost rule and keyword filter classifying URLs into Adult, Gambling, Social Media, Gaming, or Safe.
-- **[WebCategoryFilterCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterCard.kt)**: Interactive toggle card in Rules tab for category-based filtering.
-- **[TimeExtensionService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionService.kt)**: Microservice handling child extension requests (15m, 30m, 1h).
-- **[TimeExtensionApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/TimeExtensionApprovalCard.kt)**: Parent dashboard approval card with one-tap approve or decline actions.
-- **[SafeZoneDataService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneDataService.kt)**: Geofence safe-zone state management and boundary checks.
-- **[SafeZoneManagerCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneManagerCard.kt)**: Radius configuration card in Safety tab.
-- **[DailyWellbeingDigestService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestService.kt)**: Generates on-device analytical daily executive digests without paid LLM APIs.
-- **[DailyWellbeingDigestCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestCard.kt)**: Wellbeing digest summary card in Analytics tab.
-- **[BatteryOptimizationHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BatteryOptimizationHelper.kt)**: Whitelist helper to prevent OEM background killing (Samsung/Xiaomi).
-
-### 4.7 On-Device Neural Network Mini-Engines (Zero Cloud Cost)
+### 4.5 On-Device Neural Network Mini-Engines (Zero Cloud Cost)
 - **[OnDeviceVisionClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceVisionClassifier.kt)**:
   - On-device vision neural classifier (MobileNetV3 / LiteRT / TFLite) running on child phone.
   - Automatically analyzes screenshots before upload for adult, explicit, or inappropriate content.
   - Features high-fidelity Perceptual Chrominance & Skin Cluster Distribution fallback when `.tflite` model asset is not yet cached.
+- **[OnDeviceToxicTextClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceToxicTextClassifier.kt)**:
+  - On-device NLP mini-neural network (MobileBERT / DistilBERT / TFLite) for nuanced cyberbullying detection.
+  - Evaluates slang ("touch grass", "ratio", "clown", "kys"), sarcasm, hostile intent vectors, and contextual banter softeners.
+  - Includes leetspeak normalization and repeated character collapsing.
+  - Fully integrated into [BullyingDetectionEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BullyingDetectionEngine.kt) and [SmsReceiver.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SmsReceiver.kt).
 
-### 4.8 Ultra-Premium Glassmorphic UI/UX Architecture & Multi-Theme Engine
+### 4.6 Ultra-Premium Glassmorphic UI/UX Architecture & Multi-Theme Engine
 - **[GlassTokens.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/theme/GlassTokens.kt)**:
   - Bespoke glass design token system injected via `CompositionLocalProvider(LocalGlassTokens provides ...)`.
   - Custom modifiers: `Modifier.glassCard()`, `Modifier.ambientGlow()`, `Modifier.specularBorder()`, and `Modifier.innerHighlight()`.
@@ -200,29 +214,6 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
   - Pill-shaped floating bar (height 56dp, radius 26dp) with specular vertical gradient border and animated tab indicator pill.
 - **Illuminated Glass Screen Time Gauge** in **[OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt)**:
   - Opal/Apple Screen Time inspired circular dial (170dp) with radial ambient backlighting, two-tone sweep gradient arc, and large bold display digits.
-- **Transformed Components**:
-  - `RoleSelectionScreen` with ambient glow shield emblem and glass role cards with inner highlights.
-  - `LoginSection` with glass card portal, ambient backlight, and theme-adaptive button styling.
-  - `PremiumSwitchCard` and `QuickFocusPresetCard` elevated with glassmorphic borders and theme-aware accents.
-  - Includes `blurSensitiveBitmap` box blur to sanitize sensitive content and preserve child privacy.
-  - Employs lazy lifecycle management: models and buffers close immediately after inference to keep idle RAM under 30 MB.
-- **[OnDeviceToxicTextClassifier.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OnDeviceToxicTextClassifier.kt)**:
-  - On-device NLP mini-neural network (MobileBERT / DistilBERT / TFLite) for nuanced cyberbullying detection.
-  - Evaluates slang ("touch grass", "ratio", "clown", "kys"), sarcasm, hostile intent vectors, and contextual banter softeners.
-  - Includes leetspeak normalization and repeated character collapsing.
-  - Fully integrated into [BullyingDetectionEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BullyingDetectionEngine.kt) and [SmsReceiver.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SmsReceiver.kt).
-
-### 4.8 Emergency Safety & Remote Action Micro-Components
-- **Emergency SOS Lock Overlay & Persistent Parent Banner**:
-  - Adds a prominent Emergency SOS button to the child lock screen overlay ([block_screen_overlay.xml](file:///D:/android_Project/app/src/main/res/layout/block_screen_overlay.xml)) so a child can always request help even when locked out due to expired quotas or bedtime.
-  - Bursts high-accuracy GPS coordinates to Firestore and displays a high-visibility persistent pulsing red SOS banner across all tabs on [ParentDashboardScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ParentDashboardScreen.kt) with direct Google Maps navigation and a Resolve action.
-- **Remote Child Device Finder / Siren**:
-  - Allows parents to trigger a loud alert siren on the child device directly from [SurveillanceTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SurveillanceTab.kt) to locate misplaced phones or get immediate attention even if set to Silent or Vibrate.
-  - Handled by [AppMonitorService.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppMonitorService.kt) with auto-silence timeout to preserve battery.
-- **[QuickFocusPresetCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/QuickFocusPresetCard.kt)**:
-  - 1-tap temporary focus session cards on [OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt) ("Dinner Time (45m)", "Study Mode (60m)", "Quick Pause (30m)").
-  - Pauses distracting games, social media, and entertainment apps while keeping emergency phone/educational tools accessible.
-  - Automatically unlocks and expires when the countdown timer ends with zero manual parent intervention required.
 
 ---
 
