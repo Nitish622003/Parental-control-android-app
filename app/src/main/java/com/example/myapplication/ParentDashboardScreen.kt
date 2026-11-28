@@ -207,7 +207,16 @@ fun DashboardContent(
 ) {
     var selectedTab by remember { mutableStateOf(0) }
     var proModalFeature by remember { mutableStateOf<String?>(null) }
-    var activePairingCode by remember { mutableStateOf<FirestoreManager.PairingCodeInfo?>(null) }
+    val context = LocalContext.current
+    val firestoreManager = remember { FirestoreManager() }
+    val scope = rememberCoroutineScope()
+
+    val cachedCode = remember(email) { PrefsManager.getParentPairingCode(context, email) }
+    var activePairingCode by remember(email) {
+        mutableStateOf(
+            if (!cachedCode.isNullOrBlank()) FirestoreManager.PairingCodeInfo(code = cachedCode, parentEmail = email, expiresAt = 0L) else null
+        )
+    }
 
     var blockedApps by remember { mutableStateOf(listOf<String>()) }
     var installedApps by remember { mutableStateOf(listOf<AppInfo>()) }
@@ -262,10 +271,6 @@ fun DashboardContent(
     var limitSliderValue by remember { mutableStateOf(30f) }
     var showParentMenuSheet by remember { mutableStateOf(false) }
 
-    val firestoreManager = remember { FirestoreManager() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -317,7 +322,19 @@ fun DashboardContent(
         launch { firestoreManager.getSubscriptionStatusFlow(email).collect { userSubscription = it } }
         launch { firestoreManager.getConnectedDevicesFlow(email).collect { connectedDevices = it } }
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> parentPin = pin; if (pin != null) pinInput = pin } }
-        launch { firestoreManager.getActivePairingCodeFlow(email).collect { activePairingCode = it } }
+        launch {
+            firestoreManager.getActivePairingCodeFlow(email).collect { codeInfo ->
+                if (codeInfo != null) {
+                    activePairingCode = codeInfo
+                    PrefsManager.saveParentPairingCode(context, email, codeInfo.code)
+                } else {
+                    val local = PrefsManager.getParentPairingCode(context, email)
+                    if (!local.isNullOrBlank()) {
+                        activePairingCode = FirestoreManager.PairingCodeInfo(code = local, parentEmail = email, expiresAt = 0L)
+                    }
+                }
+            }
+        }
         launch { firestoreManager.getAppInstallAlertsFlow(email).collect { appInstallAlerts = it } }
         launch { firestoreManager.getTimeExtensionRequestsFlow(email).collect { timeExtensionRequests = it } }
         launch { firestoreManager.getSafeZonesFlow(email).collect { safeZonesList = it } }
@@ -361,11 +378,13 @@ fun DashboardContent(
                             scope.launch {
                                 val code = firestoreManager.generatePairingCode(email)
                                 if (code != null) {
-                                    activePairingCode = FirestoreManager.PairingCodeInfo(
+                                    val info = FirestoreManager.PairingCodeInfo(
                                         code = code,
                                         parentEmail = email,
-                                        expiresAt = System.currentTimeMillis() + (15 * 60 * 1000L)
+                                        expiresAt = 0L
                                     )
+                                    activePairingCode = info
+                                    PrefsManager.saveParentPairingCode(context, email, code)
                                 }
                             }
                         }
@@ -650,12 +669,14 @@ fun DashboardContent(
                             scope.launch {
                                 val code = firestoreManager.generatePairingCode(email)
                                 if (code != null) {
-                                    activePairingCode = FirestoreManager.PairingCodeInfo(
+                                    val info = FirestoreManager.PairingCodeInfo(
                                         code = code,
                                         parentEmail = email,
-                                        expiresAt = System.currentTimeMillis() + (15 * 60 * 1000L)
+                                        expiresAt = 0L
                                     )
-                                    android.widget.Toast.makeText(context, "Pairing code generated: $code", android.widget.Toast.LENGTH_SHORT).show()
+                                    activePairingCode = info
+                                    PrefsManager.saveParentPairingCode(context, email, code)
+                                    android.widget.Toast.makeText(context, "Pairing code: $code", android.widget.Toast.LENGTH_SHORT).show()
                                 } else {
                                     android.widget.Toast.makeText(context, "Failed to generate pairing code.", android.widget.Toast.LENGTH_SHORT).show()
                                 }
@@ -961,11 +982,13 @@ fun DashboardContent(
                                         scope.launch {
                                             val code = firestoreManager.generatePairingCode(email)
                                             if (code != null) {
-                                                activePairingCode = FirestoreManager.PairingCodeInfo(
+                                                val info = FirestoreManager.PairingCodeInfo(
                                                     code = code,
                                                     parentEmail = email,
-                                                    expiresAt = System.currentTimeMillis() + (15 * 60 * 1000L)
+                                                    expiresAt = 0L
                                                 )
+                                                activePairingCode = info
+                                                PrefsManager.saveParentPairingCode(context, email, code)
                                             }
                                         }
                                     },

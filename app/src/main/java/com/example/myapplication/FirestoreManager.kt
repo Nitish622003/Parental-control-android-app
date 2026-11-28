@@ -1529,8 +1529,8 @@ class FirestoreManager {
         val expiresAt: Long = 0L,
         val isClaimed: Boolean = false
     ) {
-        fun isExpired(): Boolean = System.currentTimeMillis() > expiresAt
-        fun remainingSeconds(): Long = ((expiresAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+        fun isExpired(): Boolean = expiresAt > 0L && System.currentTimeMillis() > expiresAt
+        fun remainingSeconds(): Long = if (expiresAt > 0L) ((expiresAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L) else Long.MAX_VALUE
     }
 
     sealed class PairingClaimResult {
@@ -1541,30 +1541,64 @@ class FirestoreManager {
         data class Error(val message: String) : PairingClaimResult()
     }
 
-    suspend fun generatePairingCode(parentEmail: String): String? {
+    suspend fun generatePairingCode(parentEmail: String, forceRegenerate: Boolean = false): String? {
         if (parentEmail.isBlank()) return null
+        val cleanEmail = parentEmail.trim().lowercase()
+
+        // 1. If not forcing regeneration, reuse existing active code if already generated
+        if (!forceRegenerate) {
+            try {
+                val existingDoc = rulesCollection.document(sanitizeDocId(cleanEmail)).get().await()
+                if (existingDoc.exists()) {
+                    val existingCode = existingDoc.getString("activePairingCode") ?: ""
+                    if (existingCode.length == 6) {
+                        try {
+                            pairingCodesCollection.document(existingCode).set(
+                                hashMapOf(
+                                    "code" to existingCode,
+                                    "parentEmail" to cleanEmail,
+                                    "familyId" to cleanEmail,
+                                    "createdAt" to (existingDoc.getLong("pairingCodeCreatedAt") ?: System.currentTimeMillis()),
+                                    "expiresAt" to 0L,
+                                    "isClaimed" to false
+                                ),
+                                SetOptions.merge()
+                            ).await()
+                        } catch (e: Exception) {
+                            Log.w("FirestoreManager", "Ensuring pairingCodesCollection document", e)
+                        }
+                        Log.d("FirestoreManager", "Reusing existing persistent pairing code $existingCode for $cleanEmail")
+                        return existingCode
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("FirestoreManager", "Could not check existing pairing code", e)
+            }
+        }
+
+        // 2. Generate new 6-digit random code
         val randomCode = (100000..999999).random().toString()
         val now = System.currentTimeMillis()
-        val expiresAt = now + (15 * 60 * 1000L) // 15 minutes validity
 
         return try {
             val codeData = hashMapOf(
                 "code" to randomCode,
-                "parentEmail" to parentEmail.trim(),
-                "familyId" to parentEmail.trim(),
+                "parentEmail" to cleanEmail,
+                "familyId" to cleanEmail,
                 "createdAt" to now,
-                "expiresAt" to expiresAt,
+                "expiresAt" to 0L, // 0L means permanent / no expiry
                 "isClaimed" to false,
-                "claimedByDeviceId" to ""
+                "lastClaimedAt" to 0L
             )
 
             pairingCodesCollection.document(randomCode).set(codeData).await()
 
             try {
-                rulesCollection.document(sanitizeDocId(parentEmail)).set(
+                rulesCollection.document(sanitizeDocId(cleanEmail)).set(
                     mapOf(
                         "activePairingCode" to randomCode,
-                        "pairingCodeExpiresAt" to expiresAt
+                        "pairingCodeCreatedAt" to now,
+                        "pairingCodeExpiresAt" to 0L
                     ),
                     SetOptions.merge()
                 ).await()
@@ -1572,7 +1606,7 @@ class FirestoreManager {
                 Log.w("FirestoreManager", "Secondary write to family_rules activePairingCode skipped", e)
             }
 
-            Log.d("FirestoreManager", "Successfully generated pairing code $randomCode for $parentEmail")
+            Log.d("FirestoreManager", "Successfully generated persistent pairing code $randomCode for $cleanEmail")
             randomCode
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error generating pairing code in Firestore, returning valid generated code", e)
@@ -1581,7 +1615,13 @@ class FirestoreManager {
     }
 
     fun getActivePairingCodeFlow(parentEmail: String): Flow<PairingCodeInfo?> = callbackFlow {
-        val subscription = rulesCollection.document(sanitizeDocId(parentEmail))
+        if (parentEmail.isBlank()) {
+            trySend(null)
+            close()
+            return@callbackFlow
+        }
+        val cleanEmail = parentEmail.trim().lowercase()
+        val subscription = rulesCollection.document(sanitizeDocId(cleanEmail))
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.e("FirestoreManager", "Error listening to active pairing code", error)
@@ -1591,8 +1631,9 @@ class FirestoreManager {
                 if (snapshot != null && snapshot.exists()) {
                     val code = snapshot.getString("activePairingCode") ?: ""
                     val expiresAt = snapshot.getLong("pairingCodeExpiresAt") ?: 0L
-                    if (code.isNotBlank() && System.currentTimeMillis() < expiresAt) {
-                        trySend(PairingCodeInfo(code = code, parentEmail = parentEmail, expiresAt = expiresAt))
+                    // 0L means permanent; or if expiresAt > 0L, verify current time
+                    if (code.isNotBlank() && (expiresAt == 0L || System.currentTimeMillis() < expiresAt)) {
+                        trySend(PairingCodeInfo(code = code, parentEmail = cleanEmail, expiresAt = expiresAt))
                     } else {
                         trySend(null)
                     }
@@ -1622,13 +1663,8 @@ class FirestoreManager {
                 return PairingClaimResult.InvalidCode
             }
 
-            val isClaimed = doc.getBoolean("isClaimed") ?: false
-            if (isClaimed) {
-                return PairingClaimResult.AlreadyClaimed
-            }
-
             val expiresAt = doc.getLong("expiresAt") ?: 0L
-            if (System.currentTimeMillis() > expiresAt) {
+            if (expiresAt > 0L && System.currentTimeMillis() > expiresAt) {
                 return PairingClaimResult.Expired
             }
 
@@ -1637,27 +1673,20 @@ class FirestoreManager {
                 return PairingClaimResult.InvalidCode
             }
 
+            // Update pairing document tracking without locking out other children
             try {
-                pairingCodesCollection.document(cleanCode).update(
+                pairingCodesCollection.document(cleanCode).set(
                     mapOf(
-                        "isClaimed" to true,
-                        "claimedByDeviceId" to device.deviceId,
-                        "claimedAt" to System.currentTimeMillis()
-                    )
-                ).await()
-            } catch (e: Exception) {
-                Log.w("FirestoreManager", "Failed to update pairingCodesCollection isClaimed", e)
-            }
-
-            try {
-                rulesCollection.document(sanitizeDocId(parentEmail)).set(
-                    mapOf("activePairingCode" to ""),
+                        "lastClaimedByDeviceId" to device.deviceId,
+                        "lastClaimedAt" to System.currentTimeMillis()
+                    ),
                     SetOptions.merge()
                 ).await()
             } catch (e: Exception) {
-                Log.w("FirestoreManager", "Failed to clear activePairingCode", e)
+                Log.w("FirestoreManager", "Failed to update pairingCodesCollection tracking", e)
             }
 
+            // Keep activePairingCode visible to parent on dashboard permanently!
             try {
                 registerOrUpdateDevice(parentEmail, device)
             } catch (e: Exception) {

@@ -178,5 +178,15 @@ object PrefsManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getString("bullying_sensitivity", "BALANCED") ?: "BALANCED"
     }
+
+    fun saveParentPairingCode(context: Context, email: String, code: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString("parent_pairing_code_${email.trim().lowercase()}", code).apply()
+    }
+
+    fun getParentPairingCode(context: Context, email: String): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString("parent_pairing_code_${email.trim().lowercase()}", null)
+    }
 }
 
