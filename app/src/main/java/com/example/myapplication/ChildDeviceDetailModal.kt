@@ -26,9 +26,7 @@ fun ChildDeviceDetailModal(
     onDismiss: () -> Unit,
     onRenameDevice: (String) -> Unit,
     onUnlinkDevice: () -> Unit,
-    onRevokeDeviceAdmin: () -> Unit = {},
-    onPauseSupervision: () -> Unit = {},
-    onResumeSupervision: () -> Unit = {}
+    onRevokeDeviceAdmin: () -> Unit = {}
 ) {
     var isEditingName by remember { mutableStateOf(false) }
     var editedName by remember(device.deviceName) { mutableStateOf(device.deviceName) }
