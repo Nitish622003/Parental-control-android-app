@@ -24,13 +24,16 @@ import com.example.myapplication.ui.theme.*
 fun ProUpgradeModal(
     featureTitle: String,
     onDismiss: () -> Unit,
-    onUpgrade: () -> Unit
+    onUpgradeMonthly: () -> Unit,
+    onUpgradeAnnual: () -> Unit = onUpgradeMonthly,
+    statusNotice: String? = null
 ) {
     val context = LocalContext.current
     val countryInfo = remember { CountryDetector.detectCountry(context) }
     val pricing = remember(countryInfo.countryCode) {
         SubscriptionPricingManager.getPricingForCountry(countryInfo.countryCode)
     }
+    var selectedPlan by remember { mutableStateOf("ANNUAL") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -101,37 +104,39 @@ fun ProUpgradeModal(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
+                        // Plan Selector Chips
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Bottom
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "Monthly Plan",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = pricing.formattedMonthly,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                            Surface(
+                                onClick = { selectedPlan = "MONTHLY" },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selectedPlan == "MONTHLY") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, if (selectedPlan == "MONTHLY") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(0.48f)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text("Monthly", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(pricing.formattedMonthly, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                }
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "Annual Plan",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = pricing.formattedAnnual,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+
+                            Surface(
+                                onClick = { selectedPlan = "ANNUAL" },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selectedPlan == "ANNUAL") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, if (selectedPlan == "ANNUAL") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text("Annual (Best)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(pricing.formattedAnnual, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -151,23 +156,40 @@ fun ProUpgradeModal(
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = BrandAmber, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "14-Day Free Trial Active for New Users",
+                            text = "14-Day Free Trial via Google Play Billing",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = BrandOnAmberContainer
                         )
                     }
                 }
+
+                if (statusNotice != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = statusNotice,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = onUpgrade,
+                onClick = {
+                    if (selectedPlan == "ANNUAL") {
+                        onUpgradeAnnual()
+                    } else {
+                        onUpgradeMonthly()
+                    }
+                },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandAmber),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Start Free Trial / Upgrade (${pricing.formattedMonthly})", fontWeight = FontWeight.Bold, color = Color.White, style = MaterialTheme.typography.labelMedium)
+                val label = if (selectedPlan == "ANNUAL") pricing.formattedAnnual else pricing.formattedMonthly
+                Text("Subscribe with Google Play ($label)", fontWeight = FontWeight.Bold, color = Color.White, style = MaterialTheme.typography.labelMedium)
             }
         },
         dismissButton = {

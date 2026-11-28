@@ -25,7 +25,10 @@ fun ChildDeviceDetailModal(
     device: FirestoreManager.ChildDeviceInfo,
     onDismiss: () -> Unit,
     onRenameDevice: (String) -> Unit,
-    onUnlinkDevice: () -> Unit
+    onUnlinkDevice: () -> Unit,
+    onRevokeDeviceAdmin: () -> Unit = {},
+    onPauseSupervision: () -> Unit = {},
+    onResumeSupervision: () -> Unit = {}
 ) {
     var isEditingName by remember { mutableStateOf(false) }
     var editedName by remember(device.deviceName) { mutableStateOf(device.deviceName) }
@@ -112,7 +115,7 @@ fun ChildDeviceDetailModal(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedTextField(
@@ -121,7 +124,7 @@ fun ChildDeviceDetailModal(
                                 placeholder = { Text("Device Nickname") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth(0.72f)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Button(
@@ -244,6 +247,9 @@ fun ChildDeviceDetailModal(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
+                var isRevokingAdmin by remember { mutableStateOf(false) }
+                var showAdminRevokedBanner by remember { mutableStateOf(false) }
+
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -251,7 +257,43 @@ fun ChildDeviceDetailModal(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        ProtectionHealthRow("Device Administrator", device.isDeviceAdminActive)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Device Administrator", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                                Text("Prevents child from uninstalling companion", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (device.isDeviceAdminActive) {
+                                OutlinedButton(
+                                    onClick = {
+                                        isRevokingAdmin = true
+                                        onRevokeDeviceAdmin()
+                                        showAdminRevokedBanner = true
+                                        isRevokingAdmin = false
+                                    },
+                                    enabled = !isRevokingAdmin,
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandRose),
+                                    border = BorderStroke(1.dp, BrandRose.copy(alpha = 0.5f)),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Text("Revoke Access", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                    Text("Deactivated", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                }
+                            }
+                        }
+
+                        if (showAdminRevokedBanner) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Admin privilege revocation command sent to child device.", style = MaterialTheme.typography.labelSmall, color = BrandRose, fontWeight = FontWeight.SemiBold)
+                        }
+
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ProtectionHealthRow("Accessibility Filter Engine", device.isAccessibilityActive)
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

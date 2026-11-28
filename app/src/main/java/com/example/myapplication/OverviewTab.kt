@@ -58,6 +58,7 @@ fun OverviewTab(
     onRefreshVerificationStatus: () -> Unit = {},
     onRenameDevice: (String, String) -> Unit = { _, _ -> },
     onUnlinkDevice: (String) -> Unit = {},
+    onRevokeDeviceAdmin: (String) -> Unit = {},
     quickFocusPreset: FirestoreManager.QuickFocusPreset = FirestoreManager.QuickFocusPreset(),
     onStartQuickFocusPreset: (String, Int) -> Unit = { _, _ -> },
     onStopQuickFocusPreset: () -> Unit = {},
@@ -1146,6 +1147,9 @@ fun OverviewTab(
             onUnlinkDevice = {
                 onUnlinkDevice(selectedDeviceForDetails!!.deviceId)
                 selectedDeviceForDetails = null
+            },
+            onRevokeDeviceAdmin = {
+                onRevokeDeviceAdmin(selectedDeviceForDetails!!.deviceId)
             }
         )
     }

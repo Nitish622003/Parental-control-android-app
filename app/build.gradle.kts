@@ -65,6 +65,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-maps:18.2.0")
     implementation("com.google.maps.android:maps-compose:4.3.0")
 
+    // Google Play In-App Billing Library
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
+
     // On-Device Neural Engines API (16 KB & 4 KB Compatible, Zero Native .so bloat in APK)
     implementation("org.tensorflow:tensorflow-lite-api:2.16.1")
 

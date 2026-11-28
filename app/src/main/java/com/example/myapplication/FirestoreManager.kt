@@ -784,6 +784,30 @@ class FirestoreManager {
             Log.e("FirestoreManager", "Error upgrading to PRO", e)
         }
     }
+
+    suspend fun recordVerifiedPlayStorePurchase(
+        familyId: String,
+        orderId: String,
+        purchaseToken: String,
+        productIds: List<String>,
+        purchaseTime: Long
+    ) {
+        try {
+            val data = mapOf(
+                "tier" to "PRO",
+                "verifiedByPlayStore" to true,
+                "orderId" to orderId,
+                "purchaseToken" to purchaseToken,
+                "productIds" to productIds,
+                "purchaseTime" to purchaseTime,
+                "lastVerifiedAt" to System.currentTimeMillis()
+            )
+            rulesCollection.document(sanitizeDocId(familyId)).collection("subscription").document("status").set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully recorded verified Play Store purchase for $familyId")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error recording Play Store purchase", e)
+        }
+    }
     
     // --- App Install/Uninstall Alerts & Approval ---
 
@@ -1519,6 +1543,88 @@ class FirestoreManager {
                 trySend(isLinked)
             }
         awaitClose { subscription.remove() }
+    }
+
+    // --- Remote Parent Device Commands (Revoke Admin, Pause/Resume Supervision, Release) ---
+
+    data class DeviceCommand(
+        val commandId: String = "",
+        val commandType: String = "", // "REVOKE_ADMIN", "PAUSE_MONITORING", "RESUME_MONITORING", "UNLINK_AND_RESET"
+        val timestamp: Long = 0L,
+        val targetDeviceId: String = "",
+        val isExecuted: Boolean = false
+    )
+
+    suspend fun sendDeviceCommand(familyId: String, deviceId: String, commandType: String) {
+        if (familyId.isBlank() || deviceId.isBlank()) return
+        try {
+            val cmdId = java.util.UUID.randomUUID().toString()
+            val data = mapOf(
+                "commandId" to cmdId,
+                "commandType" to commandType,
+                "timestamp" to System.currentTimeMillis(),
+                "targetDeviceId" to deviceId,
+                "isExecuted" to false
+            )
+            rulesCollection.document(sanitizeDocId(familyId))
+                .collection("device_commands")
+                .document(cmdId)
+                .set(data)
+                .await()
+            Log.d("FirestoreManager", "Successfully sent remote command $commandType to device $deviceId")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error sending device command", e)
+        }
+    }
+
+    fun getDeviceCommandsFlow(familyId: String, deviceId: String): Flow<List<DeviceCommand>> = callbackFlow {
+        if (familyId.isBlank()) {
+            trySend(emptyList())
+            close()
+            return@callbackFlow
+        }
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .collection("device_commands")
+            .whereEqualTo("targetDeviceId", deviceId)
+            .whereEqualTo("isExecuted", false)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to device commands", error)
+                    return@addSnapshotListener
+                }
+                val list = snapshot?.documents?.mapNotNull { it.toObject(DeviceCommand::class.java) } ?: emptyList()
+                trySend(list)
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun markCommandExecuted(familyId: String, commandId: String) {
+        if (familyId.isBlank() || commandId.isBlank()) return
+        try {
+            rulesCollection.document(sanitizeDocId(familyId))
+                .collection("device_commands")
+                .document(commandId)
+                .update("isExecuted", true)
+                .await()
+            Log.d("FirestoreManager", "Marked command $commandId as executed")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error marking command executed", e)
+        }
+    }
+
+    suspend fun updateDeviceAdminStatus(familyId: String, deviceId: String, isActive: Boolean) {
+        if (familyId.isBlank() || deviceId.isBlank()) return
+        try {
+            val data = mapOf("isDeviceAdminActive" to isActive)
+            rulesCollection.document(sanitizeDocId(familyId))
+                .collection("devices")
+                .document(deviceId)
+                .set(data, SetOptions.merge())
+                .await()
+            Log.d("FirestoreManager", "Updated device admin status to $isActive for $deviceId")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating device admin status", e)
+        }
     }
 
     // --- 6-Digit Pairing Codes for Safe Device Onboarding ---

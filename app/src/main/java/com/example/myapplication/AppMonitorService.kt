@@ -27,6 +27,9 @@ import kotlinx.coroutines.launch
 import android.media.MediaRecorder
 import android.Manifest
 import android.os.Build
+import android.content.Context
+import android.content.ComponentName
+import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.os.BatteryManager
@@ -68,6 +71,42 @@ class AppMonitorService : AccessibilityService() {
     private var activeQuickFocusPreset = FirestoreManager.QuickFocusPreset()
     private var ringtonePlayer: android.media.MediaPlayer? = null
     private var sirenTimeoutJob: Job? = null
+    private var isMonitoringPaused = false
+
+    companion object {
+        private val BROWSER_PACKAGES = setOf(
+            "com.android.chrome",
+            "com.chrome.beta",
+            "com.sec.android.app.sbrowser",
+            "com.sec.android.app.sbrowser.beta",
+            "com.microsoft.emmx",
+            "org.mozilla.firefox",
+            "org.mozilla.focus",
+            "com.brave.browser",
+            "com.duckduckgo.mobile.android",
+            "com.opera.browser",
+            "com.opera.mini.native",
+            "com.opera.gx",
+            "com.kiwibrowser.browser",
+            "com.vivaldi.browser"
+        )
+
+        private val BROWSER_URL_BAR_IDS = setOf(
+            "com.android.chrome:id/url_bar",
+            "com.chrome.beta:id/url_bar",
+            "com.sec.android.app.sbrowser:id/location_bar_edit_text",
+            "com.microsoft.emmx:id/url_bar",
+            "org.mozilla.firefox:id/url_bar_title",
+            "org.mozilla.firefox:id/mozac_browser_toolbar_edit_url_view",
+            "org.mozilla.focus:id/urlView",
+            "com.brave.browser:id/url_bar",
+            "com.duckduckgo.mobile.android:id/omnibarTextInput",
+            "com.opera.browser:id/url_field",
+            "com.opera.gx:id/url_field",
+            "com.kiwibrowser.browser:id/url_bar",
+            "com.vivaldi.browser:id/url_bar"
+        )
+    }
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -288,8 +327,67 @@ class AppMonitorService : AccessibilityService() {
                 firestoreManager.isDeviceLinkedFlow(familyId, myDeviceId).collectLatest { isLinked ->
                     if (!isLinked) {
                         Log.w("AppMonitor", "Device $myDeviceId was remotely unlinked by parent. Resetting local pairing.")
+                        try {
+                            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
+                            val comp = android.content.ComponentName(this@AppMonitorService, MyDeviceAdminReceiver::class.java)
+                            if (dpm?.isAdminActive(comp) == true) {
+                                dpm.removeActiveAdmin(comp)
+                                Log.i("AppMonitor", "Device Admin privilege released upon remote unlinking.")
+                            }
+                        } catch (e: Exception) {
+                            Log.w("AppMonitor", "Error removing device admin upon unlinking", e)
+                        }
                         PrefsManager.saveFamilyId(this@AppMonitorService, "")
                         removeBlockScreen()
+                    }
+                }
+            }
+
+            // Listen to Firestore for Parent Remote Commands (Revoke Admin, Pause Supervision, etc.)
+            serviceScope.launch {
+                firestoreManager.getDeviceCommandsFlow(familyId, myDeviceId).collectLatest { commands ->
+                    for (cmd in commands) {
+                        when (cmd.commandType) {
+                            "REVOKE_ADMIN" -> {
+                                Log.i("AppMonitor", "Executing parent REVOKE_ADMIN command")
+                                try {
+                                    val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
+                                    val comp = android.content.ComponentName(this@AppMonitorService, MyDeviceAdminReceiver::class.java)
+                                    if (dpm?.isAdminActive(comp) == true) {
+                                        dpm.removeActiveAdmin(comp)
+                                        Log.i("AppMonitor", "Device Admin privilege revoked by parent.")
+                                    }
+                                    firestoreManager.updateDeviceAdminStatus(familyId, myDeviceId, false)
+                                } catch (e: Exception) {
+                                    Log.e("AppMonitor", "Error revoking admin", e)
+                                }
+                                firestoreManager.markCommandExecuted(familyId, cmd.commandId)
+                            }
+                            "PAUSE_MONITORING" -> {
+                                Log.i("AppMonitor", "Parent paused supervision")
+                                isMonitoringPaused = true
+                                removeBlockScreen()
+                                firestoreManager.markCommandExecuted(familyId, cmd.commandId)
+                            }
+                            "RESUME_MONITORING" -> {
+                                Log.i("AppMonitor", "Parent resumed supervision")
+                                isMonitoringPaused = false
+                                firestoreManager.markCommandExecuted(familyId, cmd.commandId)
+                            }
+                            "UNLINK_AND_RESET" -> {
+                                Log.i("AppMonitor", "Executing parent UNLINK_AND_RESET command")
+                                try {
+                                    val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
+                                    val comp = android.content.ComponentName(this@AppMonitorService, MyDeviceAdminReceiver::class.java)
+                                    if (dpm?.isAdminActive(comp) == true) {
+                                        dpm.removeActiveAdmin(comp)
+                                    }
+                                } catch (_: Exception) {}
+                                PrefsManager.saveFamilyId(this@AppMonitorService, "")
+                                removeBlockScreen()
+                                firestoreManager.markCommandExecuted(familyId, cmd.commandId)
+                            }
+                        }
                     }
                 }
             }
@@ -588,6 +686,10 @@ class AppMonitorService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (isMonitoringPaused) {
+            removeBlockScreen()
+            return
+        }
         val packageName = event?.packageName?.toString() ?: return
 
         // Banking & Payment App Safety Shield: complete immunity for financial & UPI apps
@@ -683,9 +785,9 @@ class AppMonitorService : AccessibilityService() {
         } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             val node = event.source ?: return
             
-            // Web Filtering: Check if user is in Chrome (Free tier gets max 3 blocked sites)
-            if (packageName == "com.android.chrome") {
-                findUrlInNode(node)
+            // Universal Web Filtering across all major browsers
+            if (BROWSER_PACKAGES.contains(packageName) || packageName.contains("browser", ignoreCase = true)) {
+                findUrlInNode(node, packageName)
             }
             
             // Pro Features: YouTube Content Filtering
@@ -720,17 +822,24 @@ class AppMonitorService : AccessibilityService() {
         }
     }
 
-    private fun findUrlInNode(node: AccessibilityNodeInfo) {
-        if (node.viewIdResourceName == "com.android.chrome:id/url_bar") {
-            val url = node.text?.toString() ?: return
-            val lowerUrl = url.lowercase()
+    private fun findUrlInNode(node: AccessibilityNodeInfo, currentBrowserPackage: String = "com.android.chrome") {
+        val viewId = node.viewIdResourceName ?: ""
+        val isRecognizedUrlBar = BROWSER_URL_BAR_IDS.contains(viewId) ||
+                viewId.contains("url_bar", ignoreCase = true) ||
+                viewId.contains("location_bar", ignoreCase = true) ||
+                viewId.contains("address", ignoreCase = true) ||
+                viewId.contains("omnibar", ignoreCase = true)
+
+        val rawText = node.text?.toString()
+        if (isRecognizedUrlBar && !rawText.isNullOrBlank()) {
+            val lowerUrl = rawText.trim().lowercase()
 
             // 1. Check Blocked Websites list
             val effectiveWebsites = if (userSubscription.isProActive()) blockedWebsites else blockedWebsites.take(3)
             for (site in effectiveWebsites) {
                 if (lowerUrl.contains(site.lowercase())) {
-                    Log.d("AppMonitor", "Blocked website detected")
-                    showBlockScreen("com.android.chrome")
+                    Log.d("AppMonitor", "Blocked website detected in $currentBrowserPackage: $site")
+                    showBlockScreen(currentBrowserPackage)
                     return
                 }
             }
@@ -740,8 +849,8 @@ class AppMonitorService : AccessibilityService() {
                 if (lowerUrl.contains("google.com/search") || lowerUrl.contains("bing.com/search") || lowerUrl.contains("duckduckgo.com")) {
                     val isSafeSearchActive = lowerUrl.contains("safe=active") || lowerUrl.contains("safe=strict") || lowerUrl.contains("safe=on") || lowerUrl.contains("kp=1")
                     if (!isSafeSearchActive) {
-                        Log.d("AppMonitor", "Unfiltered Search Query Detected! Blocking due to Forced SafeSearch")
-                        showBlockScreen("com.android.chrome")
+                        Log.d("AppMonitor", "Unfiltered Search Query Detected! Blocking $currentBrowserPackage due to Forced SafeSearch")
+                        showBlockScreen(currentBrowserPackage)
                         return
                     }
                 }
@@ -756,8 +865,8 @@ class AppMonitorService : AccessibilityService() {
                 blockGaming = webCategoryPolicy.blockGaming
             )
             if (filterResult.isBlocked) {
-                Log.d("AppMonitor", "Blocked Category URL detected (${filterResult.category}): ${filterResult.matchedRule}")
-                showBlockScreen("com.android.chrome")
+                Log.d("AppMonitor", "Blocked Category URL detected (${filterResult.category}): ${filterResult.matchedRule} in $currentBrowserPackage")
+                showBlockScreen(currentBrowserPackage)
                 return
             }
         }
@@ -766,7 +875,7 @@ class AppMonitorService : AccessibilityService() {
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
             if (child != null) {
-                findUrlInNode(child)
+                findUrlInNode(child, currentBrowserPackage)
                 child.recycle()
             }
         }

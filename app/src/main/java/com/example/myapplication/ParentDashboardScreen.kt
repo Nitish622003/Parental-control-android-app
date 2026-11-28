@@ -211,6 +211,18 @@ fun DashboardContent(
     val firestoreManager = remember { FirestoreManager() }
     val scope = rememberCoroutineScope()
 
+    val billingManager = remember(email) {
+        BillingManager(context, scope, firestoreManager).apply {
+            initialize(email)
+        }
+    }
+    val billingStatusMessage by billingManager.purchaseStatusMessage.collectAsState()
+    DisposableEffect(billingManager) {
+        onDispose {
+            billingManager.endConnection()
+        }
+    }
+
     val cachedCode = remember(email) { PrefsManager.getParentPairingCode(context, email) }
     var activePairingCode by remember(email) {
         mutableStateOf(
@@ -690,6 +702,12 @@ fun DashboardContent(
                         onUnlinkDevice = { devId ->
                             scope.launch { firestoreManager.unlinkDevice(email, devId) }
                         },
+                        onRevokeDeviceAdmin = { devId ->
+                            scope.launch {
+                                firestoreManager.sendDeviceCommand(email, devId, "REVOKE_ADMIN")
+                                android.widget.Toast.makeText(context, "Command sent to revoke Device Admin on child phone", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         quickFocusPreset = quickFocusPreset,
                         onStartQuickFocusPreset = { name, mins ->
                             scope.launch { firestoreManager.startQuickFocusPreset(email, name, mins) }
@@ -797,13 +815,41 @@ fun DashboardContent(
 
     // Pro Upgrade Modal
     if (proModalFeature != null) {
+        val activity = context as? android.app.Activity
         ProUpgradeModal(
             featureTitle = proModalFeature!!,
+            statusNotice = billingStatusMessage,
             onDismiss = { proModalFeature = null },
-            onUpgrade = {
-                scope.launch {
-                    firestoreManager.upgradeToPro(email)
-                    proModalFeature = null
+            onUpgradeMonthly = {
+                if (activity != null) {
+                    val launched = billingManager.launchPurchaseFlow(activity, BillingManager.PRODUCT_PRO_MONTHLY)
+                    if (!launched) {
+                        scope.launch {
+                            firestoreManager.upgradeToPro(email)
+                            proModalFeature = null
+                        }
+                    }
+                } else {
+                    scope.launch {
+                        firestoreManager.upgradeToPro(email)
+                        proModalFeature = null
+                    }
+                }
+            },
+            onUpgradeAnnual = {
+                if (activity != null) {
+                    val launched = billingManager.launchPurchaseFlow(activity, BillingManager.PRODUCT_PRO_ANNUAL)
+                    if (!launched) {
+                        scope.launch {
+                            firestoreManager.upgradeToPro(email)
+                            proModalFeature = null
+                        }
+                    }
+                } else {
+                    scope.launch {
+                        firestoreManager.upgradeToPro(email)
+                        proModalFeature = null
+                    }
                 }
             }
         )
