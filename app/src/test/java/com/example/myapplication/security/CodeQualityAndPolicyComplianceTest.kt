@@ -169,4 +169,45 @@ class CodeQualityAndPolicyComplianceTest {
                 appMonitor.contains("TYPE_APPLICATION_OVERLAY")
         )
     }
+
+    @Test
+    fun testUiArchitectureAvoidsNestedScaffoldsAndCrampedFilterChips() {
+        val appRoot = resolveAppRoot()
+        val mainActivity = File(appRoot, "src/main/java/com/example/myapplication/MainActivity.kt").readText()
+        assertFalse(
+            "MainActivity must not wrap screen routes in an outer Scaffold (prevents nested Scaffolds)",
+            mainActivity.contains("Scaffold(")
+        )
+
+        val sharedComponents = File(appRoot, "src/main/java/com/example/myapplication/ui/components/GuardianUiComponents.kt")
+        assertTrue("GuardianUiComponents.kt must exist", sharedComponents.exists())
+        val sharedContent = sharedComponents.readText()
+        listOf(
+            "fun GuardianCard(",
+            "fun SegmentedTabBar(",
+            "fun <T> OptionPillRow(",
+            "fun EqualHeightMetricRow(",
+            "fun CompactActionButton(",
+            "fun CompactOutlinedButton("
+        ).forEach { expectedSymbol ->
+            assertTrue("GuardianUiComponents.kt must define $expectedSymbol", sharedContent.contains(expectedSymbol))
+        }
+
+        val uiFiles = listOf(
+            "OverviewTab.kt",
+            "RulesTab.kt",
+            "SafetyTab.kt",
+            "SurveillanceTab.kt",
+            "AnalyticsTab.kt",
+            "SafeZoneManagerCard.kt",
+            "ChildSetupScreen.kt"
+        )
+        for (fileName in uiFiles) {
+            val content = File(appRoot, "src/main/java/com/example/myapplication/$fileName").readText()
+            assertFalse(
+                "$fileName should use OptionPillRow / custom pills instead of cramped Material FilterChip",
+                content.contains("FilterChip(")
+            )
+        }
+    }
 }

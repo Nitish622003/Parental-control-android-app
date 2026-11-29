@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.ui.components.CompactActionButton
+import com.example.myapplication.ui.components.CompactOutlinedButton
+import com.example.myapplication.ui.components.StatusPillBadge
 import com.example.myapplication.ui.theme.*
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
@@ -73,96 +77,109 @@ fun ParentDashboardScreen(
     val authState by viewModel.authState.collectAsState()
     val isEmailVerified by viewModel.isEmailVerified.collectAsState()
     val context = LocalContext.current
-    val countryInfo = remember { CountryDetector.detectCountry(context) }
     var showThemePicker by remember { mutableStateOf(false) }
     val tokens = LocalGlassTokens.current
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(tokens.accentGradient)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Security,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.parent_dashboard_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+    when (authState) {
+        is AuthState.Success -> {
+            val email = (authState as AuthState.Success).email
+            DashboardContent(
+                email = email,
+                isEmailVerified = isEmailVerified,
+                currentTheme = currentTheme,
+                onOpenThemePicker = { showThemePicker = true },
+                onSendVerificationEmail = {
+                    viewModel.sendEmailVerification { success, err ->
+                        val msg = if (success) "Verification email sent! Check your inbox." else (err ?: "Failed to send email.")
+                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
                     }
                 },
-                actions = {
-                    IconButton(onClick = { showThemePicker = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = "Theme",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                onRefreshVerificationStatus = {
+                    viewModel.reloadVerificationStatus { verified ->
+                        val msg = if (verified) "Email verified successfully!" else "Email not verified yet. Check your inbox."
+                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                     }
-                    CountryBadge(countryInfo = countryInfo)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    LanguageSelectorDropdown()
-                    Spacer(modifier = Modifier.width(6.dp))
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                onSignOut = {
+                    viewModel.signOut()
+                    onNavigateBack()
+                },
+                onNavigateBack = onNavigateBack,
+                onNavigateToLocation = onNavigateToLocation
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        AmbientMeshCanvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (authState) {
-                is AuthState.Success -> {
-                    val email = (authState as AuthState.Success).email
-                    DashboardContent(
-                        email = email,
-                        isEmailVerified = isEmailVerified,
-                        onSendVerificationEmail = {
-                            viewModel.sendEmailVerification { success, err ->
-                                val msg = if (success) "Verification email sent! Check your inbox." else (err ?: "Failed to send email.")
-                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
-                            }
-                        },
-                        onRefreshVerificationStatus = {
-                            viewModel.reloadVerificationStatus { verified ->
-                                val msg = if (verified) "Email verified successfully!" else "Email not verified yet. Check your inbox."
-                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onSignOut = {
-                            viewModel.signOut()
-                            onNavigateBack()
-                        },
-                        onNavigateBack = onNavigateBack,
-                        onNavigateToLocation = onNavigateToLocation
-                    )
-                }
-                is AuthState.Loading -> {
+        }
+
+        is AuthState.Loading -> {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background
+            ) { innerPadding ->
+                AmbientMeshCanvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                else -> {
+            }
+        }
+
+        else -> {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(tokens.accentGradient)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Security,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(R.string.parent_dashboard_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        actions = {
+                            IconButton(onClick = { showThemePicker = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Palette,
+                                    contentDescription = "Theme",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            LanguageSelectorDropdown()
+                            Spacer(modifier = Modifier.width(8.dp))
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
+                            titleContentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                },
+                containerColor = MaterialTheme.colorScheme.background
+            ) { innerPadding ->
+                AmbientMeshCanvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
                     val errorMessage = (authState as? AuthState.Error)?.message
                     LoginSection(
                         errorMessage = errorMessage,
@@ -200,17 +217,22 @@ fun ParentDashboardScreen(
 fun DashboardContent(
     email: String,
     isEmailVerified: Boolean = true,
+    currentTheme: String = AppThemes.SYSTEM,
+    onOpenThemePicker: () -> Unit = {},
     onSendVerificationEmail: () -> Unit = {},
     onRefreshVerificationStatus: () -> Unit = {},
     onSignOut: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToLocation: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var overviewRequestedSubTab by remember { mutableStateOf<Int?>(null) }
     var proModalFeature by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val countryInfo = remember { CountryDetector.detectCountry(context) }
     val firestoreManager = remember { FirestoreManager() }
     val scope = rememberCoroutineScope()
+    val tokens = LocalGlassTokens.current
 
     val billingManager = remember(email) {
         BillingManager(context, scope, firestoreManager).apply {
@@ -241,7 +263,6 @@ fun DashboardContent(
     var alwaysAllowedApps by remember { mutableStateOf(listOf<String>()) }
     var bedtimeSchedule by remember { mutableStateOf(FirestoreManager.BedtimeSchedule()) }
     var focusSchedule by remember { mutableStateOf(FirestoreManager.FocusSchedule()) }
-    var blockedKeywords by remember { mutableStateOf(listOf<String>()) }
     var isRemoteLocked by remember { mutableStateOf(false) }
     var isForceSafeSearchEnabled by remember { mutableStateOf(false) }
     var isLiveStreamingActive by remember { mutableStateOf(false) }
@@ -313,7 +334,6 @@ fun DashboardContent(
         launch { firestoreManager.getAlwaysAllowedAppsFlow(email).collect { alwaysAllowedApps = it } }
         launch { firestoreManager.getBedtimeScheduleFlow(email).collect { if (it != null) bedtimeSchedule = it } }
         launch { firestoreManager.getFocusScheduleFlow(email).collect { if (it != null) focusSchedule = it } }
-        launch { firestoreManager.getBlockedKeywordsFlow(email).collect { blockedKeywords = it } }
         launch { firestoreManager.getSmsLogsFlow(email).collect { smsLogs = it } }
         launch { firestoreManager.getCallLogsFlow(email).collect { callLogs = it } }
         launch { firestoreManager.getRemoteLockStatusFlow(email).collect { isRemoteLocked = it } }
@@ -383,48 +403,86 @@ fun DashboardContent(
     Scaffold(
         topBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                shadowElevation = 1.dp,
+                color = tokens.glassTintColor.copy(alpha = tokens.glassTintAlpha),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DeviceSelectorDropdown(
-                        devices = connectedDevices,
-                        selectedDeviceId = activeChildDevice?.deviceId,
-                        onSelectDevice = { selectedDeviceId = it },
-                        onPairNewDevice = {
-                            selectedTab = 0
-                            generateAndCachePairingCode(false)
-                        }
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (activeChildDevice?.isOnline() == true) BrandEmeraldContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(tokens.accentGradient)
                     ) {
-                        Text(
-                            text = if (activeChildDevice == null) "No Active Device" else if (activeChildDevice.isOnline()) "Live Synced" else "Offline",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (activeChildDevice?.isOnline() == true) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Box(modifier = Modifier.weight(1f)) {
+                        DeviceSelectorDropdown(
+                            devices = connectedDevices,
+                            selectedDeviceId = activeChildDevice?.deviceId,
+                            onSelectDevice = { selectedDeviceId = it },
+                            onPairNewDevice = {
+                                selectedTab = 0
+                                overviewRequestedSubTab = 1
+                                generateAndCachePairingCode(false)
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    if (activeChildDevice != null) {
+                        StatusPillBadge(
+                            text = if (activeChildDevice.isOnline()) "Live" else "Away",
+                            containerColor = if (activeChildDevice.isOnline()) BrandEmeraldContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (activeChildDevice.isOnline()) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            leadingDotColor = if (activeChildDevice.isOnline()) BrandEmerald else MaterialTheme.colorScheme.outline
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+
+                    IconButton(
+                        onClick = onOpenThemePicker,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "Theme",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { showParentMenuSheet = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Preferences",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
         },
         bottomBar = {
-            val tokens = LocalGlassTokens.current
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -442,7 +500,7 @@ fun DashboardContent(
                             spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                         ),
                     shape = RoundedCornerShape(32.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (tokens.isDark) 0.85f else 0.95f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = if (tokens.isDark) 0.88f else 0.96f),
                     border = BorderStroke(
                         1.2.dp,
                         Brush.verticalGradient(
@@ -457,16 +515,16 @@ fun DashboardContent(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val navItems = listOf(
-                            Triple(0, Icons.Rounded.Dashboard, "Overview"),
+                            Triple(0, Icons.Rounded.Dashboard, "Home"),
                             Triple(1, Icons.Rounded.Security, "Rules"),
                             Triple(2, Icons.Rounded.LocationOn, "Safety"),
-                            Triple(3, Icons.Rounded.Videocam, "Live"),
-                            Triple(4, Icons.Rounded.Insights, "Analytics")
+                            Triple(3, Icons.Rounded.Videocam, "Monitor"),
+                            Triple(4, Icons.Rounded.Insights, "Insights")
                         )
 
                         navItems.forEach { (index, icon, label) ->
@@ -476,7 +534,7 @@ fun DashboardContent(
                                 label = "iconColor"
                             )
                             val pillBg by animateColorAsState(
-                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
+                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent,
                                 label = "pillBg"
                             )
 
@@ -493,7 +551,7 @@ fun DashboardContent(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .height(28.dp)
-                                        .width(42.dp)
+                                        .width(46.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(pillBg)
                                 ) {
@@ -501,14 +559,14 @@ fun DashboardContent(
                                         imageVector = icon,
                                         contentDescription = label,
                                         tint = iconColor,
-                                        modifier = Modifier.size(19.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.5.sp,
                                     lineHeight = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -518,286 +576,248 @@ fun DashboardContent(
                                 )
                             }
                         }
-
-                        // 6th item: Floating Menu / Quick Actions
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { showParentMenuSheet = true }
-                                .padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .height(28.dp)
-                                    .width(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (showParentMenuSheet) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Menu,
-                                    contentDescription = "Menu",
-                                    tint = if (showParentMenuSheet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Menu",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = if (showParentMenuSheet) FontWeight.Bold else FontWeight.Medium,
-                                color = if (showParentMenuSheet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                 }
             }
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            // High-Visibility Persistent Red Emergency SOS Banner across all tabs
-            AnimatedVisibility(
-                visible = sosStatus.isActive,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Surface(
-                    color = BrandRose,
-                    modifier = Modifier.fillMaxWidth()
+        AmbientMeshCanvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // High-Visibility Persistent Red Emergency SOS Banner across all tabs
+                AnimatedVisibility(
+                    visible = sosStatus.isActive,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        color = BrandRose,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
-                            Icon(
-                                Icons.Rounded.Emergency,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "EMERGENCY SOS TRIGGERED!",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Emergency,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
                                 )
-                                val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(sosStatus.timestamp))
-                                Text(
-                                    text = "Child pressed distress button at $timeStr",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.9f)
-                                )
-                            }
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (sosStatus.lat != 0.0 || sosStatus.lng != 0.0) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        val uri = android.net.Uri.parse("geo:${sosStatus.lat},${sosStatus.lng}?q=${sosStatus.lat},${sosStatus.lng}(Child+SOS)")
-                                        val mapIntent = Intent(Intent.ACTION_VIEW, uri)
-                                        context.startActivity(mapIntent)
-                                    },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = Color.White,
-                                        contentColor = BrandRose
-                                    ),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Map", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "EMERGENCY SOS TRIGGERED",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(sosStatus.timestamp))
+                                    Text(
+                                        text = "Distress signal sent at $timeStr",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
                                 }
                             }
 
-                            Button(
-                                onClick = {
-                                    scope.launch { firestoreManager.resolveSosAlert(email) }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Black.copy(alpha = 0.35f),
-                                    contentColor = Color.White
-                                ),
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier.height(32.dp)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Resolve", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                if (sosStatus.lat != 0.0 || sosStatus.lng != 0.0) {
+                                    CompactActionButton(
+                                        text = "View Map",
+                                        icon = Icons.Rounded.Map,
+                                        containerColor = Color.White,
+                                        contentColor = BrandRose,
+                                        onClick = {
+                                            val uri = android.net.Uri.parse("geo:${sosStatus.lat},${sosStatus.lng}?q=${sosStatus.lat},${sosStatus.lng}(Child+SOS)")
+                                            val mapIntent = Intent(Intent.ACTION_VIEW, uri)
+                                            context.startActivity(mapIntent)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                CompactActionButton(
+                                    text = "Resolve SOS",
+                                    containerColor = Color.Black.copy(alpha = 0.35f),
+                                    contentColor = Color.White,
+                                    onClick = { scope.launch { firestoreManager.resolveSosAlert(email) } },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
                 }
-            }
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (selectedTab) {
-                    0 -> OverviewTab(
-                        email = email,
-                        isPro = isPro,
-                        isRemoteLocked = isRemoteLocked,
-                        deviceHealth = deviceHealth,
-                        usageStats = usageStats,
-                        dailyLimitMinutes = dailyLimitMinutes,
-                        installedApps = installedApps,
-                        connectedDevices = connectedDevices,
-                        selectedDeviceId = activeChildDevice?.deviceId,
-                        onSelectDevice = { selectedDeviceId = it },
-                        appInstallAlerts = appInstallAlerts,
-                        onReviewAppInstall = { alertId, pkg, shouldBlock ->
-                            scope.launch {
-                                firestoreManager.reviewAppInstall(email, alertId, pkg, shouldBlock)
-                                val statusMsg = if (shouldBlock) "App blocked on child device!" else "App allowed."
-                                android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        timeExtensionRequests = timeExtensionRequests,
-                        onReviewTimeExtension = { reqId, mins, isApproved ->
-                            scope.launch {
-                                firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
-                                val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
-                                android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        activePairingCode = activePairingCode,
-                        isEmailVerified = isEmailVerified,
-                        onGeneratePairingCode = { generateAndCachePairingCode(true) },
-                        onSendVerificationEmail = onSendVerificationEmail,
-                        onRefreshVerificationStatus = onRefreshVerificationStatus,
-                        onRenameDevice = { devId, newName ->
-                            scope.launch { firestoreManager.updateDeviceNickname(email, devId, newName) }
-                        },
-                        onUnlinkDevice = { devId ->
-                            scope.launch { firestoreManager.unlinkDevice(email, devId) }
-                        },
-                        onRevokeDeviceAdmin = { devId ->
-                            scope.launch {
-                                firestoreManager.sendDeviceCommand(email, devId, "REVOKE_ADMIN")
-                                android.widget.Toast.makeText(context, "Command sent to revoke Device Admin on child phone", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        quickFocusPreset = quickFocusPreset,
-                        onStartQuickFocusPreset = { name, mins ->
-                            scope.launch { firestoreManager.startQuickFocusPreset(email, name, mins) }
-                        },
-                        onStopQuickFocusPreset = {
-                            scope.launch { firestoreManager.stopQuickFocusPreset(email) }
-                        },
-                        onDailyLimitChanged = { newLimit ->
-                            dailyLimitMinutes = newLimit
-                            scope.launch { firestoreManager.updateDailyLimit(email, newLimit) }
-                        },
-                        onRemoteLockChanged = { checked ->
-                            if (isPro) {
-                                scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) }
-                            } else {
-                                proModalFeature = "Instant Remote Lock"
-                            }
-                        },
-                        onRequestPro = { proModalFeature = "Family Guard Pro" }
-                    )
-                1 -> RulesTab(
-                    email = email,
-                    installedApps = installedApps,
-                    blockedApps = blockedApps,
-                    categoryTimeLimits = categoryTimeLimits,
-                    alwaysAllowedApps = alwaysAllowedApps,
-                    blockedWebsites = blockedWebsites,
-                    isForceSafeSearchEnabled = isForceSafeSearchEnabled,
-                    bedtimeSchedule = bedtimeSchedule,
-                    focusSchedule = focusSchedule,
-                    appTimeLimits = appTimeLimits,
-                    usageStats = usageStats,
-                    newWebsiteInput = newWebsiteInput,
-                    onNewWebsiteChanged = { newWebsiteInput = it },
-                    webCategoryPolicy = webCategoryPolicy,
-                    onWebCategoryPolicyChange = { updated ->
-                        webCategoryPolicy = updated
-                        scope.launch { firestoreManager.updateWebCategoryPolicy(email, updated) }
-                    },
-                    onSetLimitClick = { app ->
-                        limitSliderValue = (appTimeLimits[app.packageName] ?: 30).toFloat()
-                        appToSetLimitFor = app
-                    },
-                    firestoreManager = firestoreManager,
-                    scope = scope
-                )
-                2 -> SafetyTab(
-                    email = email,
-                    maxSpeedLimitKmH = maxSpeedLimitKmH,
-                    safeZones = safeZonesList,
-                    geofenceEvents = geofenceEventsList,
-                    onAddSafeZone = { zone ->
-                        scope.launch { firestoreManager.saveSafeZone(email, zone) }
-                    },
-                    onDeleteSafeZone = { zoneId ->
-                        scope.launch { firestoreManager.deleteSafeZone(email, zoneId) }
-                    },
-                    onNavigateToLocation = onNavigateToLocation,
-                    firestoreManager = firestoreManager,
-                    scope = scope
-                )
-                3 -> SurveillanceTab(
-                    isPro = isPro,
-                    email = email,
-                    isLiveStreamingActive = isLiveStreamingActive,
-                    liveScreenFrame = liveScreenFrame,
-                    audioSnippet = audioSnippet,
-                    isAudioPlaying = isAudioPlaying,
-                    onAudioPlayChanged = { isAudioPlaying = it },
-                    smsLogs = smsLogs,
-                    callLogs = callLogs,
-                    bullyingSensitivity = bullyingSensitivity,
-                    bullyingAlertsList = bullyingAlertsList,
-                    onRequestPro = { feature -> proModalFeature = feature },
-                    firestoreManager = firestoreManager,
-                    scope = scope
-                )
-                4 -> AnalyticsTab(
-                    isPro = isPro,
-                    email = email,
-                    pinInput = pinInput,
-                    onPinInputChanged = { pinInput = it },
-                    selectedRangeDays = selectedRangeDays,
-                    onRangeDaysSelected = { selectedRangeDays = it },
-                    rangeUsageStats = rangeUsageStats,
-                    choresList = choresList,
-                    newChoreTitle = newChoreTitle,
-                    onChoreTitleChanged = { newChoreTitle = it },
-                    newChoreBonusMins = newChoreBonusMins,
-                    onChoreBonusMinsChanged = { newChoreBonusMins = it },
-                    wellbeingStreak = wellbeingStreak,
-                    dailyLimitMinutes = dailyLimitMinutes,
-                    usageStats = usageStats,
-                    installedApps = installedApps,
-                    onRequestPro = { feature -> proModalFeature = feature },
-                    firestoreManager = firestoreManager,
-                    scope = scope,
-                    onSignOut = onSignOut,
-                    onNavigateBack = onNavigateBack
-                )
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (selectedTab) {
+                        0 -> OverviewTab(
+                            email = email,
+                            isPro = isPro,
+                            isRemoteLocked = isRemoteLocked,
+                            deviceHealth = deviceHealth,
+                            usageStats = usageStats,
+                            dailyLimitMinutes = dailyLimitMinutes,
+                            installedApps = installedApps,
+                            connectedDevices = connectedDevices,
+                            selectedDeviceId = activeChildDevice?.deviceId,
+                            onSelectDevice = { selectedDeviceId = it },
+                            appInstallAlerts = appInstallAlerts,
+                            onReviewAppInstall = { alertId, pkg, shouldBlock ->
+                                scope.launch {
+                                    firestoreManager.reviewAppInstall(email, alertId, pkg, shouldBlock)
+                                    val statusMsg = if (shouldBlock) "App blocked on child device!" else "App allowed."
+                                    android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            timeExtensionRequests = timeExtensionRequests,
+                            onReviewTimeExtension = { reqId, mins, isApproved ->
+                                scope.launch {
+                                    firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
+                                    val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
+                                    android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            activePairingCode = activePairingCode,
+                            isEmailVerified = isEmailVerified,
+                            onGeneratePairingCode = { generateAndCachePairingCode(true) },
+                            onSendVerificationEmail = onSendVerificationEmail,
+                            onRefreshVerificationStatus = onRefreshVerificationStatus,
+                            onRenameDevice = { devId, newName ->
+                                scope.launch { firestoreManager.updateDeviceNickname(email, devId, newName) }
+                            },
+                            onUnlinkDevice = { devId ->
+                                scope.launch { firestoreManager.unlinkDevice(email, devId) }
+                            },
+                            onRevokeDeviceAdmin = { devId ->
+                                scope.launch {
+                                    firestoreManager.sendDeviceCommand(email, devId, "REVOKE_ADMIN")
+                                    android.widget.Toast.makeText(context, "Command sent to revoke Device Admin on child phone", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            quickFocusPreset = quickFocusPreset,
+                            onStartQuickFocusPreset = { name, mins ->
+                                scope.launch { firestoreManager.startQuickFocusPreset(email, name, mins) }
+                            },
+                            onStopQuickFocusPreset = {
+                                scope.launch { firestoreManager.stopQuickFocusPreset(email) }
+                            },
+                            onDailyLimitChanged = { newLimit ->
+                                dailyLimitMinutes = newLimit
+                                scope.launch { firestoreManager.updateDailyLimit(email, newLimit) }
+                            },
+                            onRemoteLockChanged = { checked ->
+                                if (isPro) {
+                                    scope.launch { firestoreManager.updateRemoteLockStatus(email, checked) }
+                                } else {
+                                    proModalFeature = "Instant Remote Lock"
+                                }
+                            },
+                            onRequestPro = { proModalFeature = "Family Guard Pro" },
+                            requestedSubTab = overviewRequestedSubTab,
+                            onSubTabConsumed = { overviewRequestedSubTab = null }
+                        )
+                        1 -> RulesTab(
+                            email = email,
+                            installedApps = installedApps,
+                            blockedApps = blockedApps,
+                            categoryTimeLimits = categoryTimeLimits,
+                            alwaysAllowedApps = alwaysAllowedApps,
+                            blockedWebsites = blockedWebsites,
+                            isForceSafeSearchEnabled = isForceSafeSearchEnabled,
+                            bedtimeSchedule = bedtimeSchedule,
+                            focusSchedule = focusSchedule,
+                            appTimeLimits = appTimeLimits,
+                            usageStats = usageStats,
+                            newWebsiteInput = newWebsiteInput,
+                            onNewWebsiteChanged = { newWebsiteInput = it },
+                            webCategoryPolicy = webCategoryPolicy,
+                            onWebCategoryPolicyChange = { updated ->
+                                webCategoryPolicy = updated
+                                scope.launch { firestoreManager.updateWebCategoryPolicy(email, updated) }
+                            },
+                            onSetLimitClick = { app ->
+                                limitSliderValue = (appTimeLimits[app.packageName] ?: 30).toFloat()
+                                appToSetLimitFor = app
+                            },
+                            firestoreManager = firestoreManager,
+                            scope = scope
+                        )
+                        2 -> SafetyTab(
+                            email = email,
+                            maxSpeedLimitKmH = maxSpeedLimitKmH,
+                            safeZones = safeZonesList,
+                            geofenceEvents = geofenceEventsList,
+                            onAddSafeZone = { zone ->
+                                scope.launch { firestoreManager.saveSafeZone(email, zone) }
+                            },
+                            onDeleteSafeZone = { zoneId ->
+                                scope.launch { firestoreManager.deleteSafeZone(email, zoneId) }
+                            },
+                            onNavigateToLocation = onNavigateToLocation,
+                            firestoreManager = firestoreManager,
+                            scope = scope
+                        )
+                        3 -> SurveillanceTab(
+                            isPro = isPro,
+                            email = email,
+                            isLiveStreamingActive = isLiveStreamingActive,
+                            liveScreenFrame = liveScreenFrame,
+                            audioSnippet = audioSnippet,
+                            isAudioPlaying = isAudioPlaying,
+                            onAudioPlayChanged = { isAudioPlaying = it },
+                            smsLogs = smsLogs,
+                            callLogs = callLogs,
+                            bullyingSensitivity = bullyingSensitivity,
+                            bullyingAlertsList = bullyingAlertsList,
+                            onRequestPro = { feature -> proModalFeature = feature },
+                            firestoreManager = firestoreManager,
+                            scope = scope
+                        )
+                        4 -> AnalyticsTab(
+                            isPro = isPro,
+                            email = email,
+                            pinInput = pinInput,
+                            onPinInputChanged = { pinInput = it },
+                            selectedRangeDays = selectedRangeDays,
+                            onRangeDaysSelected = { selectedRangeDays = it },
+                            rangeUsageStats = rangeUsageStats,
+                            choresList = choresList,
+                            newChoreTitle = newChoreTitle,
+                            onChoreTitleChanged = { newChoreTitle = it },
+                            newChoreBonusMins = newChoreBonusMins,
+                            onChoreBonusMinsChanged = { newChoreBonusMins = it },
+                            wellbeingStreak = wellbeingStreak,
+                            dailyLimitMinutes = dailyLimitMinutes,
+                            usageStats = usageStats,
+                            installedApps = installedApps,
+                            onRequestPro = { feature -> proModalFeature = feature },
+                            firestoreManager = firestoreManager,
+                            scope = scope,
+                            onSignOut = onSignOut,
+                            onNavigateBack = onNavigateBack
+                        )
+                    }
+                }
             }
         }
     }
-}
 
     // Pro Upgrade Modal
     if (proModalFeature != null) {
@@ -859,26 +879,35 @@ fun DashboardContent(
                         Icon(Icons.Rounded.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text("Daily Limit: ${app.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Daily Limit: ${app.name}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("Set maximum daily usage time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = "Set maximum daily usage time",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             },
             text = {
-                Column {
-                    PremiumTimeAllowanceControl(
-                        minutes = limitSliderValue.toInt(),
-                        onMinutesChanged = { limitSliderValue = it.toFloat() },
-                        minMinutes = 15,
-                        maxMinutes = 240,
-                        presets = listOf(15, 30, 45, 60, 90, 120)
-                    )
-                }
+                PremiumTimeAllowanceControl(
+                    minutes = limitSliderValue.toInt(),
+                    onMinutesChanged = { limitSliderValue = it.toFloat() },
+                    minMinutes = 15,
+                    maxMinutes = 240,
+                    presets = listOf(15, 30, 45, 60, 90, 120)
+                )
             },
             confirmButton = {
-                Button(
+                CompactActionButton(
+                    text = "Save Limit",
                     onClick = {
                         val updatedLimits = appTimeLimits.toMutableMap()
                         updatedLimits[app.packageName] = limitSliderValue.toInt()
@@ -886,28 +915,19 @@ fun DashboardContent(
                             firestoreManager.updateAppTimeLimits(email, updatedLimits)
                             appToSetLimitFor = null
                         }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text("Save Limit")
-                }
+                    }
+                )
             },
             dismissButton = {
-                OutlinedButton(
-                    onClick = { appToSetLimitFor = null },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Cancel")
-                }
+                CompactOutlinedButton(
+                    text = "Cancel",
+                    onClick = { appToSetLimitFor = null }
+                )
             }
         )
     }
 
-    // Floating Menu Parent Command Sheet
+    // Unified Parent Preferences & Command Sheet
     if (showParentMenuSheet) {
         ModalBottomSheet(
             onDismissRequest = { showParentMenuSheet = false },
@@ -918,36 +938,80 @@ fun DashboardContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                        ) {
-                            Icon(Icons.Rounded.DashboardCustomize, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("Parent Command Menu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            Text(email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
-                        }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Icon(Icons.Rounded.DashboardCustomize, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Parent Preferences",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = email,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     IconButton(onClick = { showParentMenuSheet = false }) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close")
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Appearance, Language & Region row
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
+                            ThemeSelectorPill(
+                                currentTheme = currentTheme,
+                                onClick = {
+                                    showParentMenuSheet = false
+                                    onOpenThemePicker()
+                                }
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CountryBadge(countryInfo = countryInfo)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            LanguageSelectorDropdown()
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Quick Device Management Card
                 if (activeChildDevice != null) {
@@ -963,7 +1027,10 @@ fun DashboardContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
@@ -972,24 +1039,32 @@ fun DashboardContent(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        activeChildDevice.deviceName.ifBlank { "Child Device" },
+                                        text = activeChildDevice.deviceName.ifBlank { "Child Device" },
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 1,
-                                        softWrap = false
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Text(
-                                    if (activeChildDevice.isOnline()) "Online" else "Away",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (activeChildDevice.isOnline()) BrandEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                                Spacer(modifier = Modifier.width(8.dp))
+                                StatusPillBadge(
+                                    text = if (activeChildDevice.isOnline()) "Online" else "Away",
+                                    containerColor = if (activeChildDevice.isOnline()) BrandEmeraldContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = if (activeChildDevice.isOnline()) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CompactOutlinedButton(
+                                    text = "Release",
+                                    icon = Icons.Rounded.LinkOff,
+                                    contentColor = BrandRose,
+                                    borderColor = BrandRose.copy(alpha = 0.5f),
                                     onClick = {
                                         showParentMenuSheet = false
                                         scope.launch {
@@ -997,36 +1072,26 @@ fun DashboardContent(
                                             android.widget.Toast.makeText(context, "Device released from supervision.", android.widget.Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandRose),
-                                    border = BorderStroke(1.dp, BrandRose.copy(alpha = 0.5f)),
-                                    modifier = Modifier.weight(1f).height(40.dp)
-                                ) {
-                                    Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Release Device", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                                }
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                                Button(
+                                CompactActionButton(
+                                    text = "Pair New",
+                                    icon = Icons.Rounded.AddLink,
                                     onClick = {
                                         showParentMenuSheet = false
                                         selectedTab = 0
+                                        overviewRequestedSubTab = 1
                                         generateAndCachePairingCode(false)
                                     },
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.weight(1f).height(40.dp)
-                                ) {
-                                    Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Pair New", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                                }
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                 }
 
-                // Quick Remote Controls
                 Text("QUICK CONTROLS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -1044,8 +1109,9 @@ fun DashboardContent(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Instant Device Lock", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Remotely freeze all child screens immediately", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Remotely freeze child screens immediately", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            Spacer(modifier = Modifier.width(10.dp))
                             Switch(
                                 checked = isRemoteLocked,
                                 onCheckedChange = { checked ->
@@ -1062,9 +1128,10 @@ fun DashboardContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Force SafeSearch & Web Filter", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text("Force SafeSearch", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                 Text("Enforce strict adult content filtering", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            Spacer(modifier = Modifier.width(10.dp))
                             Switch(
                                 checked = isForceSafeSearchEnabled,
                                 onCheckedChange = { checked ->
@@ -1075,25 +1142,19 @@ fun DashboardContent(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Sign Out
-                OutlinedButton(
+                CompactOutlinedButton(
+                    text = "Sign Out",
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    contentColor = MaterialTheme.colorScheme.error,
+                    borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
                     onClick = {
                         showParentMenuSheet = false
                         onSignOut()
                     },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Sign Out", fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

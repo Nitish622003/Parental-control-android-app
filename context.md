@@ -3,7 +3,7 @@
 > **Target Audience**: Any AI Agent, Developer, or Reviewer working on this codebase.  
 > **Last Updated**: November 2026  
 > **Status**: Active, Tested & Verified on Physical Device (`Samsung Galaxy F12 / SM-F127G`).  
-> **Test Suite**: 105/105 Unit Tests Passing (`:app:testDebugUnitTest`).
+> **Test Suite**: 106/106 Unit Tests Passing (`:app:testDebugUnitTest`).
 
 ---
 
@@ -112,7 +112,9 @@ All application source code resides under `app/src/main/java/com/example/myappli
 The parent dashboard is composed of clean, modular files under `app/src/main/java/com/example/myapplication/`:
 
 - **[ParentDashboardScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ParentDashboardScreen.kt)**:
-  - High-level coordinator with top app bar, floating frosted glass bottom navigation bar, sub-header device switcher bar (`DeviceSelectorDropdown`), auth state gate, and `BillingManager` integration for seamless Play Store checkout.
+  - Single unified `Scaffold` coordinator with consolidated glass top bar (`DeviceSelectorDropdown`, live status pill, Theme trigger, and unified Preferences/Quick-Controls bottom sheet), floating frosted glass bottom navigation bar (5 tabs), auth state gate, and `BillingManager` integration.
+- **[GuardianUiComponents.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ui/components/GuardianUiComponents.kt)**:
+  - Shared 360dp-safe Compose UI primitive library (`GuardianCard`, `GuardianSectionHeader`, `StatusPillBadge`, `SegmentedTabBar`, `OptionPillRow`, `CompactActionButton`, `CompactOutlinedButton`, `KeyValueInfoRow`, `EqualHeightMetricRow` / `MetricStatTile`, `EmptyStatePanel`) eliminating text clipping, crowded filter chips, and mismatched card heights.
 - **[DeviceSelectorDropdown.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DeviceSelectorDropdown.kt)**:
   - Microservice-style isolated UI component for multi-child device switching. Shows active child name with country flag, live online/offline color indicator, battery level, network type, and a direct "Pair New Device..." trigger.
 - **[AppInstallApprovalCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AppInstallApprovalCard.kt)**:
@@ -122,7 +124,7 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
 - **[WebCategoryFilterCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterCard.kt)**:
   - Micro-component providing 1-tap toggles for zero-cost on-device domain category blocking (Adult, Gambling, Social Media, Gaming).
 - **[SafeZoneManagerCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafeZoneManagerCard.kt)**:
-  - Geofence safe zone management with real worldwide address search via Android `Geocoder(context).getFromLocationName()`, 1-tap "Use My Current Location (Home Shortcut)" GPS fix, adjustable radius (100m–2km), Google Maps preview, and transition logs.
+  - Geofence safe zone management with a spacious `ModalBottomSheet` creation workflow, real worldwide address search via Android `Geocoder(context).getFromLocationName()`, 1-tap "Use My Current Location (Home Shortcut)" GPS fix, adjustable radius (`OptionPillRow`: 100m–2km), Google Maps preview, and transition logs.
 - **[DailyWellbeingDigestCard.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DailyWellbeingDigestCard.kt)**:
   - Micro-component rendering daily digital wellbeing digests with 1-tap system share sheet triggers.
 - **[WebCategoryFilterEngine.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/WebCategoryFilterEngine.kt)**:
@@ -130,27 +132,23 @@ The parent dashboard is composed of clean, modular files under `app/src/main/jav
 - **[BatteryOptimizationHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/BatteryOptimizationHelper.kt)**:
   - Utility requesting OEM battery optimization whitelist (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) so child companion service survives Samsung/Xiaomi/Oppo aggressive task-killers.
 - **[LoginSection.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/LoginSection.kt)**:
-  - Dedicated authentication UI component for email/password sign-in and Google Sign-In.
+  - Keyboard-safe (`verticalScroll` + `imePadding`) authentication UI component for email/password sign-in and Google Sign-In.
 - **[ProUpgradeModal.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ProUpgradeModal.kt)**:
-  - Regional Purchasing Power Parity (PPP) upgrade dialog with selectable Monthly and Annual plan chips and real Google Play Billing integration.
+  - Regional Purchasing Power Parity (PPP) `ModalBottomSheet` with equal-height selectable Monthly and Annual plan cards and real Google Play Billing integration.
 - **[ChildDeviceDetailModal.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ChildDeviceDetailModal.kt)**:
-  - Dialog modal displaying detailed hardware specs (Model, OS version, API level, app version, **Hardware Country (Verified)**), real-time battery & network telemetry, protection module status indicators, active **"Revoke Access"** Device Admin button, device nickname editing, and unlinking.
+  - `ModalBottomSheet` displaying detailed hardware specs (Model, OS version, API level, app version, **Hardware Country (Verified)**), equal-height battery & network telemetry tiles, protection module status indicators, active **"Revoke Access"** Device Admin button, device nickname editing, and unlinking.
 - **[DeviceInfoHelper.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/DeviceInfoHelper.kt)**:
   - Hardware, OS, battery, network, app version, and country info collector utility for child companion nodes.
 - **[OverviewTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/OverviewTab.kt)**:
-  - **Tab 0**:
-    - **Email Verification Banner**: Warns unverified parents and provides "Resend Email" and "I Have Verified" actions.
-    - **6-Digit Pairing Code Card**: Generates and persistently caches 6-digit pairing codes with one-time generation logic, copy button, and countdown timer.
-    - **Connected Child Devices Fleet Carousel**: Shows paired devices with country flag (`🇮🇳 Alex's Phone`), real-time online/offline status dots, hardware info, and detail inspection modals.
-    - Live protection badge; live battery/Wi-Fi health card; circular SVG/Canvas screen-time usage ring gauge; tactile time allowance control; Instant Remote Lock switch card; Active App & Pulse bento card; and Pro subscription upgrade banner.
+  - **Tab 0** — Fragmented via `SegmentedTabBar` into **Overview** (pending inbox alerts, live protection & telemetry bar, illuminated screen-time ring gauge + tactile allowance control, Instant Remote Lock, Quick Focus presets, Active App & Pulse, Top Apps, Membership tier) and **Devices** (6-digit pairing code card + connected child fleet cards).
 - **[RulesTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/RulesTab.kt)**:
-  - **Tab 1**: Category Allowances with steppers and live progress bars, Bedtime Mode schedule card with start/end time pickers, Study Focus Mode, Forced SafeSearch toggle, domain blacklist URL input/chips, and Installed Apps Manager with search filter and custom quotas.
+  - **Tab 1** — Fragmented via `SegmentedTabBar` into **Apps** (searchable installed apps manager & custom quotas), **Schedules** (category allowances, bedtime schedule, study focus mode with circular day pills), and **Web Filter** (Forced SafeSearch, domain blacklist, zero-cost category filter).
 - **[SafetyTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SafetyTab.kt)**:
-  - **Tab 2**: Real-time GPS location banner that launches `LocationTrackerScreen`, Geofence safe zones card, and Driving & Speed Safety tactile speed threshold stepper.
+  - **Tab 2** — Fragmented via `SegmentedTabBar` into **Safe Zones** (`SafeZoneManagerCard`) and **GPS & Speed** (live map launcher & overspeed threshold stepper with `OptionPillRow` presets).
 - **[SurveillanceTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/SurveillanceTab.kt)**:
-  - **Tab 3**: Live screen streaming snapshot viewer, 10-second ambient audio recording trigger with integrated `MediaPlayer` playback, Cyberbullying watchdog with sensitivity filter chips, Remote Siren / Find Device trigger, and telephony logs.
+  - **Tab 3** — Fragmented via `SegmentedTabBar` into **Live Tools** (live screen streaming/snapshots, 10-second ambient audio check-in & playback, Remote Siren) and **Alerts & Logs** (cyberbullying watchdog with `OptionPillRow` sensitivity selector & telephony call/SMS logs).
 - **[AnalyticsTab.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/AnalyticsTab.kt)**:
-  - **Tab 4**: Multi-day historical usage bar chart, PDF and CSV report exporters via `ActivityReportExporter`, Chores for Minutes task board, Wellbeing streaks & trophies, 4-digit Parent Security PIN configuration, and Sign Out.
+  - **Tab 4** — Fragmented via `SegmentedTabBar` into **Wellbeing** (daily digest, multi-day bar chart, PDF/CSV export, equal-height streaks), **Chores** (task board & bonus approvals), and **Account** (4-digit Parent Security PIN & Sign Out).
 
 ### 4.4 Child Companion Node & Background Services
 - **[ChildSetupScreen.kt](file:///D:/android_Project/app/src/main/java/com/example/myapplication/ChildSetupScreen.kt)**:
@@ -244,7 +242,7 @@ Run all unit tests via Gradle:
 ```bash
 ./gradlew testDebugUnitTest
 ```
-*(All 105 unit tests pass with 0 failures).*
+*(All 106 unit tests pass with 0 failures).*
 
 ---
 

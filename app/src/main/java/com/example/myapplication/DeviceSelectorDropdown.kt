@@ -149,7 +149,10 @@ fun DeviceSelectorDropdown(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(7.dp)
@@ -157,7 +160,7 @@ fun DeviceSelectorDropdown(
                                         .background(devDotColor)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     val titleWithFlag = if (dev.countryFlag.isNotBlank()) {
                                         "${dev.countryFlag} ${dev.deviceName.ifBlank { "Child Device" }}"
                                     } else {
@@ -168,7 +171,6 @@ fun DeviceSelectorDropdown(
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
-                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -176,13 +178,13 @@ fun DeviceSelectorDropdown(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
                             if (isSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = "Active",

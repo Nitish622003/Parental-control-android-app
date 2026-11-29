@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,8 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.*
 import com.example.myapplication.ui.theme.LocalGlassTokens
@@ -34,18 +33,15 @@ fun LocationTrackerScreen(
     val firestoreManager = remember { FirestoreManager() }
     val tokens = LocalGlassTokens.current
 
-    // State
     val childLocation by firestoreManager.getLocationFlow(familyId).collectAsState(initial = null)
     val geofences by firestoreManager.getGeofencesFlow(familyId).collectAsState(initial = emptyList())
 
-    // Map State
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 2f)
     }
 
     val scope = rememberCoroutineScope()
 
-    // Auto-center map on child when location updates
     LaunchedEffect(childLocation) {
         childLocation?.let { (lat, lng, _) ->
             val latLng = LatLng(lat, lng)
@@ -60,11 +56,19 @@ fun LocationTrackerScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Live GPS & Geofencing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Live GPS & Geofencing",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = if (childLocation != null) "Signal Active • ${childLocation!!.third} km/h" else "Connecting to satellite...",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -106,7 +110,6 @@ fun LocationTrackerScreen(
                     }
                 }
             ) {
-                // Draw Child Location Marker
                 childLocation?.let { (lat, lng, speed) ->
                     Marker(
                         state = MarkerState(position = LatLng(lat, lng)),
@@ -115,7 +118,6 @@ fun LocationTrackerScreen(
                     )
                 }
 
-                // Draw Geofence Circles
                 val primaryColor = MaterialTheme.colorScheme.primary
                 geofences.forEach { fence ->
                     Circle(
@@ -133,7 +135,6 @@ fun LocationTrackerScreen(
                 }
             }
 
-            // Recenter Floating Action Button
             FloatingActionButton(
                 onClick = {
                     childLocation?.let { (lat, lng, _) ->
@@ -151,7 +152,6 @@ fun LocationTrackerScreen(
                 Icon(Icons.Rounded.MyLocation, contentDescription = "Recenter")
             }
 
-            // Floating Tip Card at Bottom
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -167,7 +167,7 @@ fun LocationTrackerScreen(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     ) {
@@ -185,6 +185,7 @@ fun LocationTrackerScreen(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Long-press anywhere on the map to place a 100m safe zone perimeter.",
                             style = MaterialTheme.typography.bodySmall,

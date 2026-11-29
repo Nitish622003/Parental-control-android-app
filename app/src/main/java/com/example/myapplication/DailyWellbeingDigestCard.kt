@@ -1,23 +1,20 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.components.CompactOutlinedButton
+import com.example.myapplication.ui.components.GuardianCard
+import com.example.myapplication.ui.components.GuardianSectionHeader
+import com.example.myapplication.ui.components.KeyValueInfoRow
+import com.example.myapplication.ui.components.StatusPillBadge
 import com.example.myapplication.ui.theme.*
-import com.example.myapplication.ui.theme.LocalGlassTokens
 
 /**
  * Micro-component: DailyWellbeingDigestCard
@@ -40,124 +37,58 @@ fun DailyWellbeingDigestCard(
         streakDays = streakDays
     )
 
-    val tokens = LocalGlassTokens.current
+    GuardianCard(modifier = modifier) {
+        GuardianSectionHeader(
+            title = "Daily Wellbeing Summary",
+            subtitle = "Automated digest for today",
+            icon = Icons.Rounded.Summarize,
+            iconTint = BrandEmerald,
+            iconContainerColor = BrandEmeraldContainer,
+            trailing = {
+                StatusPillBadge(
+                    text = if (digest.bedtimeGoalAchieved) "Goal Met" else "Over Limit",
+                    containerColor = if (digest.bedtimeGoalAchieved) BrandEmeraldContainer else BrandAmberContainer,
+                    contentColor = if (digest.bedtimeGoalAchieved) BrandOnEmeraldContainer else BrandOnAmberContainer
+                )
+            }
+        )
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .glassCard(tokens)
-            .innerHighlight()
-    ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(BrandEmeraldContainer)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Summarize,
-                            contentDescription = null,
-                            tint = BrandEmerald,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Daily Wellbeing Summary",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Automated digest for today",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (digest.bedtimeGoalAchieved) BrandEmeraldContainer else BrandAmberContainer
-                ) {
-                    Text(
-                        text = if (digest.bedtimeGoalAchieved) "Goal Met" else "Over Limit",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (digest.bedtimeGoalAchieved) BrandOnEmeraldContainer else BrandOnAmberContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                KeyValueInfoRow(
+                    label = "Active Screen Time",
+                    value = "${digest.totalMinutesUsed / 60}h ${digest.totalMinutesUsed % 60}m / ${digest.dailyQuotaMinutes / 60}h ${digest.dailyQuotaMinutes % 60}m"
+                )
+                if (digest.topAppMinutes > 0) {
+                    KeyValueInfoRow(
+                        label = "Most Used App",
+                        value = "${digest.topApp} (${digest.topAppMinutes}m)"
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Active Screen Time:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            text = "${digest.totalMinutesUsed / 60}h ${digest.totalMinutesUsed % 60}m / ${digest.dailyQuotaMinutes / 60}h ${digest.dailyQuotaMinutes % 60}m",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    if (digest.topAppMinutes > 0) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Most Used Application:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                text = "${digest.topApp} (${digest.topAppMinutes}m)",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Consistency Streak:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            text = "${digest.streakDays} Days Under Limit",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = BrandEmerald
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            OutlinedButton(
-                onClick = { DailyWellbeingDigestService.shareSummary(context, digest.summaryText) },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(44.dp)
-            ) {
-                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share Daily Summary via App", style = MaterialTheme.typography.labelMedium)
+                KeyValueInfoRow(
+                    label = "Consistency Streak",
+                    value = "${digest.streakDays} Days Under Limit",
+                    valueColor = BrandEmerald
+                )
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        CompactOutlinedButton(
+            text = "Share Daily Summary",
+            icon = Icons.Rounded.Share,
+            onClick = { DailyWellbeingDigestService.shareSummary(context, digest.summaryText) },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,9 +27,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.components.CompactActionButton
+import com.example.myapplication.ui.components.CompactOutlinedButton
+import com.example.myapplication.ui.components.GuardianCard
+import com.example.myapplication.ui.components.GuardianSectionHeader
+import com.example.myapplication.ui.components.OptionPillRow
+import com.example.myapplication.ui.components.SegmentedTabBar
+import com.example.myapplication.ui.components.StatusPillBadge
 import com.example.myapplication.ui.theme.*
-import com.example.myapplication.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -53,495 +61,480 @@ fun SurveillanceTab(
     scope: CoroutineScope
 ) {
     val context = LocalContext.current
-    val tokens = LocalGlassTokens.current
     val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    var subTab by rememberSaveable { mutableIntStateOf(0) }
 
-    LazyColumn(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Live Screen Stream Card
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(tokens)
-                    .innerHighlight()
+        Spacer(modifier = Modifier.height(12.dp))
+        SegmentedTabBar(
+            tabs = listOf("Live Tools", "Alerts & Logs"),
+            selectedIndex = subTab,
+            onTabSelected = { subTab = it },
+            badgeCounts = if (bullyingAlertsList.isNotEmpty()) mapOf(1 to bullyingAlertsList.size) else emptyMap()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (subTab == 0) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Screen View & Stream", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                // Live Screen Stream Card
+                item {
+                    GuardianCard {
+                        GuardianSectionHeader(
+                            title = "Screen View & Stream",
+                            subtitle = "Capture snapshot or stream child display",
+                            icon = Icons.Rounded.Videocam,
+                            trailing = if (isLiveStreamingActive) {
+                                {
+                                    StatusPillBadge(
+                                        text = "LIVE",
+                                        containerColor = BrandRose,
+                                        contentColor = Color.White,
+                                        leadingDotColor = Color.White
+                                    )
+                                }
+                            } else null
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CompactOutlinedButton(
+                                text = "Snapshot",
+                                icon = Icons.Rounded.CameraAlt,
+                                onClick = {
+                                    if (isPro) scope.launch { firestoreManager.requestQuickScreenshot(email) }
+                                    else onRequestPro("Live Screen Snapshot")
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            CompactActionButton(
+                                text = if (isLiveStreamingActive) "Stop Feed" else "Live Stream",
+                                icon = if (isLiveStreamingActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                containerColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                contentColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
+                                onClick = {
+                                    if (isPro) {
+                                        val nextState = !isLiveStreamingActive
+                                        scope.launch { firestoreManager.setLiveStreamActive(email, nextState) }
+                                    } else {
+                                        onRequestPro("Real-time Screen Streaming")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                        if (isLiveStreamingActive) {
-                            Surface(shape = RoundedCornerShape(10.dp), color = BrandRose) {
-                                Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color.White))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("LIVE", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+
+                        if (liveScreenFrame != null) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            val (base64Frame, timestamp) = liveScreenFrame
+                            val secondsAgo = ((System.currentTimeMillis() - timestamp) / 1000).coerceAtLeast(0)
+
+                            val decodedBitmap = remember(base64Frame) {
+                                try {
+                                    val bytes = Base64.decode(base64Frame, Base64.DEFAULT)
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(220.dp)
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    if (decodedBitmap != null) {
+                                        Image(
+                                            bitmap = decodedBitmap.asImageBitmap(),
+                                            contentDescription = "Child Screen Frame",
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        Surface(
+                                            color = Color.Black.copy(alpha = 0.65f),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(8.dp)
+                                        ) {
+                                            Text(
+                                                text = "${secondsAgo}s ago",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Text("Waiting for screen frame...", style = MaterialTheme.typography.bodySmall)
+                                    }
                                 }
                             }
                         }
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                // Ambient Audio Check-In Card
+                item {
+                    var isAudioRequesting by remember { mutableStateOf(false) }
 
-                    Text(
-                        text = "Capture a real-time snapshot or stream child phone display",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    GuardianCard {
+                        GuardianSectionHeader(
+                            title = "Ambient Audio Check-In",
+                            subtitle = "Record a 10-second ambient clip from child mic",
+                            icon = Icons.Rounded.Mic,
+                            iconTint = MaterialTheme.colorScheme.secondary,
+                            iconContainerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                if (isPro) scope.launch { firestoreManager.requestQuickScreenshot(email) }
-                                else onRequestPro("Live Screen Snapshot")
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f).height(42.dp)
-                        ) {
-                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Snapshot", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
-                        }
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Button(
                             onClick = {
                                 if (isPro) {
-                                    val nextState = !isLiveStreamingActive
-                                    scope.launch { firestoreManager.setLiveStreamActive(email, nextState) }
-                                } else {
-                                    onRequestPro("Real-time Screen Streaming")
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                contentColor = if (isLiveStreamingActive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
-                            ),
-                            modifier = Modifier.weight(1f).height(42.dp)
-                        ) {
-                            Icon(if (isLiveStreamingActive) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (isLiveStreamingActive) "Stop Feed" else "Live Stream", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-
-                    if (liveScreenFrame != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        val (base64Frame, timestamp) = liveScreenFrame
-                        val secondsAgo = ((System.currentTimeMillis() - timestamp) / 1000).coerceAtLeast(0)
-
-                        val decodedBitmap = remember(base64Frame) {
-                            try {
-                                val bytes = Base64.decode(base64Frame, Base64.DEFAULT)
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            } catch (e: Exception) {
-                                null
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth().height(220.dp)
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                if (decodedBitmap != null) {
-                                    Image(
-                                        bitmap = decodedBitmap.asImageBitmap(),
-                                        contentDescription = "Child Screen Frame",
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                    Surface(
-                                        color = Color.Black.copy(alpha = 0.65f),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "${secondsAgo}s ago",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
+                                    isAudioRequesting = true
+                                    scope.launch {
+                                        firestoreManager.requestAudioCheckIn(email)
+                                        isAudioRequesting = false
                                     }
                                 } else {
-                                    Text("Waiting for screen frame...", style = MaterialTheme.typography.bodySmall)
+                                    onRequestPro("Ambient Audio Recording")
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Ambient Audio Check-In Card
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(tokens)
-                    .innerHighlight()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Ambient Audio Check-In", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text("Record a 10-second ambient audio clip from the child microphone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    var isAudioRequesting by remember { mutableStateOf(false) }
-
-                    Button(
-                        onClick = {
-                            if (isPro) {
-                                isAudioRequesting = true
-                                scope.launch {
-                                    firestoreManager.requestAudioCheckIn(email)
-                                    isAudioRequesting = false
-                                }
-                            } else {
-                                onRequestPro("Ambient Audio Recording")
-                            }
-                        },
-                        enabled = !isAudioRequesting,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        ),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
-                    ) {
-                        if (isAudioRequesting) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
-                        } else {
-                            Icon(Icons.Rounded.Hearing, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Record 10s Audio Clip", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-
-                    if (audioSnippet != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        val (base64M4a, timestamp) = audioSnippet
-                        val minsAgo = ((System.currentTimeMillis() - timestamp) / (1000 * 60)).coerceAtLeast(0)
-
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
+                            },
+                            enabled = !isAudioRequesting,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            if (isAudioRequesting) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                            } else {
+                                Icon(Icons.Rounded.Hearing, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Record 10s Audio Clip", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+
+                        if (audioSnippet != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            val (base64M4a, timestamp) = audioSnippet
+                            val minsAgo = ((System.currentTimeMillis() - timestamp) / (1000 * 60)).coerceAtLeast(0)
+
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Audio Recording Ready", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                                    Text("Captured $minsAgo mins ago", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-
-                                Button(
-                                    onClick = {
-                                        try {
-                                            val bytes = Base64.decode(base64M4a, Base64.DEFAULT)
-                                            val tempFile = java.io.File(context.cacheDir, "play_checkin.m4a")
-                                            tempFile.writeBytes(bytes)
-
-                                            val player = android.media.MediaPlayer()
-                                            player.setDataSource(tempFile.absolutePath)
-                                            player.prepare()
-                                            player.start()
-                                            onAudioPlayChanged(true)
-                                            player.setOnCompletionListener {
-                                                onAudioPlayChanged(false)
-                                                player.release()
-                                            }
-                                        } catch (e: Exception) {
-                                            Log.e("ParentDashboard", "Error playing audio", e)
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BrandEmerald)
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(if (isAudioPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (isAudioPlaying) "Playing" else "Play", style = MaterialTheme.typography.labelSmall)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Audio Recording Ready", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                        Text("Captured $minsAgo mins ago", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    CompactActionButton(
+                                        text = if (isAudioPlaying) "Playing" else "Play",
+                                        icon = if (isAudioPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                        containerColor = BrandEmerald,
+                                        contentColor = Color.White,
+                                        onClick = {
+                                            try {
+                                                val bytes = Base64.decode(base64M4a, Base64.DEFAULT)
+                                                val tempFile = java.io.File(context.cacheDir, "play_checkin.m4a")
+                                                tempFile.writeBytes(bytes)
+
+                                                val player = android.media.MediaPlayer()
+                                                player.setDataSource(tempFile.absolutePath)
+                                                player.prepare()
+                                                player.start()
+                                                onAudioPlayChanged(true)
+                                                player.setOnCompletionListener {
+                                                    onAudioPlayChanged(false)
+                                                    player.release()
+                                                }
+                                            } catch (e: Exception) {
+                                                Log.e("ParentDashboard", "Error playing audio", e)
+                                            }
+                                        }
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        // Remote Child Device Finder / Siren Card
-        item {
-            var isRingingDevice by remember { mutableStateOf(false) }
+                // Remote Child Device Finder / Siren Card
+                item {
+                    var isRingingDevice by remember { mutableStateOf(false) }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(tokens)
-                    .innerHighlight()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = BrandAmber, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Find Device / Remote Siren", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        }
+                    GuardianCard {
+                        GuardianSectionHeader(
+                            title = "Find Device / Remote Siren",
+                            subtitle = "Play full-volume alert siren even on Silent mode",
+                            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                            iconTint = BrandAmber,
+                            iconContainerColor = BrandAmberContainer,
+                            trailing = if (isRingingDevice) {
+                                {
+                                    StatusPillBadge(
+                                        text = "RINGING",
+                                        containerColor = BrandRoseContainer,
+                                        contentColor = BrandOnRoseContainer
+                                    )
+                                }
+                            } else null
+                        )
 
-                        if (isRingingDevice) {
-                            Surface(shape = RoundedCornerShape(8.dp), color = BrandRose.copy(alpha = 0.15f)) {
-                                Text(
-                                    "RINGING",
-                                    color = BrandRose,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CompactActionButton(
+                                text = "Ring Siren",
+                                icon = Icons.Rounded.RingVolume,
+                                enabled = !isRingingDevice,
+                                containerColor = BrandAmber,
+                                contentColor = Color.White,
+                                onClick = {
+                                    isRingingDevice = true
+                                    scope.launch { firestoreManager.requestRingChildDevice(email) }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            if (isRingingDevice) {
+                                CompactOutlinedButton(
+                                    text = "Stop Ringing",
+                                    icon = Icons.AutoMirrored.Rounded.VolumeOff,
+                                    onClick = {
+                                        isRingingDevice = false
+                                        scope.launch { firestoreManager.stopRingChildDevice(email) }
+                                    },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Play a full-volume alert siren on the child's phone even if set to Silent or Vibrate mode.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                isRingingDevice = true
-                                scope.launch {
-                                    firestoreManager.requestRingChildDevice(email)
-                                }
-                            },
-                            enabled = !isRingingDevice,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandAmber),
-                            modifier = Modifier.weight(1f).height(42.dp)
-                        ) {
-                            Icon(Icons.Rounded.RingVolume, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ring Full Volume", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
-                        }
-
-                        if (isRingingDevice) {
-                            OutlinedButton(
-                                onClick = {
-                                    isRingingDevice = false
-                                    scope.launch {
-                                        firestoreManager.stopRingChildDevice(email)
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f).height(42.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Stop Ringing", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
                 }
             }
-        }
-
-        // Anti-Bullying Watchdog Card
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(tokens)
-                    .innerHighlight()
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.GppMaybe, contentDescription = null, tint = BrandRose, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Cyberbullying Watchdog", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (bullyingAlertsList.isNotEmpty()) BrandRoseContainer else BrandEmeraldContainer
-                        ) {
-                            Text(
-                                text = "${bullyingAlertsList.size} Alerts",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (bullyingAlertsList.isNotEmpty()) BrandOnRoseContainer else BrandOnEmeraldContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text("AI analysis checks texts to intercept targeted threats & harassment", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
+                // Anti-Bullying Watchdog Card
+                item {
                     var currentSensitivity by remember(bullyingSensitivity) { mutableStateOf(bullyingSensitivity) }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("STRICT" to "Strict", "BALANCED" to "Balanced", "SEVERE_ONLY" to "Severe Only").forEach { (mode, label) ->
-                            FilterChip(
-                                selected = currentSensitivity == mode,
-                                onClick = {
-                                    currentSensitivity = mode
-                                    scope.launch { firestoreManager.updateBullyingSensitivity(email, mode) }
-                                },
-                                label = { Text(label, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
 
-                    if (bullyingAlertsList.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        bullyingAlertsList.take(4).forEach { alert ->
-                            Surface(
-                                color = if (alert.severity == "HIGH") BrandRoseContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("From: ${alert.sender}", fontWeight = FontWeight.Bold, color = if (alert.severity == "HIGH") BrandOnRoseContainer else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
-                                        Text(dateFormat.format(Date(alert.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    GuardianCard {
+                        GuardianSectionHeader(
+                            title = "Cyberbullying Watchdog",
+                            subtitle = "AI text analysis flags threats & harassment",
+                            icon = Icons.Rounded.GppMaybe,
+                            iconTint = BrandRose,
+                            iconContainerColor = BrandRoseContainer,
+                            trailing = {
+                                StatusPillBadge(
+                                    text = "${bullyingAlertsList.size} Alerts",
+                                    containerColor = if (bullyingAlertsList.isNotEmpty()) BrandRoseContainer else BrandEmeraldContainer,
+                                    contentColor = if (bullyingAlertsList.isNotEmpty()) BrandOnRoseContainer else BrandOnEmeraldContainer
+                                )
+                            }
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        OptionPillRow(
+                            options = listOf(
+                                "STRICT" to "Strict",
+                                "BALANCED" to "Balanced",
+                                "SEVERE_ONLY" to "Severe"
+                            ),
+                            selectedValue = currentSensitivity,
+                            onSelect = { mode ->
+                                currentSensitivity = mode
+                                scope.launch { firestoreManager.updateBullyingSensitivity(email, mode) }
+                            }
+                        )
+
+                        if (bullyingAlertsList.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                bullyingAlertsList.take(4).forEach { alert ->
+                                    Surface(
+                                        color = if (alert.severity == "HIGH") BrandRoseContainer else MaterialTheme.colorScheme.surfaceContainer,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "From: ${alert.sender}",
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (alert.severity == "HIGH") BrandOnRoseContainer else MaterialTheme.colorScheme.onSurface,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = dateFormat.format(Date(alert.timestamp)),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.outline,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text("\"${alert.messageSnippet}\"", style = MaterialTheme.typography.bodySmall)
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(alert.category, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = BrandRose)
+                                        }
                                     }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text("\"${alert.messageSnippet}\"", style = MaterialTheme.typography.bodySmall)
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(alert.category, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = BrandRose)
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        // Call & SMS Logs Card
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(tokens)
-                    .innerHighlight()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Calls & SMS Telephony Logs", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
+                // Call & SMS Logs Card
+                item {
+                    GuardianCard {
+                        GuardianSectionHeader(
+                            title = "Calls & SMS Logs",
+                            subtitle = "Audit incoming/outgoing calls and messages",
+                            icon = Icons.Rounded.Phone
+                        )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                    Text("Audit incoming and outgoing phone calls and text messages", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Recent Calls (${callLogs.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text("Recent Calls (${callLogs.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    if (callLogs.isEmpty()) {
-                        Text("No recent calls logged from child device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        callLogs.take(3).forEach { call ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = when (call.type.lowercase()) {
-                                            "incoming" -> Icons.AutoMirrored.Rounded.CallReceived
-                                            "outgoing" -> Icons.AutoMirrored.Rounded.CallMade
-                                            else -> Icons.AutoMirrored.Rounded.CallMissed
-                                        },
-                                        contentDescription = null,
-                                        tint = if (call.type.lowercase() == "missed") BrandRose else BrandEmerald,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Column {
-                                        Text(call.number, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                                        Text("${call.type} • ${call.durationSec}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        if (callLogs.isEmpty()) {
+                            Text("No recent calls logged from child device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                callLogs.take(4).forEach { call ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = when (call.type.lowercase()) {
+                                                "incoming" -> Icons.AutoMirrored.Rounded.CallReceived
+                                                "outgoing" -> Icons.AutoMirrored.Rounded.CallMade
+                                                else -> Icons.AutoMirrored.Rounded.CallMissed
+                                            },
+                                            contentDescription = null,
+                                            tint = if (call.type.lowercase() == "missed") BrandRose else BrandEmerald,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = call.number,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${call.type} • ${call.durationSec}s",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = dateFormat.format(Date(call.timestamp)),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.outline,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                 }
-                                Text(dateFormat.format(Date(call.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                    Text("Recent SMS Messages (${smsLogs.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(4.dp))
+                        Text("Recent SMS Messages (${smsLogs.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    if (smsLogs.isEmpty()) {
-                        Text("No recent text messages logged from child device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        smsLogs.take(3).forEach { sms ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(sms.sender, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                                        Text(dateFormat.format(Date(sms.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        if (smsLogs.isEmpty()) {
+                            Text("No recent text messages logged from child device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                smsLogs.take(4).forEach { sms ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = sms.sender,
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = dateFormat.format(Date(sms.timestamp)),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.outline,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(sms.body, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
                                     }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(sms.body, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                                 }
                             }
                         }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.Check
@@ -52,16 +53,15 @@ class MainActivity : ComponentActivity() {
             var currentFps by remember { mutableIntStateOf(PrefsManager.getParticleFps(this@MainActivity)) }
 
             MyApplicationTheme(themeMode = currentTheme, particleFps = currentFps) {
-                Scaffold(
+                Surface(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = MaterialTheme.colorScheme.background
-                ) { innerPadding ->
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     var currentScreen by rememberSaveable { mutableStateOf("role_selection") }
 
                     when (currentScreen) {
                         "role_selection" -> {
                             RoleSelectionScreen(
-                                modifier = Modifier.padding(innerPadding),
                                 currentTheme = currentTheme,
                                 currentFps = currentFps,
                                 onThemeSelected = { newTheme ->
@@ -144,135 +144,145 @@ fun RoleSelectionScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-        // Top Bar Controls (Theme Picker Pill, Country Badge & Language Pills)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThemeSelectorPill(
-                currentTheme = currentTheme,
-                onClick = { showThemePicker = true }
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CountryBadge(countryInfo = countryInfo)
-                Spacer(modifier = Modifier.width(6.dp))
-                LanguageSelectorDropdown()
-            }
-        }
-
-        // Center Hero Content
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Glowing Shield Emblem with Ambient Backlight
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(108.dp)
-                    .ambientGlow(
-                        color = tokens.heroGlowColor,
-                        alpha = 0.22f,
-                        radius = 160f
-                    )
+            // Top Bar Controls (Theme Picker Pill, Country Badge & Language Pills)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Outer subtle glass ring
-                Box(
-                    modifier = Modifier
-                        .size(108.dp)
-                        .clip(CircleShape)
-                        .background(tokens.heroGlowColor.copy(alpha = 0.08f))
-                )
-                // Middle accent ring
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(86.dp)
-                        .clip(CircleShape)
-                        .background(tokens.accentGradient)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Security,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(46.dp)
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    ThemeSelectorPill(
+                        currentTheme = currentTheme,
+                        onClick = { showThemePicker = true }
                     )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CountryBadge(countryInfo = countryInfo)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    LanguageSelectorDropdown()
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            // Center Hero Content
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Glowing Shield Emblem with Ambient Backlight
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(100.dp)
+                        .ambientGlow(
+                            color = tokens.heroGlowColor,
+                            alpha = 0.22f,
+                            radius = 150f
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(CircleShape)
+                            .background(tokens.heroGlowColor.copy(alpha = 0.08f))
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(tokens.accentGradient)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(42.dp)
+                        )
+                    }
+                }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-            Text(
-                text = stringResource(R.string.welcome_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+                Text(
+                    text = stringResource(R.string.welcome_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
 
-            Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Parent Option — Ultra-Premium Glass Card
-            RoleCard(
-                title = stringResource(R.string.role_parent),
-                subtitle = "Control Center",
-                description = stringResource(R.string.role_parent_desc),
-                icon = Icons.Rounded.SupervisorAccount,
-                accentColor = MaterialTheme.colorScheme.primary,
-                tokens = tokens,
-                onClick = { onRoleSelected("Parent") }
-            )
+                Text(
+                    text = stringResource(R.string.welcome_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-            // Child Option — Ultra-Premium Glass Card
-            RoleCard(
-                title = stringResource(R.string.role_child),
-                subtitle = "Companion Node",
-                description = stringResource(R.string.role_child_desc),
-                icon = Icons.Rounded.ChildCare,
-                accentColor = MaterialTheme.colorScheme.secondary,
-                tokens = tokens,
-                onClick = { onRoleSelected("Child") }
-            )
+                // Parent Option — Ultra-Premium Glass Card
+                RoleCard(
+                    title = stringResource(R.string.role_parent),
+                    subtitle = "Control Center",
+                    description = stringResource(R.string.role_parent_desc),
+                    icon = Icons.Rounded.SupervisorAccount,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    tokens = tokens,
+                    onClick = { onRoleSelected("Parent") }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Child Option — Ultra-Premium Glass Card
+                RoleCard(
+                    title = stringResource(R.string.role_child),
+                    subtitle = "Companion Node",
+                    description = stringResource(R.string.role_child_desc),
+                    icon = Icons.Rounded.ChildCare,
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    tokens = tokens,
+                    onClick = { onRoleSelected("Child") }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Bottom Security Assurance
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "End-to-End Encrypted & Zero-Cloud Private",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-
-        // Bottom Security Assurance
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .padding(bottom = 12.dp)
-                .fillMaxWidth()
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(13.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "End-to-End Encrypted & Zero-Cloud Private",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-    }
 
     // Modal Theme Switcher Sheet
     if (showThemePicker) {
@@ -520,38 +530,42 @@ fun RoleCard(
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = accentColor.copy(alpha = 0.14f)
+                ) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = subtitle.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        fontSize = 9.5.sp,
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = accentColor.copy(alpha = 0.12f),
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    ) {
-                        Text(
-                            text = subtitle.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            fontSize = 9.sp,
-                            letterSpacing = 0.5.sp
-                        )
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     lineHeight = 19.sp
                 )
             }

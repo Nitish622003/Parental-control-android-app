@@ -1,21 +1,19 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.components.GuardianCard
+import com.example.myapplication.ui.components.GuardianSectionHeader
+import com.example.myapplication.ui.components.StatusPillBadge
 import com.example.myapplication.ui.theme.*
-import com.example.myapplication.ui.theme.LocalGlassTokens
 
 /**
  * Micro-component: WebCategoryFilterCard
@@ -29,100 +27,64 @@ fun WebCategoryFilterCard(
     onPolicyChange: (FirestoreManager.WebCategoryPolicy) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalGlassTokens.current
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .glassCard(tokens)
-            .innerHighlight()
-    ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FilterAlt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Web Category Filters",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Automated on-device blocking",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = BrandEmeraldContainer
-                ) {
-                    Text(
-                        text = "Zero Cloud Latency",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandOnEmeraldContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
+    GuardianCard(modifier = modifier) {
+        GuardianSectionHeader(
+            title = "Web Category Filters",
+            subtitle = "Automated on-device URL blocking",
+            icon = Icons.Rounded.FilterAlt,
+            trailing = {
+                StatusPillBadge(
+                    text = "On-Device",
+                    containerColor = BrandEmeraldContainer,
+                    contentColor = BrandOnEmeraldContainer
+                )
             }
+        )
 
-            Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            CategoryToggleRow(
-                label = "Adult & Explicit Content",
-                description = "Blocks pornography, adult forums, and explicit search results.",
-                isChecked = policy.blockAdult,
-                onCheckedChange = { onPolicyChange(policy.copy(blockAdult = it)) }
-            )
+        CategoryToggleRow(
+            label = "Adult & Explicit Content",
+            description = "Blocks pornography, adult forums, and explicit search results.",
+            isChecked = policy.blockAdult,
+            onCheckedChange = { onPolicyChange(policy.copy(blockAdult = it)) }
+        )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 12.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
 
-            CategoryToggleRow(
-                label = "Gambling & Betting Sites",
-                description = "Blocks online casinos, sports betting, lottery, and slots.",
-                isChecked = policy.blockGambling,
-                onCheckedChange = { onPolicyChange(policy.copy(blockGambling = it)) }
-            )
+        CategoryToggleRow(
+            label = "Gambling & Betting Sites",
+            description = "Blocks online casinos, sports betting, lottery, and slots.",
+            isChecked = policy.blockGambling,
+            onCheckedChange = { onPolicyChange(policy.copy(blockGambling = it)) }
+        )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 12.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
 
-            CategoryToggleRow(
-                label = "Social Media in Browser",
-                description = "Blocks web access to Instagram, TikTok, Reddit, and X.",
-                isChecked = policy.blockSocialMedia,
-                onCheckedChange = { onPolicyChange(policy.copy(blockSocialMedia = it)) }
-            )
+        CategoryToggleRow(
+            label = "Social Media in Browser",
+            description = "Blocks web access to Instagram, TikTok, Reddit, and X.",
+            isChecked = policy.blockSocialMedia,
+            onCheckedChange = { onPolicyChange(policy.copy(blockSocialMedia = it)) }
+        )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 12.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
 
-            CategoryToggleRow(
-                label = "Web Games & Distractions",
-                description = "Blocks browser mini-games (Poki, CrazyGames, Krunker).",
-                isChecked = policy.blockGaming,
-                onCheckedChange = { onPolicyChange(policy.copy(blockGaming = it)) }
-            )
-        }
+        CategoryToggleRow(
+            label = "Web Games & Distractions",
+            description = "Blocks browser mini-games (Poki, CrazyGames, Krunker).",
+            isChecked = policy.blockGaming,
+            onCheckedChange = { onPolicyChange(policy.copy(blockGaming = it)) }
+        )
     }
 }
 
@@ -139,9 +101,18 @@ private fun CategoryToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Switch(
