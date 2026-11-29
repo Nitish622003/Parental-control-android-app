@@ -300,4 +300,23 @@ class PolicyEvaluatorTest {
         assertFalse(PolicyEvaluator.isUnfilteredSearchQuery("https://en.wikipedia.org/wiki/Kotlin"))
         assertFalse(PolicyEvaluator.isUnfilteredSearchQuery(""))
     }
+
+    @Test
+    fun testPreLimitWarningLevels() {
+        val plenty = PolicyEvaluator.evaluatePreLimitWarning(usedMinutes = 40, dailyLimitMinutes = 120)
+        assertEquals(PolicyEvaluator.PreLimitWarningLevel.NONE, plenty.level)
+        assertEquals(80, plenty.remainingMinutes)
+
+        val approaching = PolicyEvaluator.evaluatePreLimitWarning(usedMinutes = 105, dailyLimitMinutes = 120)
+        assertEquals(PolicyEvaluator.PreLimitWarningLevel.APPROACHING_15M, approaching.level)
+        assertEquals(15, approaching.remainingMinutes)
+
+        val critical = PolicyEvaluator.evaluatePreLimitWarning(usedMinutes = 116, dailyLimitMinutes = 120)
+        assertEquals(PolicyEvaluator.PreLimitWarningLevel.CRITICAL_5M, critical.level)
+        assertEquals(4, critical.remainingMinutes)
+
+        val exceeded = PolicyEvaluator.evaluatePreLimitWarning(usedMinutes = 125, dailyLimitMinutes = 120)
+        assertEquals(PolicyEvaluator.PreLimitWarningLevel.EXCEEDED, exceeded.level)
+        assertEquals(0, exceeded.remainingMinutes)
+    }
 }

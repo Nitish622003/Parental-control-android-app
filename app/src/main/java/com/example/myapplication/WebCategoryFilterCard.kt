@@ -56,6 +56,18 @@ fun WebCategoryFilterCard(
         )
 
         CategoryToggleRow(
+            label = "18+ Age-Restricted Sites",
+            description = "Blocks non-NSFW 18+ sites (alcohol, vaping, weapons, 18+ dating & chat).",
+            isChecked = policy.blockAge18Plus,
+            onCheckedChange = { onPolicyChange(policy.copy(blockAge18Plus = it)) }
+        )
+
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 12.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+
+        CategoryToggleRow(
             label = "Gambling & Betting Sites",
             description = "Blocks online casinos, sports betting, lottery, and slots.",
             isChecked = policy.blockGambling,

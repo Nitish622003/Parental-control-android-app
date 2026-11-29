@@ -72,6 +72,7 @@ fun ParentDashboardScreen(
     currentFps: Int = 30,
     onThemeChanged: (String) -> Unit = {},
     onFpsChanged: (Int) -> Unit = {},
+    openChatSignal: Int = 0,
     viewModel: AuthViewModel = viewModel()
 ) {
     val authState by viewModel.authState.collectAsState()
@@ -105,7 +106,8 @@ fun ParentDashboardScreen(
                     onNavigateBack()
                 },
                 onNavigateBack = onNavigateBack,
-                onNavigateToLocation = onNavigateToLocation
+                onNavigateToLocation = onNavigateToLocation,
+                openChatSignal = openChatSignal
             )
         }
 
@@ -223,7 +225,8 @@ fun DashboardContent(
     onRefreshVerificationStatus: () -> Unit = {},
     onSignOut: () -> Unit,
     onNavigateBack: () -> Unit,
-    onNavigateToLocation: () -> Unit = {}
+    onNavigateToLocation: () -> Unit = {},
+    openChatSignal: Int = 0
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var overviewRequestedSubTab by remember { mutableStateOf<Int?>(null) }
@@ -286,6 +289,10 @@ fun DashboardContent(
     var safeZonesList by remember { mutableStateOf(listOf<SafeZoneDataService.SafeZone>()) }
     var geofenceEventsList by remember { mutableStateOf(listOf<SafeZoneDataService.GeofenceTransitionEvent>()) }
     var webCategoryPolicy by remember { mutableStateOf(FirestoreManager.WebCategoryPolicy()) }
+    var extensionAutoApprovePolicy by remember { mutableStateOf(TimeExtensionService.ExtensionAutoApprovePolicy()) }
+    var familyMessages by remember { mutableStateOf(listOf<FirestoreManager.FamilyMessage>()) }
+    var showChatSheet by remember { mutableStateOf(false) }
+    var lastSeenChildMsgTime by remember { mutableLongStateOf(0L) }
     var sosStatus by remember { mutableStateOf(FirestoreManager.SosStatus()) }
     var quickFocusPreset by remember { mutableStateOf(FirestoreManager.QuickFocusPreset()) }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
@@ -301,6 +308,29 @@ fun DashboardContent(
     var appToSetLimitFor by remember { mutableStateOf<AppInfo?>(null) }
     var limitSliderValue by remember { mutableStateOf(30f) }
     var showParentMenuSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openChatSignal) {
+        if (openChatSignal > 0) {
+            showChatSheet = true
+        }
+    }
+
+    val unreadChildMessagesCount = remember(familyMessages, lastSeenChildMsgTime) {
+        familyMessages.count {
+            it.senderRole.equals("CHILD", ignoreCase = true) && it.timestamp > lastSeenChildMsgTime
+        }
+    }
+
+    LaunchedEffect(showChatSheet, familyMessages) {
+        if (showChatSheet) {
+            val maxChildTs = familyMessages
+                .filter { it.senderRole.equals("CHILD", ignoreCase = true) }
+                .maxOfOrNull { it.timestamp } ?: 0L
+            if (maxChildTs > lastSeenChildMsgTime) {
+                lastSeenChildMsgTime = maxChildTs
+            }
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -346,7 +376,30 @@ fun DashboardContent(
         launch { firestoreManager.getChoreTasksFlow(email).collect { choresList = it } }
         launch { firestoreManager.getWellbeingStreakFlow(email).collect { wellbeingStreak = it } }
         launch { firestoreManager.getBullyingSensitivityFlow(email).collect { bullyingSensitivity = it } }
-        launch { firestoreManager.getBullyingAlertsFlow(email).collect { bullyingAlertsList = it } }
+        launch {
+            var hydratedBullying = false
+            val seenAlertKeys = mutableSetOf<String>()
+            firestoreManager.getBullyingAlertsFlow(email).collect { alerts ->
+                bullyingAlertsList = alerts
+                if (!hydratedBullying) {
+                    alerts.forEach { seenAlertKeys.add("${it.timestamp}_${it.sender}_${it.category}") }
+                    hydratedBullying = true
+                } else {
+                    alerts.forEach { alert ->
+                        val key = "${alert.timestamp}_${alert.sender}_${alert.category}"
+                        if (seenAlertKeys.add(key)) {
+                            GuardianNotificationHelper.showCriticalAlertNotification(
+                                context = context,
+                                notificationId = ("bully_$key").hashCode(),
+                                title = "Safety Alert: ${alert.category}",
+                                body = "${alert.sender}: ${alert.messageSnippet}",
+                                targetScreen = "parent_dashboard"
+                            )
+                        }
+                    }
+                }
+            }
+        }
         launch { firestoreManager.getSubscriptionStatusFlow(email).collect { userSubscription = it } }
         launch { firestoreManager.getConnectedDevicesFlow(email).collect { connectedDevices = it } }
         launch { firestoreManager.getParentPinFlow(email).collect { pin -> if (pin != null) pinInput = pin } }
@@ -363,12 +416,159 @@ fun DashboardContent(
                 }
             }
         }
-        launch { firestoreManager.getAppInstallAlertsFlow(email).collect { appInstallAlerts = it } }
+        launch {
+            var hydratedAppAlerts = false
+            val seenAppAlertIds = mutableSetOf<String>()
+            firestoreManager.getAppInstallAlertsFlow(email).collect { alerts ->
+                appInstallAlerts = alerts
+                if (!hydratedAppAlerts) {
+                    alerts.forEach { seenAppAlertIds.add(it.id) }
+                    hydratedAppAlerts = true
+                } else {
+                    alerts.filter {
+                        it.actionTaken == "PENDING" && it.isInstall && !seenAppAlertIds.contains(it.id)
+                    }.forEach { alert ->
+                        seenAppAlertIds.add(alert.id)
+                        GuardianNotificationHelper.showFamilyUpdateNotification(
+                            context = context,
+                            notificationId = ("app_${alert.id}").hashCode(),
+                            title = "New App Installed: ${alert.appName}",
+                            body = "Tap to allow or block ${alert.appName} on your child's device.",
+                            targetScreen = "parent_dashboard"
+                        )
+                    }
+                }
+            }
+        }
         launch { firestoreManager.getTimeExtensionRequestsFlow(email).collect { timeExtensionRequests = it } }
         launch { firestoreManager.getSafeZonesFlow(email).collect { safeZonesList = it } }
-        launch { firestoreManager.getGeofenceEventsFlow(email).collect { geofenceEventsList = it } }
+        launch {
+            var hydratedGeo = false
+            val seenGeoIds = mutableSetOf<String>()
+            firestoreManager.getGeofenceEventsFlow(email).collect { events ->
+                geofenceEventsList = events
+                if (!hydratedGeo) {
+                    events.forEach { seenGeoIds.add(it.id) }
+                    hydratedGeo = true
+                } else {
+                    events.filter { !seenGeoIds.contains(it.id) }.forEach { evt ->
+                        seenGeoIds.add(evt.id)
+                        GuardianNotificationHelper.showFamilyUpdateNotification(
+                            context = context,
+                            notificationId = ("geo_${evt.id}").hashCode(),
+                            title = "Safe Zone Update: ${evt.zoneName}",
+                            body = "Child ${evt.transitionType.lowercase()} ${evt.zoneName}.",
+                            targetScreen = "parent_dashboard"
+                        )
+                    }
+                }
+            }
+        }
         launch { firestoreManager.getWebCategoryPolicyFlow(email).collect { webCategoryPolicy = it } }
-        launch { firestoreManager.getSosStatusFlow(email).collect { sosStatus = it } }
+        launch { firestoreManager.getExtensionAutoApprovePolicyFlow(email).collect { extensionAutoApprovePolicy = it } }
+        launch {
+            var hydratedMessages = false
+            val seenMsgIds = mutableSetOf<String>()
+            firestoreManager.getFamilyMessagesFlow(email).collect { messages ->
+                familyMessages = messages
+                if (!hydratedMessages) {
+                    messages.forEach { seenMsgIds.add(it.id) }
+                    lastSeenChildMsgTime = messages
+                        .filter { it.senderRole.equals("CHILD", ignoreCase = true) }
+                        .maxOfOrNull { it.timestamp } ?: 0L
+                    hydratedMessages = true
+                } else {
+                    messages.filter {
+                        it.senderRole.equals("CHILD", ignoreCase = true) && !seenMsgIds.contains(it.id)
+                    }.forEach { msg ->
+                        seenMsgIds.add(msg.id)
+                        val title = if (msg.isUrgent) "Urgent Child Alert" else "Message from ${msg.senderName.ifBlank { "Child" }}"
+                        if (msg.isUrgent) {
+                            GuardianNotificationHelper.showCriticalAlertNotification(
+                                context = context,
+                                notificationId = ("pmsg_${msg.id}").hashCode(),
+                                title = title,
+                                body = msg.text,
+                                targetScreen = "parent_dashboard"
+                            )
+                        } else {
+                            GuardianNotificationHelper.showFamilyUpdateNotification(
+                                context = context,
+                                notificationId = ("pmsg_${msg.id}").hashCode(),
+                                title = title,
+                                body = msg.text,
+                                targetScreen = "parent_dashboard",
+                                openChat = true
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        launch {
+            var hydratedExtensions = false
+            val seenExtIds = mutableSetOf<String>()
+            firestoreManager.getRecentTimeExtensionRequestsFlow(email).collect { requests ->
+                // Reconcile any child-side AUTO_APPROVED requests that still need limit update persisted
+                requests.filter {
+                    it.status == TimeExtensionService.STATUS_AUTO_APPROVED && !it.appliedToLimit
+                }.forEach { req ->
+                    firestoreManager.applyExtensionLimitIncrease(email, req)
+                }
+
+                if (!hydratedExtensions) {
+                    requests.forEach { seenExtIds.add("${it.id}:${it.status}") }
+                    hydratedExtensions = true
+                } else {
+                    requests.forEach { req ->
+                        val key = "${req.id}:${req.status}"
+                        if (!seenExtIds.contains(key)) {
+                            seenExtIds.add(key)
+                            when (req.status) {
+                                TimeExtensionService.STATUS_PENDING -> {
+                                    GuardianNotificationHelper.showFamilyUpdateNotification(
+                                        context = context,
+                                        notificationId = ("pext_${req.id}").hashCode(),
+                                        title = "Time Extension Requested (+${req.requestedMinutes}m)",
+                                        body = "${req.targetDisplayLabel()}: \"${req.reason}\"",
+                                        targetScreen = "parent_dashboard"
+                                    )
+                                }
+                                TimeExtensionService.STATUS_AUTO_APPROVED -> {
+                                    GuardianNotificationHelper.showFamilyUpdateNotification(
+                                        context = context,
+                                        notificationId = ("pext_${req.id}").hashCode(),
+                                        title = "Auto-Approved +${req.requestedMinutes}m",
+                                        body = "${req.targetDisplayLabel()} • Reason: \"${req.reason}\"",
+                                        targetScreen = "parent_dashboard"
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        launch {
+            var lastSosTs = 0L
+            var hydratedSos = false
+            firestoreManager.getSosStatusFlow(email).collect { status ->
+                sosStatus = status
+                if (!hydratedSos) {
+                    lastSosTs = status.timestamp
+                    hydratedSos = true
+                } else if (status.isActive && status.timestamp > lastSosTs) {
+                    lastSosTs = status.timestamp
+                    GuardianNotificationHelper.showCriticalAlertNotification(
+                        context = context,
+                        notificationId = 91100,
+                        title = "EMERGENCY SOS TRIGGERED",
+                        body = "Your child sent an emergency SOS alert. Tap to inspect location.",
+                        targetScreen = "parent_dashboard"
+                    )
+                }
+            }
+        }
         launch { firestoreManager.getQuickFocusPresetFlow(email).collect { quickFocusPreset = it } }
     }
 
@@ -381,9 +581,9 @@ fun DashboardContent(
     }
 
     val isPro = userSubscription.isProActive()
-    val generateAndCachePairingCode: (Boolean) -> Unit = { showToast ->
+    val generateAndCachePairingCode: (Boolean, Boolean) -> Unit = { showToast, forceRegenerate ->
         scope.launch {
-            val code = firestoreManager.generatePairingCode(email)
+            val code = firestoreManager.generatePairingCode(email, forceRegenerate = forceRegenerate)
             if (code != null) {
                 activePairingCode = FirestoreManager.PairingCodeInfo(
                     code = code,
@@ -439,7 +639,7 @@ fun DashboardContent(
                             onPairNewDevice = {
                                 selectedTab = 0
                                 overviewRequestedSubTab = 1
-                                generateAndCachePairingCode(false)
+                                generateAndCachePairingCode(false, false)
                             }
                         )
                     }
@@ -454,6 +654,28 @@ fun DashboardContent(
                             leadingDotColor = if (activeChildDevice.isOnline()) BrandEmerald else MaterialTheme.colorScheme.outline
                         )
                         Spacer(modifier = Modifier.width(4.dp))
+                    }
+
+                    IconButton(
+                        onClick = { showChatSheet = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                if (unreadChildMessagesCount > 0) {
+                                    Badge {
+                                        Text("$unreadChildMessagesCount")
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Forum,
+                                contentDescription = "Family Chat",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     IconButton(
@@ -688,15 +910,19 @@ fun DashboardContent(
                             },
                             timeExtensionRequests = timeExtensionRequests,
                             onReviewTimeExtension = { reqId, mins, isApproved ->
+                                val matchedReq = timeExtensionRequests.find { it.id == reqId }
                                 scope.launch {
-                                    firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved)
+                                    firestoreManager.reviewTimeExtension(email, reqId, mins, isApproved, matchedReq)
                                     val statusMsg = if (isApproved) "+$mins minutes granted!" else "Request denied."
                                     android.widget.Toast.makeText(context, statusMsg, android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             },
+                            latestChildMessage = familyMessages.lastOrNull { it.senderRole.equals("CHILD", ignoreCase = true) },
+                            unreadChildMessagesCount = unreadChildMessagesCount,
+                            onOpenChat = { showChatSheet = true },
                             activePairingCode = activePairingCode,
                             isEmailVerified = isEmailVerified,
-                            onGeneratePairingCode = { generateAndCachePairingCode(true) },
+                            onGeneratePairingCode = { generateAndCachePairingCode(true, true) },
                             onSendVerificationEmail = onSendVerificationEmail,
                             onRefreshVerificationStatus = onRefreshVerificationStatus,
                             onRenameDevice = { devId, newName ->
@@ -751,6 +977,11 @@ fun DashboardContent(
                             onWebCategoryPolicyChange = { updated ->
                                 webCategoryPolicy = updated
                                 scope.launch { firestoreManager.updateWebCategoryPolicy(email, updated) }
+                            },
+                            extensionAutoApprovePolicy = extensionAutoApprovePolicy,
+                            onExtensionAutoApprovePolicyChange = { updated ->
+                                extensionAutoApprovePolicy = updated
+                                scope.launch { firestoreManager.updateExtensionAutoApprovePolicy(email, updated) }
                             },
                             onSetLimitClick = { app ->
                                 limitSliderValue = (appTimeLimits[app.packageName] ?: 30).toFloat()
@@ -1082,7 +1313,7 @@ fun DashboardContent(
                                         showParentMenuSheet = false
                                         selectedTab = 0
                                         overviewRequestedSubTab = 1
-                                        generateAndCachePairingCode(false)
+                                        generateAndCachePairingCode(false, false)
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1154,6 +1385,60 @@ fun DashboardContent(
                         onSignOut()
                     },
                     modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    if (showChatSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showChatSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Parent & Child Chat",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = { showChatSheet = false }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close")
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                FamilyChatPanel(
+                    messages = familyMessages,
+                    viewerRole = "PARENT",
+                    quickChips = listOf(
+                        "On my way",
+                        "Finish homework first",
+                        "Granted extra time",
+                        "Call me when free"
+                    ),
+                    onSendMessage = { text, isUrgent ->
+                        scope.launch {
+                            firestoreManager.sendFamilyMessage(
+                                familyId = email,
+                                senderRole = "PARENT",
+                                senderName = "Parent",
+                                text = text,
+                                isUrgent = isUrgent
+                            )
+                        }
+                    }
                 )
             }
         }

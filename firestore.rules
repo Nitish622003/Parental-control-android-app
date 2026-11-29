@@ -39,6 +39,9 @@ service cloud.firestore {
       match /time_requests/{requestId} {
         allow read, write: if true;
       }
+      match /family_messages/{messageId} {
+        allow read, write: if true;
+      }
       match /geofence_events/{eventId} {
         allow read, write: if true;
       }

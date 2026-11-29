@@ -69,6 +69,11 @@ class AppMonitorService : AccessibilityService() {
     private var ringtonePlayer: android.media.MediaPlayer? = null
     private var sirenTimeoutJob: Job? = null
     private var isMonitoringPaused = false
+    private var unappliedAutoApprovedExtensions = listOf<TimeExtensionService.ExtensionRequest>()
+    private val notifiedMessageIds = mutableSetOf<String>()
+    private val notifiedExtensionDecisions = mutableMapOf<String, String>()
+    private var hasHydratedMessages = false
+    private var hasHydratedExtensions = false
 
     companion object {
         private val BROWSER_PACKAGES = setOf(
@@ -125,7 +130,7 @@ class AppMonitorService : AccessibilityService() {
         registerDeviceHealthReceiver()
         
         val familyId = PrefsManager.getFamilyId(this)
-        if (familyId != null) {
+        if (!familyId.isNullOrBlank()) {
 
             // Sync Installed Apps to Dashboard
             syncInstalledApps(familyId)
@@ -397,13 +402,88 @@ class AppMonitorService : AccessibilityService() {
                     currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
                 }
             }
+
+            // Listen to Recent Extension Requests (for instant auto-approved relief + child notifications)
+            serviceScope.launch {
+                firestoreManager.getRecentTimeExtensionRequestsFlow(familyId).collectLatest { requests ->
+                    val startOfDay = Calendar.getInstance().apply {
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+
+                    unappliedAutoApprovedExtensions = requests.filter {
+                        it.status == TimeExtensionService.STATUS_AUTO_APPROVED &&
+                            !it.appliedToLimit &&
+                            it.timestamp >= startOfDay
+                    }
+
+                    if (!hasHydratedExtensions) {
+                        requests.forEach { notifiedExtensionDecisions[it.id] = it.status }
+                        hasHydratedExtensions = true
+                    } else {
+                        requests.forEach { req ->
+                            val prevStatus = notifiedExtensionDecisions[req.id]
+                            if (prevStatus != req.status && req.status != TimeExtensionService.STATUS_PENDING) {
+                                notifiedExtensionDecisions[req.id] = req.status
+                                val decisionTitle = when (req.status) {
+                                    TimeExtensionService.STATUS_AUTO_APPROVED -> "Extension Auto-Approved"
+                                    TimeExtensionService.STATUS_APPROVED -> "Extension Approved"
+                                    else -> "Extension Request Denied"
+                                }
+                                val decisionBody = if (req.status == TimeExtensionService.STATUS_DENIED) {
+                                    "Your +${req.requestedMinutes}m request for ${req.targetDisplayLabel()} was declined."
+                                } else {
+                                    "+${req.requestedMinutes}m added to ${req.targetDisplayLabel()}."
+                                }
+                                GuardianNotificationHelper.showFamilyUpdateNotification(
+                                    context = this@AppMonitorService,
+                                    notificationId = ("ext_${req.id}").hashCode(),
+                                    title = decisionTitle,
+                                    body = decisionBody,
+                                    targetScreen = "child_setup",
+                                    childTab = 1
+                                )
+                            }
+                        }
+                    }
+                    currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it) }
+                }
+            }
+
+            // Listen to Family Chat for incoming Parent messages
+            serviceScope.launch {
+                firestoreManager.getFamilyMessagesFlow(familyId).collectLatest { messages ->
+                    if (!hasHydratedMessages) {
+                        messages.forEach { notifiedMessageIds.add(it.id) }
+                        hasHydratedMessages = true
+                    } else {
+                        messages.filter {
+                            it.senderRole.equals("PARENT", ignoreCase = true) &&
+                                !notifiedMessageIds.contains(it.id)
+                        }.forEach { msg ->
+                            notifiedMessageIds.add(msg.id)
+                            GuardianNotificationHelper.showFamilyUpdateNotification(
+                                context = this@AppMonitorService,
+                                notificationId = ("msg_${msg.id}").hashCode(),
+                                title = if (msg.isUrgent) "Urgent Message from Parent" else "Message from Parent",
+                                body = msg.text,
+                                targetScreen = "child_setup",
+                                childTab = 2
+                            )
+                        }
+                    }
+                }
+            }
             
-            // Loop to send usage stats and enforce daily limits & bedtime
+            // Loop to send usage stats, send daily pre-alerts, and enforce daily limits & bedtime
             serviceScope.launch {
                 while (true) {
                     val stats = getTodayUsageStats()
                     firestoreManager.updateUsageStats(familyId, stats)
                     evaluateWellbeingBadges(familyId, stats)
+                    checkAndSendDailyPreAlert(stats)
                     currentForegroundPackage?.let { evaluateAndEnforceCurrentApp(it, stats) }
                     delay(60_000) // update every minute
                 }
@@ -627,6 +707,50 @@ class AppMonitorService : AccessibilityService() {
         }
     }
 
+    private fun effectiveDailyLimitWithUnappliedBonus(): Int {
+        val bonus = unappliedAutoApprovedExtensions
+            .filter { it.scope == TimeExtensionService.SCOPE_DAILY_LIMIT }
+            .sumOf { it.requestedMinutes }
+        return dailyLimitMinutes + bonus
+    }
+
+    private fun checkAndSendDailyPreAlert(stats: Map<String, Long>) {
+        val usedMins = stats.values.sum() / (1000 * 60)
+        val effectiveDaily = effectiveDailyLimitWithUnappliedBonus()
+        val warning = PolicyEvaluator.evaluatePreLimitWarning(usedMins, effectiveDaily)
+        val dateKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+        when (warning.level) {
+            PolicyEvaluator.PreLimitWarningLevel.APPROACHING_15M -> {
+                if (!PrefsManager.hasSentPreAlertToday(this, "15m", dateKey)) {
+                    PrefsManager.markPreAlertSentToday(this, "15m", dateKey)
+                    GuardianNotificationHelper.showFamilyUpdateNotification(
+                        context = this,
+                        notificationId = 41015,
+                        title = "${warning.remainingMinutes}m Screen Time Remaining",
+                        body = "You have used ${warning.usedPercent}% of today's allowance. Tap to request an extension with a reason if needed.",
+                        targetScreen = "child_setup",
+                        childTab = 1
+                    )
+                }
+            }
+            PolicyEvaluator.PreLimitWarningLevel.CRITICAL_5M -> {
+                if (!PrefsManager.hasSentPreAlertToday(this, "5m", dateKey)) {
+                    PrefsManager.markPreAlertSentToday(this, "5m", dateKey)
+                    GuardianNotificationHelper.showFamilyUpdateNotification(
+                        context = this,
+                        notificationId = 41005,
+                        title = "Only ${warning.remainingMinutes}m Left Today",
+                        body = "Device locks soon. Tap to ask your parent for extra time before it locks.",
+                        targetScreen = "child_setup",
+                        childTab = 1
+                    )
+                }
+            }
+            else -> Unit
+        }
+    }
+
     private fun evaluateAndEnforceCurrentApp(
         packageName: String,
         stats: Map<String, Long> = getTodayUsageStats()
@@ -643,6 +767,22 @@ class AppMonitorService : AccessibilityService() {
             0L
         }
 
+        val effectiveAppLimits = appTimeLimits.toMutableMap()
+        unappliedAutoApprovedExtensions
+            .filter { it.scope == TimeExtensionService.SCOPE_APP_LIMIT && it.targetPackage.isNotBlank() }
+            .forEach { req ->
+                val base = effectiveAppLimits[req.targetPackage] ?: 30
+                effectiveAppLimits[req.targetPackage] = base + req.requestedMinutes
+            }
+
+        val effectiveCategoryLimits = categoryTimeLimits.toMutableMap()
+        unappliedAutoApprovedExtensions
+            .filter { it.scope == TimeExtensionService.SCOPE_CATEGORY_LIMIT && it.targetCategory.isNotBlank() }
+            .forEach { req ->
+                val base = effectiveCategoryLimits[req.targetCategory] ?: 60
+                effectiveCategoryLimits[req.targetCategory] = base + req.requestedMinutes
+            }
+
         val evaluation = PolicyEvaluator.evaluateAppAccess(
             packageName = packageName,
             appCategory = appCategory,
@@ -655,9 +795,9 @@ class AppMonitorService : AccessibilityService() {
             isBedtime = isCurrentlyBedtime(),
             isFocusTime = isCurrentlyFocusTime(),
             totalScreenTimeMinutes = totalScreenTimeMinutes,
-            dailyLimitMinutes = dailyLimitMinutes,
-            appTimeLimits = appTimeLimits,
-            categoryTimeLimits = categoryTimeLimits,
+            dailyLimitMinutes = effectiveDailyLimitWithUnappliedBonus(),
+            appTimeLimits = effectiveAppLimits,
+            categoryTimeLimits = effectiveCategoryLimits,
             appTimeMinutes = appTimeMinutes,
             categoryTimeMinutes = categoryTimeMinutes
         )
@@ -767,7 +907,8 @@ class AppMonitorService : AccessibilityService() {
                 blockAdult = webCategoryPolicy.blockAdult,
                 blockGambling = webCategoryPolicy.blockGambling,
                 blockSocialMedia = webCategoryPolicy.blockSocialMedia,
-                blockGaming = webCategoryPolicy.blockGaming
+                blockGaming = webCategoryPolicy.blockGaming,
+                blockAge18Plus = webCategoryPolicy.blockAge18Plus
             )
             if (filterResult.isBlocked) {
                 Log.d("AppMonitor", "Blocked Category URL detected (${filterResult.category}): ${filterResult.matchedRule} in $currentBrowserPackage")

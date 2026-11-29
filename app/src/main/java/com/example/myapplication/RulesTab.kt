@@ -54,6 +54,8 @@ fun RulesTab(
     onNewWebsiteChanged: (String) -> Unit,
     webCategoryPolicy: FirestoreManager.WebCategoryPolicy = FirestoreManager.WebCategoryPolicy(),
     onWebCategoryPolicyChange: (FirestoreManager.WebCategoryPolicy) -> Unit = {},
+    extensionAutoApprovePolicy: TimeExtensionService.ExtensionAutoApprovePolicy = TimeExtensionService.ExtensionAutoApprovePolicy(),
+    onExtensionAutoApprovePolicyChange: (TimeExtensionService.ExtensionAutoApprovePolicy) -> Unit = {},
     onSetLimitClick: (AppInfo) -> Unit,
     firestoreManager: FirestoreManager,
     scope: CoroutineScope
@@ -265,7 +267,7 @@ fun RulesTab(
             }
 
             // ============================================================
-            // SUB-TAB 1: SCHEDULES & CATEGORY ALLOWANCES
+            // SUB-TAB 1: SCHEDULES, AUTO-APPROVE & CATEGORY ALLOWANCES
             // ============================================================
             1 -> {
                 LazyColumn(
@@ -273,6 +275,15 @@ fun RulesTab(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
                 ) {
+                    // Auto-Review & Approve Time Extensions
+                    item {
+                        ExtensionAutoApproveCard(
+                            policy = extensionAutoApprovePolicy,
+                            installedApps = installedApps,
+                            onPolicyChange = onExtensionAutoApprovePolicyChange
+                        )
+                    }
+
                     // Category Allowances
                     item {
                         GuardianCard {

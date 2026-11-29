@@ -131,6 +131,89 @@ class MicroservicesAndZeroCostEnginesTest {
     }
 
     @Test
+    fun testWebCategoryFilterEngineAge18PlusNonNsfwSites() {
+        val vapeRes = WebCategoryFilterEngine.evaluateUrl("https://www.juul.com/shop", blockAge18Plus = true)
+        assertTrue(vapeRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.AGE_18_PLUS, vapeRes.category)
+
+        val liquorRes = WebCategoryFilterEngine.evaluateUrl("https://drizly.com/wine", blockAge18Plus = true)
+        assertTrue(liquorRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.AGE_18_PLUS, liquorRes.category)
+
+        val firearmsRes = WebCategoryFilterEngine.evaluateUrl("https://www.budsgunshop.com/catalog", blockAge18Plus = true)
+        assertTrue(firearmsRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.AGE_18_PLUS, firearmsRes.category)
+
+        val datingRes = WebCategoryFilterEngine.evaluateUrl("https://tinder.com", blockAge18Plus = true)
+        assertTrue(datingRes.isBlocked)
+        assertEquals(WebCategoryFilterEngine.Category.AGE_18_PLUS, datingRes.category)
+
+        val allowedWhenDisabled = WebCategoryFilterEngine.evaluateUrl("https://www.totalwine.com", blockAdult = true, blockAge18Plus = false)
+        assertFalse(allowedWhenDisabled.isBlocked)
+    }
+
+    @Test
+    fun testExtensionAutoApprovalPolicyEvaluation() {
+        val policy = TimeExtensionService.ExtensionAutoApprovePolicy(
+            isEnabled = true,
+            maxMinutesPerRequest = 30,
+            maxAutoApprovalsPerDay = 2,
+            allowedReasons = listOf("Homework", "Study"),
+            allowedAppPackages = listOf("com.duolingo"),
+            allowedCategories = listOf("Education"),
+            allowDailyLimitExtensions = true,
+            allowAppExtensions = true,
+            allowCategoryExtensions = true,
+            blockDuringBedtime = true
+        )
+
+        // 1. Valid Homework request -> Auto-Approved
+        val validDaily = TimeExtensionService.ExtensionRequest(
+            requestedMinutes = 15,
+            reason = "Finishing math homework",
+            scope = TimeExtensionService.SCOPE_DAILY_LIMIT
+        )
+        assertTrue(TimeExtensionService.evaluateAutoApproval(validDaily, policy, autoApprovedCountToday = 0, isBedtimeActive = false).shouldAutoApprove)
+
+        // 2. Valid App-specific extension -> Auto-Approved
+        val validApp = TimeExtensionService.ExtensionRequest(
+            requestedMinutes = 30,
+            reason = "Spanish study lesson",
+            scope = TimeExtensionService.SCOPE_APP_LIMIT,
+            targetPackage = "com.duolingo",
+            targetAppName = "Duolingo"
+        )
+        assertTrue(TimeExtensionService.evaluateAutoApproval(validApp, policy, autoApprovedCountToday = 1, isBedtimeActive = false).shouldAutoApprove)
+
+        // 3. Disallowed app -> Requires manual review
+        val wrongApp = validApp.copy(targetPackage = "com.zhiliaoapp.musically", targetAppName = "TikTok")
+        assertFalse(TimeExtensionService.evaluateAutoApproval(wrongApp, policy, autoApprovedCountToday = 0, isBedtimeActive = false).shouldAutoApprove)
+
+        // 4. Disallowed reason -> Requires manual review
+        val wrongReason = validDaily.copy(reason = "Want to play games")
+        assertFalse(TimeExtensionService.evaluateAutoApproval(wrongReason, policy, autoApprovedCountToday = 0, isBedtimeActive = false).shouldAutoApprove)
+
+        // 5. Duration exceeds cap -> Requires manual review
+        val overDuration = validDaily.copy(requestedMinutes = 45)
+        assertFalse(TimeExtensionService.evaluateAutoApproval(overDuration, policy, autoApprovedCountToday = 0, isBedtimeActive = false).shouldAutoApprove)
+
+        // 6. Daily count cap reached -> Requires manual review
+        assertFalse(TimeExtensionService.evaluateAutoApproval(validDaily, policy, autoApprovedCountToday = 2, isBedtimeActive = false).shouldAutoApprove)
+
+        // 7. Bedtime active -> Requires manual review
+        assertFalse(TimeExtensionService.evaluateAutoApproval(validDaily, policy, autoApprovedCountToday = 0, isBedtimeActive = true).shouldAutoApprove)
+
+        // 8. Category/Section scope match
+        val validSection = TimeExtensionService.ExtensionRequest(
+            requestedMinutes = 15,
+            reason = "Study notes",
+            scope = TimeExtensionService.SCOPE_CATEGORY_LIMIT,
+            targetCategory = "Education"
+        )
+        assertTrue(TimeExtensionService.evaluateAutoApproval(validSection, policy, autoApprovedCountToday = 0, isBedtimeActive = false).shouldAutoApprove)
+    }
+
+    @Test
     fun testDailyWellbeingDigestZeroQuotaAndNegativeValues() {
         val digest = DailyWellbeingDigestService.generateSummary(
             usageStats = mapOf("com.bad.app" to -50_000L),

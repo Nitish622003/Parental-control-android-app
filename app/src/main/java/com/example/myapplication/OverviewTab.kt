@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -58,6 +59,9 @@ fun OverviewTab(
     onReviewAppInstall: (String, String, Boolean) -> Unit = { _, _, _ -> },
     timeExtensionRequests: List<TimeExtensionService.ExtensionRequest> = emptyList(),
     onReviewTimeExtension: (String, Int, Boolean) -> Unit = { _, _, _ -> },
+    latestChildMessage: FirestoreManager.FamilyMessage? = null,
+    unreadChildMessagesCount: Int = 0,
+    onOpenChat: () -> Unit = {},
     activePairingCode: FirestoreManager.PairingCodeInfo? = null,
     isEmailVerified: Boolean = true,
     onGeneratePairingCode: () -> Unit = {},
@@ -294,6 +298,49 @@ fun OverviewTab(
                                     onDeny = { onReviewTimeExtension(req.id, req.requestedMinutes, false) }
                                 )
                             }
+                        }
+                    }
+                }
+
+                // Latest Child Message / Quick Chat Preview
+                if (latestChildMessage != null) {
+                    item {
+                        GuardianCard(
+                            cornerRadius = 18.dp,
+                            accentTint = if (latestChildMessage.isUrgent) BrandRose else null,
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            GuardianSectionHeader(
+                                title = if (latestChildMessage.isUrgent) "Urgent Child Message" else "Latest Child Note",
+                                subtitle = latestChildMessage.senderName.ifBlank { "Child Companion" },
+                                icon = Icons.Rounded.Forum,
+                                iconTint = if (latestChildMessage.isUrgent) BrandRose else MaterialTheme.colorScheme.primary,
+                                iconContainerColor = if (latestChildMessage.isUrgent) BrandRoseContainer else MaterialTheme.colorScheme.primaryContainer,
+                                trailing = {
+                                    if (unreadChildMessagesCount > 0) {
+                                        StatusPillBadge(
+                                            text = "$unreadChildMessagesCount new",
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "\"${latestChildMessage.text}\"",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            CompactActionButton(
+                                text = "Open Family Chat & Reply",
+                                icon = Icons.AutoMirrored.Rounded.Chat,
+                                onClick = onOpenChat,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

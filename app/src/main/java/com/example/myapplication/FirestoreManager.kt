@@ -2100,6 +2100,7 @@ class FirestoreManager {
 
     data class WebCategoryPolicy(
         val blockAdult: Boolean = true,
+        val blockAge18Plus: Boolean = true,
         val blockGambling: Boolean = true,
         val blockSocialMedia: Boolean = false,
         val blockGaming: Boolean = false
@@ -2109,6 +2110,7 @@ class FirestoreManager {
         try {
             val data = mapOf(
                 "blockAdultWeb" to policy.blockAdult,
+                "blockAge18PlusWeb" to policy.blockAge18Plus,
                 "blockGamblingWeb" to policy.blockGambling,
                 "blockSocialMediaWeb" to policy.blockSocialMedia,
                 "blockGamingWeb" to policy.blockGaming
@@ -2129,10 +2131,11 @@ class FirestoreManager {
                 }
                 if (snapshot != null && snapshot.exists()) {
                     val adult = snapshot.getBoolean("blockAdultWeb") ?: true
+                    val age18Plus = snapshot.getBoolean("blockAge18PlusWeb") ?: true
                     val gambling = snapshot.getBoolean("blockGamblingWeb") ?: true
                     val social = snapshot.getBoolean("blockSocialMediaWeb") ?: false
                     val gaming = snapshot.getBoolean("blockGamingWeb") ?: false
-                    trySend(WebCategoryPolicy(adult, gambling, social, gaming))
+                    trySend(WebCategoryPolicy(adult, age18Plus, gambling, social, gaming))
                 } else {
                     trySend(WebCategoryPolicy())
                 }
@@ -2234,45 +2237,207 @@ class FirestoreManager {
         awaitClose { subscription.remove() }
     }
 
-    // --- Screen Time Extension Requests ("Ask for 15 More Mins") ---
+    // --- Screen Time Extension Requests & Auto-Approve Policy ---
 
-    suspend fun requestTimeExtension(familyId: String, minutes: Int, reason: String, deviceId: String, deviceName: String) {
+    suspend fun updateExtensionAutoApprovePolicy(
+        familyId: String,
+        policy: TimeExtensionService.ExtensionAutoApprovePolicy
+    ) {
         try {
-            val docRef = rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests").document()
+            val safeId = sanitizeDocId(familyId)
             val data = hashMapOf(
-                "id" to docRef.id,
-                "requestedMinutes" to minutes,
-                "reason" to reason,
-                "timestamp" to System.currentTimeMillis(),
-                "status" to "PENDING",
-                "deviceId" to deviceId,
-                "deviceName" to deviceName
+                "isEnabled" to policy.isEnabled,
+                "maxMinutesPerRequest" to policy.maxMinutesPerRequest,
+                "maxAutoApprovalsPerDay" to policy.maxAutoApprovalsPerDay,
+                "allowedReasons" to policy.allowedReasons,
+                "allowedAppPackages" to policy.allowedAppPackages,
+                "allowedCategories" to policy.allowedCategories,
+                "allowDailyLimitExtensions" to policy.allowDailyLimitExtensions,
+                "allowAppExtensions" to policy.allowAppExtensions,
+                "allowCategoryExtensions" to policy.allowCategoryExtensions,
+                "blockDuringBedtime" to policy.blockDuringBedtime
+            )
+            // Mirror into device/auto_approve_policy so paired child devices can read it reliably
+            rulesCollection.document(safeId).collection("device").document("auto_approve_policy")
+                .set(data, SetOptions.merge()).await()
+            Log.d("FirestoreManager", "Successfully updated extension auto-approve policy")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error updating extension auto-approve policy", e)
+        }
+    }
+
+    fun getExtensionAutoApprovePolicyFlow(familyId: String): Flow<TimeExtensionService.ExtensionAutoApprovePolicy> = callbackFlow {
+        val safeId = sanitizeDocId(familyId)
+        val subscription = rulesCollection.document(safeId)
+            .collection("device").document("auto_approve_policy")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to extension auto-approve policy", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null && snapshot.exists()) {
+                    trySend(parseAutoApprovePolicy(snapshot))
+                } else {
+                    trySend(TimeExtensionService.ExtensionAutoApprovePolicy())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    private fun parseAutoApprovePolicy(doc: com.google.firebase.firestore.DocumentSnapshot): TimeExtensionService.ExtensionAutoApprovePolicy {
+        return TimeExtensionService.ExtensionAutoApprovePolicy(
+            isEnabled = doc.getBoolean("isEnabled") ?: false,
+            maxMinutesPerRequest = doc.getLong("maxMinutesPerRequest")?.toInt() ?: 15,
+            maxAutoApprovalsPerDay = doc.getLong("maxAutoApprovalsPerDay")?.toInt() ?: 2,
+            allowedReasons = if (doc.contains("allowedReasons")) getStringList(doc, "allowedReasons") else listOf("Homework", "Study", "School", "Family Call", "Emergency"),
+            allowedAppPackages = getStringList(doc, "allowedAppPackages"),
+            allowedCategories = if (doc.contains("allowedCategories")) getStringList(doc, "allowedCategories") else listOf("Education"),
+            allowDailyLimitExtensions = doc.getBoolean("allowDailyLimitExtensions") ?: true,
+            allowAppExtensions = doc.getBoolean("allowAppExtensions") ?: true,
+            allowCategoryExtensions = doc.getBoolean("allowCategoryExtensions") ?: true,
+            blockDuringBedtime = doc.getBoolean("blockDuringBedtime") ?: true
+        )
+    }
+
+    private fun parseExtensionRequest(doc: com.google.firebase.firestore.DocumentSnapshot): TimeExtensionService.ExtensionRequest {
+        return TimeExtensionService.ExtensionRequest(
+            id = doc.getString("id") ?: doc.id,
+            requestedMinutes = doc.getLong("requestedMinutes")?.toInt() ?: 15,
+            reason = doc.getString("reason") ?: "Study & Homework",
+            timestamp = doc.getLong("timestamp") ?: 0L,
+            status = doc.getString("status") ?: TimeExtensionService.STATUS_PENDING,
+            deviceId = doc.getString("deviceId") ?: "",
+            deviceName = doc.getString("deviceName") ?: "Child Device",
+            scope = doc.getString("scope") ?: TimeExtensionService.SCOPE_DAILY_LIMIT,
+            targetPackage = doc.getString("targetPackage") ?: "",
+            targetAppName = doc.getString("targetAppName") ?: "",
+            targetCategory = doc.getString("targetCategory") ?: "",
+            autoApproved = doc.getBoolean("autoApproved") ?: false,
+            autoApprovalNote = doc.getString("autoApprovalNote") ?: "",
+            appliedToLimit = doc.getBoolean("appliedToLimit") ?: false
+        )
+    }
+
+    suspend fun requestTimeExtension(
+        familyId: String,
+        minutes: Int,
+        reason: String,
+        deviceId: String,
+        deviceName: String,
+        scope: String = TimeExtensionService.SCOPE_DAILY_LIMIT,
+        targetPackage: String = "",
+        targetAppName: String = "",
+        targetCategory: String = "",
+        isBedtimeActive: Boolean = false
+    ): TimeExtensionService.ExtensionRequest? {
+        return try {
+            val safeId = sanitizeDocId(familyId)
+            val docRef = rulesCollection.document(safeId).collection("time_requests").document()
+            val now = System.currentTimeMillis()
+            val baseRequest = TimeExtensionService.ExtensionRequest(
+                id = docRef.id,
+                requestedMinutes = minutes,
+                reason = reason.trim(),
+                timestamp = now,
+                status = TimeExtensionService.STATUS_PENDING,
+                deviceId = deviceId,
+                deviceName = deviceName,
+                scope = scope,
+                targetPackage = targetPackage,
+                targetAppName = targetAppName,
+                targetCategory = targetCategory
+            )
+
+            // Evaluate Parent's Auto-Review & Approve Policy
+            val policySnap = runCatching {
+                rulesCollection.document(safeId).collection("device").document("auto_approve_policy").get().await()
+            }.getOrNull()
+            val policy = if (policySnap != null && policySnap.exists()) {
+                parseAutoApprovePolicy(policySnap)
+            } else {
+                TimeExtensionService.ExtensionAutoApprovePolicy()
+            }
+
+            val autoApprovedToday = if (policy.isEnabled) {
+                val cal = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, 0)
+                    set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }
+                val startOfDay = cal.timeInMillis
+                runCatching {
+                    rulesCollection.document(safeId).collection("time_requests")
+                        .whereEqualTo("status", TimeExtensionService.STATUS_AUTO_APPROVED)
+                        .get().await()
+                        .documents
+                        .count { (it.getLong("timestamp") ?: 0L) >= startOfDay }
+                }.getOrDefault(0)
+            } else 0
+
+            val decision = TimeExtensionService.evaluateAutoApproval(
+                request = baseRequest,
+                policy = policy,
+                autoApprovedCountToday = autoApprovedToday,
+                isBedtimeActive = isBedtimeActive
+            )
+
+            val finalStatus = if (decision.shouldAutoApprove) {
+                TimeExtensionService.STATUS_AUTO_APPROVED
+            } else {
+                TimeExtensionService.STATUS_PENDING
+            }
+
+            val finalRequest = baseRequest.copy(
+                status = finalStatus,
+                autoApproved = decision.shouldAutoApprove,
+                autoApprovalNote = decision.explanation,
+                appliedToLimit = false
+            )
+
+            val data = hashMapOf(
+                "id" to finalRequest.id,
+                "requestedMinutes" to finalRequest.requestedMinutes,
+                "reason" to finalRequest.reason,
+                "timestamp" to finalRequest.timestamp,
+                "status" to finalRequest.status,
+                "deviceId" to finalRequest.deviceId,
+                "deviceName" to finalRequest.deviceName,
+                "scope" to finalRequest.scope,
+                "targetPackage" to finalRequest.targetPackage,
+                "targetAppName" to finalRequest.targetAppName,
+                "targetCategory" to finalRequest.targetCategory,
+                "autoApproved" to finalRequest.autoApproved,
+                "autoApprovalNote" to finalRequest.autoApprovalNote,
+                "appliedToLimit" to finalRequest.appliedToLimit
             )
             docRef.set(data).await()
-            Log.d("FirestoreManager", "Successfully sent time extension request")
+
+            if (decision.shouldAutoApprove) {
+                // Attempt direct limit update if authorized; Parent Dashboard also reconciles if needed
+                applyExtensionLimitIncrease(safeId, finalRequest)
+            }
+
+            Log.d("FirestoreManager", "Sent time extension request -> ${finalRequest.status}")
+            finalRequest
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error requesting time extension", e)
+            null
         }
     }
 
     fun getTimeExtensionRequestsFlow(familyId: String): Flow<List<TimeExtensionService.ExtensionRequest>> = callbackFlow {
         val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests")
-            .whereEqualTo("status", "PENDING")
+            .whereEqualTo("status", TimeExtensionService.STATUS_PENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.e("FirestoreManager", "Error listening to time requests", error)
                     return@addSnapshotListener
                 }
                 if (snapshot != null) {
-                    val requests = snapshot.documents.mapNotNull { doc ->
-                        val mins = doc.getLong("requestedMinutes")?.toInt() ?: 15
-                        val reason = doc.getString("reason") ?: "Study & Homework"
-                        val time = doc.getLong("timestamp") ?: 0L
-                        val status = doc.getString("status") ?: "PENDING"
-                        val devId = doc.getString("deviceId") ?: ""
-                        val devName = doc.getString("deviceName") ?: "Child Device"
-                        TimeExtensionService.ExtensionRequest(doc.id, mins, reason, time, status, devId, devName)
-                    }
+                    val requests = snapshot.documents
+                        .map { parseExtensionRequest(it) }
+                        .sortedByDescending { it.timestamp }
                     trySend(requests)
                 } else {
                     trySend(emptyList())
@@ -2281,20 +2446,163 @@ class FirestoreManager {
         awaitClose { subscription.remove() }
     }
 
-    suspend fun reviewTimeExtension(familyId: String, requestId: String, minutes: Int, isApproved: Boolean) {
+    fun getRecentTimeExtensionRequestsFlow(familyId: String): Flow<List<TimeExtensionService.ExtensionRequest>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(25)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to recent time requests", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(snapshot.documents.map { parseExtensionRequest(it) })
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun applyExtensionLimitIncrease(
+        familyId: String,
+        request: TimeExtensionService.ExtensionRequest
+    ): Boolean {
+        return try {
+            val safeId = sanitizeDocId(familyId)
+            val rulesDoc = rulesCollection.document(safeId).get().await()
+            when (request.scope) {
+                TimeExtensionService.SCOPE_APP_LIMIT -> {
+                    if (request.targetPackage.isNotBlank()) {
+                        val currentAppLimits = getIntMap(rulesDoc, "appTimeLimits").toMutableMap()
+                        val baseMins = currentAppLimits[request.targetPackage] ?: 30
+                        currentAppLimits[request.targetPackage] = (baseMins + request.requestedMinutes).coerceAtMost(480)
+                        updateAppTimeLimits(safeId, currentAppLimits)
+                    }
+                }
+                TimeExtensionService.SCOPE_CATEGORY_LIMIT -> {
+                    if (request.targetCategory.isNotBlank()) {
+                        val currentCatLimits = getIntMap(rulesDoc, "categoryTimeLimits").toMutableMap()
+                        val baseMins = currentCatLimits[request.targetCategory] ?: 60
+                        currentCatLimits[request.targetCategory] = (baseMins + request.requestedMinutes).coerceAtMost(480)
+                        updateCategoryTimeLimits(safeId, currentCatLimits)
+                    }
+                }
+                else -> {
+                    val currentDaily = (rulesDoc.get("dailyLimitMinutes") as? Number)?.toInt() ?: 120
+                    updateDailyLimit(safeId, (currentDaily + request.requestedMinutes).coerceAtMost(720))
+                }
+            }
+            if (request.id.isNotBlank()) {
+                rulesCollection.document(safeId).collection("time_requests").document(request.id)
+                    .update(mapOf("appliedToLimit" to true)).await()
+            }
+            true
+        } catch (e: Exception) {
+            Log.w("FirestoreManager", "Could not apply extension limit directly yet: ${e.message}")
+            false
+        }
+    }
+
+    suspend fun reviewTimeExtension(
+        familyId: String,
+        requestId: String,
+        minutes: Int,
+        isApproved: Boolean,
+        request: TimeExtensionService.ExtensionRequest? = null
+    ) {
         try {
-            val status = if (isApproved) "APPROVED" else "DENIED"
-            rulesCollection.document(sanitizeDocId(familyId)).collection("time_requests").document(requestId)
+            val safeId = sanitizeDocId(familyId)
+            val status = if (isApproved) TimeExtensionService.STATUS_APPROVED else TimeExtensionService.STATUS_DENIED
+            rulesCollection.document(safeId).collection("time_requests").document(requestId)
                 .update(mapOf("status" to status)).await()
 
             if (isApproved) {
-                val doc = rulesCollection.document(sanitizeDocId(familyId)).get().await()
-                val currentDaily = doc.getLong("dailyLimitMinutes")?.toInt() ?: 120
-                updateDailyLimit(familyId, currentDaily + minutes)
+                val targetReq = request ?: runCatching {
+                    val doc = rulesCollection.document(safeId).collection("time_requests").document(requestId).get().await()
+                    if (doc.exists()) parseExtensionRequest(doc) else null
+                }.getOrNull() ?: TimeExtensionService.ExtensionRequest(
+                    id = requestId,
+                    requestedMinutes = minutes,
+                    scope = TimeExtensionService.SCOPE_DAILY_LIMIT
+                )
+                applyExtensionLimitIncrease(safeId, targetReq)
             }
             Log.d("FirestoreManager", "Successfully reviewed time extension -> $status")
         } catch (e: Exception) {
             Log.e("FirestoreManager", "Error reviewing time extension", e)
         }
+    }
+
+    // --- Parent <-> Child Real-Time Family Chat ---
+
+    data class FamilyMessage(
+        val id: String = "",
+        val senderRole: String = "CHILD", // "CHILD" or "PARENT"
+        val senderName: String = "",
+        val text: String = "",
+        val category: String = "CHAT", // "CHAT", "CHECK_IN", "SYSTEM"
+        val timestamp: Long = 0L,
+        val isUrgent: Boolean = false
+    )
+
+    suspend fun sendFamilyMessage(
+        familyId: String,
+        senderRole: String,
+        senderName: String,
+        text: String,
+        category: String = "CHAT",
+        isUrgent: Boolean = false
+    ) {
+        val cleanText = text.trim()
+        if (cleanText.isBlank()) return
+        try {
+            val safeId = sanitizeDocId(familyId)
+            val docRef = rulesCollection.document(safeId).collection("family_messages").document()
+            val data = hashMapOf(
+                "id" to docRef.id,
+                "senderRole" to senderRole,
+                "senderName" to senderName.ifBlank { if (senderRole == "PARENT") "Parent" else "Child" },
+                "text" to cleanText.take(500),
+                "category" to category,
+                "timestamp" to System.currentTimeMillis(),
+                "isUrgent" to isUrgent
+            )
+            docRef.set(data).await()
+            Log.d("FirestoreManager", "Sent family chat message ($senderRole)")
+        } catch (e: Exception) {
+            Log.e("FirestoreManager", "Error sending family message", e)
+        }
+    }
+
+    fun getFamilyMessagesFlow(familyId: String): Flow<List<FamilyMessage>> = callbackFlow {
+        val subscription = rulesCollection.document(sanitizeDocId(familyId))
+            .collection("family_messages")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.ASCENDING)
+            .limitToLast(60)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("FirestoreManager", "Error listening to family messages", error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val messages = snapshot.documents.mapNotNull { doc ->
+                        val msgText = doc.getString("text") ?: return@mapNotNull null
+                        FamilyMessage(
+                            id = doc.getString("id") ?: doc.id,
+                            senderRole = doc.getString("senderRole") ?: "CHILD",
+                            senderName = doc.getString("senderName") ?: "Family",
+                            text = msgText,
+                            category = doc.getString("category") ?: "CHAT",
+                            timestamp = doc.getLong("timestamp") ?: 0L,
+                            isUrgent = doc.getBoolean("isUrgent") ?: false
+                        )
+                    }
+                    trySend(messages)
+                } else {
+                    trySend(emptyList())
+                }
+            }
+        awaitClose { subscription.remove() }
     }
 }

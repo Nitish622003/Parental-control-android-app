@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,9 +41,19 @@ import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.*
 
 class MainActivity : ComponentActivity() {
+
+    private var deepLinkIntentState by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        deepLinkIntentState = intent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        deepLinkIntentState = intent
         // Anti-screen-scraping & task snapshot leakage protection (OWASP MASVS-STORAGE)
         window.setFlags(
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
@@ -58,6 +69,21 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     var currentScreen by rememberSaveable { mutableStateOf("role_selection") }
+                    var childInitialTab by rememberSaveable { mutableIntStateOf(0) }
+                    var parentOpenChatSignal by remember { mutableIntStateOf(0) }
+
+                    val incomingIntent = deepLinkIntentState
+                    LaunchedEffect(incomingIntent) {
+                        val target = incomingIntent?.getStringExtra(GuardianNotificationHelper.EXTRA_TARGET_SCREEN)
+                        if (!target.isNullOrBlank()) {
+                            currentScreen = target
+                            childInitialTab = incomingIntent.getIntExtra(GuardianNotificationHelper.EXTRA_CHILD_TAB, 0)
+                            if (incomingIntent.getBooleanExtra(GuardianNotificationHelper.EXTRA_OPEN_CHAT, false)) {
+                                parentOpenChatSignal += 1
+                            }
+                            deepLinkIntentState = null
+                        }
+                    }
 
                     when (currentScreen) {
                         "role_selection" -> {
@@ -76,6 +102,7 @@ class MainActivity : ComponentActivity() {
                                     if (role == "Parent") {
                                         currentScreen = "parent_dashboard"
                                     } else if (role == "Child") {
+                                        childInitialTab = 0
                                         currentScreen = "child_setup"
                                     }
                                 }
@@ -94,7 +121,8 @@ class MainActivity : ComponentActivity() {
                                 onFpsChanged = { newFps ->
                                     currentFps = newFps
                                     PrefsManager.saveParticleFps(this@MainActivity, newFps)
-                                }
+                                },
+                                openChatSignal = parentOpenChatSignal
                             )
                         }
                         "child_setup" -> {
@@ -109,7 +137,8 @@ class MainActivity : ComponentActivity() {
                                 onFpsChanged = { newFps ->
                                     currentFps = newFps
                                     PrefsManager.saveParticleFps(this@MainActivity, newFps)
-                                }
+                                },
+                                initialActiveTab = childInitialTab
                             )
                         }
                         "location_tracker" -> {

@@ -189,4 +189,14 @@ object PrefsManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getString("parent_pairing_code_${email.trim().lowercase()}", null)
     }
+
+    fun hasSentPreAlertToday(context: Context, tierKey: String, dateKey: String): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString("pre_alert_$tierKey", null) == dateKey
+    }
+
+    fun markPreAlertSentToday(context: Context, tierKey: String, dateKey: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit { putString("pre_alert_$tierKey", dateKey) }
+    }
 }

@@ -22,8 +22,8 @@ import com.example.myapplication.ui.components.StatusPillBadge
 /**
  * Micro-component: TimeExtensionApprovalCard
  *
- * Prompts parents when a child requests a screen-time extension ("Ask for 15 More Minutes").
- * Allows instant approval (+15m added directly to daily limit) or denial.
+ * Prompts parents when a child requests a screen-time extension for Daily Phone Time,
+ * a specific App, or a Category/Section. Allows instant approval or denial.
  */
 @Composable
 fun TimeExtensionApprovalCard(
@@ -32,6 +32,12 @@ fun TimeExtensionApprovalCard(
     onDeny: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scopeBadgeText = when (request.scope) {
+        TimeExtensionService.SCOPE_APP_LIMIT -> "App: ${request.targetDisplayLabel()}"
+        TimeExtensionService.SCOPE_CATEGORY_LIMIT -> "Section: ${request.targetDisplayLabel()}"
+        else -> "Daily Phone Time"
+    }
+
     GuardianCard(
         modifier = modifier,
         cornerRadius = 18.dp,
@@ -68,7 +74,7 @@ fun TimeExtensionApprovalCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "From ${request.deviceName.ifBlank { "Child Device" }}",
+                    text = "${request.deviceName.ifBlank { "Child Device" }} • $scopeBadgeText",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

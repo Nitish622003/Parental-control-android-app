@@ -26,8 +26,10 @@ object LocaleHelper {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val languageTags = if (languageCode == "id" || languageCode == "in") "id,in" else languageCode
-            context.getSystemService(LocaleManager::class.java)?.applicationLocales =
-                LocaleList.forLanguageTags(languageTags)
+            runCatching {
+                context.getSystemService(LocaleManager::class.java)?.applicationLocales =
+                    LocaleList.forLanguageTags(languageTags)
+            }
             return context
         } else {
             val resources = context.resources
@@ -39,12 +41,16 @@ object LocaleHelper {
     }
 
     fun getCurrentLanguage(context: Context): String {
-        val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_LANG, null)
+        val saved = runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_LANG, null)
+        }.getOrNull()
         if (saved != null) return saved
 
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales
+            val locales = runCatching {
+                context.getSystemService(LocaleManager::class.java)?.applicationLocales
+            }.getOrNull()
             if (locales != null && !locales.isEmpty) {
                 val lang = locales.get(0).language
                 if (lang == "in") "id" else lang

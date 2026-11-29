@@ -14,6 +14,7 @@ object WebCategoryFilterEngine {
 
     enum class Category {
         ADULT,
+        AGE_18_PLUS,
         GAMBLING,
         SOCIAL_MEDIA,
         GAMING,
@@ -37,6 +38,29 @@ object WebCategoryFilterEngine {
         "porn", "xxx", "nude", "naked", "sex", "erotic", "nsfw", "stripclub", "boobs", "hentai"
     )
 
+    // Non-NSFW 18+ age-restricted domains (alcohol, vaping/tobacco/cannabis, weapons, 18+ dating/chat, gore)
+    private val AGE_18_PLUS_DOMAINS = hashSetOf(
+        // Alcohol & liquor delivery
+        "drizly.com", "totalwine.com", "reservebar.com", "wine.com", "flaviar.com",
+        // Vaping, tobacco & cannabis
+        "juul.com", "vuse.com", "elementvape.com", "vaporesso.com", "cigarsinternational.com",
+        "leafly.com", "weedmaps.com", "eaze.com",
+        // Firearms & weapons commerce
+        "budsgunshop.com", "palmettostatearmory.com", "brownells.com", "midwayusa.com",
+        // 18+ dating & unmoderated stranger chat
+        "tinder.com", "bumble.com", "hinge.co", "okcupid.com", "ashleymadison.com",
+        "badoo.com", "grindr.com", "omegle.com", "chatroulette.com",
+        // Extreme shock / gore
+        "kaotic.com", "crazyshit.com", "documentingreality.com"
+    )
+
+    private val AGE_18_PLUS_KEYWORDS = listOf(
+        "vape", "e-cigarette", "nicotine", "liquor", "whiskey", "vodka",
+        "cannabis", "dispensary", "marijuana", "thc", "hookah",
+        "firearms", "ammunition", "gunshop", "buy-guns",
+        "18+chat", "adult-dating", "must-be-18", "over-18-only", "gore-video"
+    )
+
     // Curated gambling & betting domains
     private val GAMBLING_DOMAINS = hashSetOf(
         "bet365.com", "stake.com", "1xbet.com", "pokerstars.com", "draftkings.com",
@@ -51,8 +75,7 @@ object WebCategoryFilterEngine {
     // Curated web social media domains
     private val SOCIAL_MEDIA_DOMAINS = hashSetOf(
         "instagram.com", "tiktok.com", "snapchat.com", "twitter.com", "x.com",
-        "facebook.com", "reddit.com", "threads.net", "pinterest.com", "tumblr.com",
-        "omegle.com", "badoo.com", "tinder.com"
+        "facebook.com", "reddit.com", "threads.net", "pinterest.com", "tumblr.com"
     )
 
     // Curated distracting web gaming domains
@@ -66,7 +89,8 @@ object WebCategoryFilterEngine {
         blockAdult: Boolean = true,
         blockGambling: Boolean = true,
         blockSocialMedia: Boolean = false,
-        blockGaming: Boolean = false
+        blockGaming: Boolean = false,
+        blockAge18Plus: Boolean = true
     ): FilterResult {
         if (url.isBlank()) return FilterResult(false, Category.SAFE, "")
 
@@ -84,7 +108,18 @@ object WebCategoryFilterEngine {
             }
         }
 
-        // 2. Check Gambling Category
+        // 2. Check Non-NSFW 18+ Age-Restricted Category
+        if (blockAge18Plus) {
+            if (matchesDomainList(host, AGE_18_PLUS_DOMAINS)) {
+                return FilterResult(true, Category.AGE_18_PLUS, host)
+            }
+            val matched18Kw = AGE_18_PLUS_KEYWORDS.find { cleanUrl.contains(it) }
+            if (matched18Kw != null) {
+                return FilterResult(true, Category.AGE_18_PLUS, "18+ Keyword: $matched18Kw")
+            }
+        }
+
+        // 3. Check Gambling Category
         if (blockGambling) {
             if (matchesDomainList(host, GAMBLING_DOMAINS)) {
                 return FilterResult(true, Category.GAMBLING, host)
@@ -95,12 +130,12 @@ object WebCategoryFilterEngine {
             }
         }
 
-        // 3. Check Social Media Category
+        // 4. Check Social Media Category
         if (blockSocialMedia && matchesDomainList(host, SOCIAL_MEDIA_DOMAINS)) {
             return FilterResult(true, Category.SOCIAL_MEDIA, host)
         }
 
-        // 4. Check Web Gaming Category
+        // 5. Check Web Gaming Category
         if (blockGaming && matchesDomainList(host, GAMING_DOMAINS)) {
             return FilterResult(true, Category.GAMING, host)
         }

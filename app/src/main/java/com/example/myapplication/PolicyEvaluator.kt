@@ -27,6 +27,47 @@ object PolicyEvaluator {
         val reason: BlockReason = BlockReason.NONE
     )
 
+    enum class PreLimitWarningLevel {
+        NONE,
+        APPROACHING_15M,
+        CRITICAL_5M,
+        EXCEEDED
+    }
+
+    data class PreLimitWarningResult(
+        val level: PreLimitWarningLevel,
+        val remainingMinutes: Int,
+        val usedPercent: Int
+    )
+
+    /**
+     * Evaluates whether the child is approaching their daily screen-time limit
+     * so we can trigger a proactive pre-alert with a chance to ask for an extension.
+     */
+    fun evaluatePreLimitWarning(
+        usedMinutes: Long,
+        dailyLimitMinutes: Int
+    ): PreLimitWarningResult {
+        if (dailyLimitMinutes <= 0) {
+            return PreLimitWarningResult(PreLimitWarningLevel.NONE, 0, 0)
+        }
+        val safeUsed = usedMinutes.coerceAtLeast(0L).toInt()
+        val remaining = (dailyLimitMinutes - safeUsed).coerceAtLeast(0)
+        val percent = ((safeUsed.toFloat() / dailyLimitMinutes.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+        val level = when {
+            safeUsed >= dailyLimitMinutes -> PreLimitWarningLevel.EXCEEDED
+            remaining <= 5 -> PreLimitWarningLevel.CRITICAL_5M
+            remaining <= 15 || percent >= 85 -> PreLimitWarningLevel.APPROACHING_15M
+            else -> PreLimitWarningLevel.NONE
+        }
+        return PreLimitWarningResult(
+            level = level,
+            remainingMinutes = remaining,
+            usedPercent = percent
+        )
+    }
+
     private val DISTRACTING_CATEGORIES = setOf("Games", "Social Media", "Entertainment")
 
     fun isWithinScheduleWindow(

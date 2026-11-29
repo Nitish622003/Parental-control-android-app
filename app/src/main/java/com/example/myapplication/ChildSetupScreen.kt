@@ -14,6 +14,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -65,7 +67,8 @@ fun ChildSetupScreen(
     currentTheme: String = AppThemes.SYSTEM,
     currentFps: Int = 30,
     onThemeChanged: (String) -> Unit = {},
-    onFpsChanged: (Int) -> Unit = {}
+    onFpsChanged: (Int) -> Unit = {},
+    initialActiveTab: Int = 0
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -136,8 +139,24 @@ fun ChildSetupScreen(
         hasContactsPermission = isGranted
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        PrefsManager.setNotificationPermissionAsked(context, true)
+    }
+
     var familyId by remember { mutableStateOf(PrefsManager.getFamilyId(context) ?: "") }
     val deviceId = remember { PrefsManager.getOrCreateDeviceId(context) }
+
+    LaunchedEffect(familyId) {
+        if (familyId.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val isGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (!isGranted && !PrefsManager.hasAskedNotificationPermission(context)) {
+                PrefsManager.setNotificationPermissionAsked(context, true)
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     val countryInfo = remember { CountryDetector.detectCountry(context) }
     var pairingCodeInput by remember { mutableStateOf("") }
@@ -166,8 +185,14 @@ fun ChildSetupScreen(
     var showThemePicker by remember { mutableStateOf(false) }
     var showPreferencesSheet by remember { mutableStateOf(false) }
 
-    var activeChildSubTab by rememberSaveable { mutableIntStateOf(0) }
+    var activeChildSubTab by rememberSaveable { mutableIntStateOf(initialActiveTab.coerceIn(0, 3)) }
     var setupSubTab by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(initialActiveTab) {
+        if (initialActiveTab in 0..3) {
+            activeChildSubTab = initialActiveTab
+        }
+    }
 
     // Listen for remote release/unpair by parent from Parent Dashboard
     LaunchedEffect(familyId) {
@@ -267,25 +292,88 @@ fun ChildSetupScreen(
         ) {
             if (familyId.isNotBlank()) {
                 // ==========================================
-                // CHILD ACTIVE MODE VIEW (FRAGMENTED 3-TAB HUB)
+                // CHILD ACTIVE MODE VIEW (FRAGMENTED 4-TAB HUB)
                 // ==========================================
                 var dailyLimitMinutes by remember { mutableStateOf(120) }
                 var quickFocus by remember { mutableStateOf(FirestoreManager.QuickFocusPreset()) }
                 var bedtimeSchedule by remember { mutableStateOf(FirestoreManager.BedtimeSchedule()) }
                 var appLimits by remember { mutableStateOf(mapOf<String, Int>()) }
+                var categoryLimits by remember { mutableStateOf(mapOf<String, Int>()) }
                 var blockedApps by remember { mutableStateOf(listOf<String>()) }
+                var installedApps by remember { mutableStateOf(listOf<AppInfo>()) }
                 var chores by remember { mutableStateOf(listOf<FirestoreManager.ChoreTask>()) }
                 var wellbeingStreak by remember { mutableStateOf(FirestoreManager.WellbeingStreak()) }
+                var autoApprovePolicy by remember { mutableStateOf(TimeExtensionService.ExtensionAutoApprovePolicy()) }
+                var recentExtensionRequests by remember { mutableStateOf(listOf<TimeExtensionService.ExtensionRequest>()) }
+                var familyMessages by remember { mutableStateOf(listOf<FirestoreManager.FamilyMessage>()) }
+                var lastSeenParentMsgTime by remember { mutableLongStateOf(0L) }
+                var isCheckingInSafe by remember { mutableStateOf(false) }
 
                 LaunchedEffect(familyId) {
                     launch { firestoreManager.getDailyLimitFlow(familyId).collect { dailyLimitMinutes = it } }
                     launch { firestoreManager.getQuickFocusPresetFlow(familyId).collect { quickFocus = it } }
                     launch { firestoreManager.getBedtimeScheduleFlow(familyId).collect { if (it != null) bedtimeSchedule = it } }
                     launch { firestoreManager.getAppTimeLimitsFlow(familyId).collect { appLimits = it } }
+                    launch { firestoreManager.getCategoryTimeLimitsFlow(familyId).collect { categoryLimits = it } }
                     launch { firestoreManager.getBlockedAppsFlow(familyId).collect { blockedApps = it } }
+                    launch { firestoreManager.getInstalledAppsFlow(familyId).collect { installedApps = it } }
                     launch { firestoreManager.getChoreTasksFlow(familyId).collect { chores = it } }
                     launch { firestoreManager.getWellbeingStreakFlow(familyId).collect { wellbeingStreak = it } }
+                    launch { firestoreManager.getExtensionAutoApprovePolicyFlow(familyId).collect { autoApprovePolicy = it } }
+                    launch { firestoreManager.getRecentTimeExtensionRequestsFlow(familyId).collect { recentExtensionRequests = it } }
+                    launch {
+                        var hydrated = false
+                        firestoreManager.getFamilyMessagesFlow(familyId).collect { msgs ->
+                            familyMessages = msgs
+                            if (!hydrated) {
+                                lastSeenParentMsgTime = msgs
+                                    .filter { it.senderRole.equals("PARENT", ignoreCase = true) }
+                                    .maxOfOrNull { it.timestamp } ?: 0L
+                                hydrated = true
+                            }
+                        }
+                    }
                 }
+
+                LaunchedEffect(activeChildSubTab, familyMessages) {
+                    if (activeChildSubTab == 2) {
+                        val maxParentTs = familyMessages
+                            .filter { it.senderRole.equals("PARENT", ignoreCase = true) }
+                            .maxOfOrNull { it.timestamp } ?: 0L
+                        if (maxParentTs > lastSeenParentMsgTime) {
+                            lastSeenParentMsgTime = maxParentTs
+                        }
+                    }
+                }
+
+                val unreadParentMsgs = remember(familyMessages, lastSeenParentMsgTime) {
+                    familyMessages.count {
+                        it.senderRole.equals("PARENT", ignoreCase = true) && it.timestamp > lastSeenParentMsgTime
+                    }
+                }
+                val pendingChoresCount = chores.count { !it.isCompletedByChild && !it.isApprovedByParent }
+                val startOfDay = remember {
+                    java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, 0)
+                        set(java.util.Calendar.MINUTE, 0)
+                        set(java.util.Calendar.SECOND, 0)
+                        set(java.util.Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                }
+                val autoApprovedTodayCount = remember(recentExtensionRequests, startOfDay) {
+                    recentExtensionRequests.count {
+                        it.status == TimeExtensionService.STATUS_AUTO_APPROVED && it.timestamp >= startOfDay
+                    }
+                }
+                val unappliedDailyBonus = remember(recentExtensionRequests, startOfDay) {
+                    recentExtensionRequests.filter {
+                        it.status == TimeExtensionService.STATUS_AUTO_APPROVED &&
+                            !it.appliedToLimit &&
+                            it.scope == TimeExtensionService.SCOPE_DAILY_LIMIT &&
+                            it.timestamp >= startOfDay
+                    }.sumOf { it.requestedMinutes }
+                }
+                val effectiveDailyLimitMinutes = dailyLimitMinutes + unappliedDailyBonus
 
                 Column(
                     modifier = Modifier
@@ -294,11 +382,13 @@ fun ChildSetupScreen(
                 ) {
                     Spacer(modifier = Modifier.height(12.dp))
                     SegmentedTabBar(
-                        tabs = listOf("Today", "Requests", "Safety"),
+                        tabs = listOf("Today", "Ask", "Chat", "Safety"),
                         selectedIndex = activeChildSubTab,
                         onTabSelected = { activeChildSubTab = it },
-                        badgeCounts = chores.count { !it.isCompletedByChild && !it.isApprovedByParent }
-                            .let { if (it > 0) mapOf(1 to it) else emptyMap() }
+                        badgeCounts = buildMap {
+                            if (pendingChoresCount > 0) put(1, pendingChoresCount)
+                            if (unreadParentMsgs > 0) put(2, unreadParentMsgs)
+                        }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -306,14 +396,74 @@ fun ChildSetupScreen(
                         // ── TAB 0: TODAY ──
                         0 -> {
                             val todayUsedMinutes = remember { DeviceInfoHelper.getTodayScreenTimeMinutes(context) }
-                            val remainingMinutes = (dailyLimitMinutes - todayUsedMinutes).coerceAtLeast(0)
-                            val progressFraction = (todayUsedMinutes.toFloat() / dailyLimitMinutes.toFloat()).coerceIn(0f, 1f)
+                            val remainingMinutes = (effectiveDailyLimitMinutes - todayUsedMinutes).coerceAtLeast(0)
+                            val progressFraction = (todayUsedMinutes.toFloat() / effectiveDailyLimitMinutes.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                            val preLimitWarning = remember(todayUsedMinutes, effectiveDailyLimitMinutes) {
+                                PolicyEvaluator.evaluatePreLimitWarning(todayUsedMinutes.toLong(), effectiveDailyLimitMinutes)
+                            }
 
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
                                 contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
                             ) {
+                                // Proactive Pre-Alert Banner when nearing or at daily limit
+                                if (preLimitWarning.level != PolicyEvaluator.PreLimitWarningLevel.NONE) {
+                                    val isCritical = preLimitWarning.level == PolicyEvaluator.PreLimitWarningLevel.CRITICAL_5M ||
+                                        preLimitWarning.level == PolicyEvaluator.PreLimitWarningLevel.EXCEEDED
+                                    item {
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = if (isCritical) BrandRoseContainer else BrandAmberContainer,
+                                            border = BorderStroke(
+                                                1.dp,
+                                                (if (isCritical) BrandRose else BrandAmber).copy(alpha = 0.45f)
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.HourglassTop,
+                                                    contentDescription = null,
+                                                    tint = if (isCritical) BrandRose else BrandAmber,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = if (preLimitWarning.remainingMinutes == 0) {
+                                                            "Daily Screen Limit Reached"
+                                                        } else {
+                                                            "Only ${preLimitWarning.remainingMinutes}m Left Today"
+                                                        },
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = if (isCritical) BrandOnRoseContainer else BrandOnAmberContainer
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = "Need more time? Request an extension with your reason.",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = (if (isCritical) BrandOnRoseContainer else BrandOnAmberContainer).copy(alpha = 0.85f),
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                CompactActionButton(
+                                                    text = "Ask Time",
+                                                    containerColor = if (isCritical) BrandRose else BrandAmber,
+                                                    contentColor = Color.White,
+                                                    onClick = { activeChildSubTab = 1 }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
                                 if (grantedCount < 8) {
                                     item {
                                         Surface(
@@ -420,15 +570,21 @@ fun ChildSetupScreen(
                                                                     firestoreManager.sendSosAlert(familyId, 0.0, 0.0)
                                                                 }
                                                                 isSosSending = false
+                                                                android.widget.Toast.makeText(context, "Emergency SOS sent to parent!", android.widget.Toast.LENGTH_LONG).show()
                                                             }
                                                         }.addOnFailureListener {
                                                             scope.launch {
                                                                 firestoreManager.sendSosAlert(familyId, 0.0, 0.0)
                                                                 isSosSending = false
+                                                                android.widget.Toast.makeText(context, "Emergency SOS sent to parent!", android.widget.Toast.LENGTH_LONG).show()
                                                             }
                                                         }
                                                     } catch (_: SecurityException) {
-                                                        isSosSending = false
+                                                        scope.launch {
+                                                            firestoreManager.sendSosAlert(familyId, 0.0, 0.0)
+                                                            isSosSending = false
+                                                            android.widget.Toast.makeText(context, "Emergency SOS sent to parent!", android.widget.Toast.LENGTH_LONG).show()
+                                                        }
                                                     }
                                                 },
                                                 enabled = !isSosSending,
@@ -452,17 +608,75 @@ fun ChildSetupScreen(
 
                                             Spacer(modifier = Modifier.height(10.dp))
 
-                                            CompactOutlinedButton(
-                                                text = "Emergency Call (112)",
-                                                icon = Icons.Rounded.Phone,
-                                                contentColor = BrandRose,
-                                                borderColor = BrandRose.copy(alpha = 0.45f),
-                                                onClick = {
-                                                    val dialIntent = Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))
-                                                    context.startActivity(dialIntent)
-                                                },
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                CompactOutlinedButton(
+                                                    text = "Call 112",
+                                                    icon = Icons.Rounded.Phone,
+                                                    contentColor = BrandRose,
+                                                    borderColor = BrandRose.copy(alpha = 0.45f),
+                                                    onClick = {
+                                                        val dialIntent = Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))
+                                                        context.startActivity(dialIntent)
+                                                    },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                CompactOutlinedButton(
+                                                    text = if (isCheckingInSafe) "Sending..." else "I'm Safe",
+                                                    icon = Icons.Rounded.CheckCircle,
+                                                    contentColor = BrandEmerald,
+                                                    borderColor = BrandEmerald.copy(alpha = 0.45f),
+                                                    enabled = !isCheckingInSafe,
+                                                    onClick = {
+                                                        isCheckingInSafe = true
+                                                        val sender = PrefsManager.getDeviceNickname(context) ?: DeviceInfoHelper.getDefaultDeviceName()
+                                                        val fusedClient = LocationServices.getFusedLocationProviderClient(context)
+                                                        try {
+                                                            fusedClient.lastLocation.addOnSuccessListener { loc ->
+                                                                scope.launch {
+                                                                    val coordSuffix = if (loc != null) {
+                                                                        " (GPS: ${String.format(java.util.Locale.US, "%.4f, %.4f", loc.latitude, loc.longitude)})"
+                                                                    } else ""
+                                                                    firestoreManager.sendFamilyMessage(
+                                                                        familyId = familyId,
+                                                                        senderRole = "CHILD",
+                                                                        senderName = sender,
+                                                                        text = "Checked in safe!$coordSuffix",
+                                                                        category = "CHECK_IN"
+                                                                    )
+                                                                    isCheckingInSafe = false
+                                                                    android.widget.Toast.makeText(context, "Safe check-in sent to parent!", android.widget.Toast.LENGTH_SHORT).show()
+                                                                }
+                                                            }.addOnFailureListener {
+                                                                scope.launch {
+                                                                    firestoreManager.sendFamilyMessage(
+                                                                        familyId = familyId,
+                                                                        senderRole = "CHILD",
+                                                                        senderName = sender,
+                                                                        text = "Checked in safe!",
+                                                                        category = "CHECK_IN"
+                                                                    )
+                                                                    isCheckingInSafe = false
+                                                                }
+                                                            }
+                                                        } catch (_: SecurityException) {
+                                                            scope.launch {
+                                                                firestoreManager.sendFamilyMessage(
+                                                                    familyId = familyId,
+                                                                    senderRole = "CHILD",
+                                                                    senderName = sender,
+                                                                    text = "Checked in safe!",
+                                                                    category = "CHECK_IN"
+                                                                )
+                                                                isCheckingInSafe = false
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -501,7 +715,7 @@ fun ChildSetupScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Text("Used: ${todayUsedMinutes}m", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text("Daily Limit: ${dailyLimitMinutes}m", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                            Text("Daily Limit: ${effectiveDailyLimitMinutes}m", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -594,82 +808,376 @@ fun ChildSetupScreen(
                             }
                         }
 
-                        // ── TAB 1: REQUESTS, CHORES & APP LIMITS ──
+                        // ── TAB 1: REQUESTS (PHONE / APP / SECTION), CHORES & APP LIMITS ──
                         1 -> {
+                            var selectedScope by remember { mutableStateOf(TimeExtensionService.SCOPE_DAILY_LIMIT) }
+                            var selectedTargetPkg by remember { mutableStateOf("") }
+                            var selectedTargetAppName by remember { mutableStateOf("") }
+                            var selectedTargetCategory by remember { mutableStateOf("Education") }
                             var selectedMinutes by remember { mutableStateOf(15) }
                             var selectedReason by remember { mutableStateOf("Finishing homework") }
                             var isSendingRequest by remember { mutableStateOf(false) }
-                            var requestSentSuccess by remember { mutableStateOf(false) }
+                            var submittedRequestResult by remember { mutableStateOf<TimeExtensionService.ExtensionRequest?>(null) }
+
+                            val selectableApps = remember(installedApps, appLimits) {
+                                val merged = installedApps.toMutableList()
+                                appLimits.keys.forEach { pkg ->
+                                    if (merged.none { it.packageName == pkg }) {
+                                        val fallbackName = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+                                        merged.add(AppInfo(fallbackName, pkg, "Other"))
+                                    }
+                                }
+                                merged.take(15)
+                            }
+
+                            LaunchedEffect(selectableApps, selectedScope) {
+                                if (selectedScope == TimeExtensionService.SCOPE_APP_LIMIT && selectedTargetPkg.isBlank() && selectableApps.isNotEmpty()) {
+                                    selectedTargetPkg = selectableApps.first().packageName
+                                    selectedTargetAppName = selectableApps.first().name
+                                }
+                            }
+
+                            val previewRequest = TimeExtensionService.ExtensionRequest(
+                                requestedMinutes = selectedMinutes,
+                                reason = selectedReason,
+                                scope = selectedScope,
+                                targetPackage = selectedTargetPkg,
+                                targetAppName = selectedTargetAppName,
+                                targetCategory = selectedTargetCategory
+                            )
+                            val autoApprovalPreview = TimeExtensionService.evaluateAutoApproval(
+                                request = previewRequest,
+                                policy = autoApprovePolicy,
+                                autoApprovedCountToday = autoApprovedTodayCount,
+                                isBedtimeActive = PolicyEvaluator.isBedtimeActive(bedtimeSchedule)
+                            )
 
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
                                 contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
                             ) {
-                                // Ask Parents for Extra Time Card
+                                // Ask Parents for Extra Time Card (Daily, Specific App, or Section)
                                 item {
                                     GuardianCard {
                                         GuardianSectionHeader(
                                             title = "Ask for Extra Time",
-                                            subtitle = "Send a quick request to your parent",
+                                            subtitle = "Choose phone, a specific app, or a section",
                                             icon = Icons.Rounded.MoreTime
                                         )
 
                                         Spacer(modifier = Modifier.height(14.dp))
 
                                         OptionPillRow(
-                                            options = listOf(15 to "+15m", 30 to "+30m", 60 to "+60m"),
+                                            options = listOf(
+                                                TimeExtensionService.SCOPE_DAILY_LIMIT to "Phone",
+                                                TimeExtensionService.SCOPE_APP_LIMIT to "App",
+                                                TimeExtensionService.SCOPE_CATEGORY_LIMIT to "Section"
+                                            ),
+                                            selectedValue = selectedScope,
+                                            onSelect = {
+                                                selectedScope = it
+                                                submittedRequestResult = null
+                                            }
+                                        )
+
+                                        if (selectedScope == TimeExtensionService.SCOPE_APP_LIMIT) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            Text(
+                                                text = "Select Application",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            if (selectableApps.isEmpty()) {
+                                                Text(
+                                                    text = "App list syncing from device. You can still ask for Phone or Section time.",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            } else {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .horizontalScroll(rememberScrollState()),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    selectableApps.forEach { app ->
+                                                        val isSelected = selectedTargetPkg == app.packageName
+                                                        Surface(
+                                                            shape = RoundedCornerShape(12.dp),
+                                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                                                            border = BorderStroke(
+                                                                1.dp,
+                                                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                            ),
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .clickable {
+                                                                    selectedTargetPkg = app.packageName
+                                                                    selectedTargetAppName = app.name
+                                                                    submittedRequestResult = null
+                                                                }
+                                                        ) {
+                                                            Text(
+                                                                text = app.name,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                softWrap = false,
+                                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else if (selectedScope == TimeExtensionService.SCOPE_CATEGORY_LIMIT) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            Text(
+                                                text = "Select Section",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                listOf("Education", "Games", "Entertainment", "Social Media").forEach { cat ->
+                                                    val isSelected = selectedTargetCategory == cat
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                        ),
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .clickable {
+                                                                selectedTargetCategory = cat
+                                                                submittedRequestResult = null
+                                                            }
+                                                    ) {
+                                                        Text(
+                                                            text = cat,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(12.dp))
+
+                                        OptionPillRow(
+                                            options = listOf(15 to "+15m", 30 to "+30m", 45 to "+45m", 60 to "+60m"),
                                             selectedValue = selectedMinutes,
-                                            onSelect = { selectedMinutes = it }
+                                            onSelect = {
+                                                selectedMinutes = it
+                                                submittedRequestResult = null
+                                            }
                                         )
 
                                         Spacer(modifier = Modifier.height(12.dp))
 
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf("Homework", "Study", "School Project", "Family Call").forEach { quickReason ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clickable {
+                                                            selectedReason = quickReason
+                                                            submittedRequestResult = null
+                                                        }
+                                                ) {
+                                                    Text(
+                                                        text = quickReason,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(10.dp))
+
                                         OutlinedTextField(
                                             value = selectedReason,
-                                            onValueChange = { selectedReason = it },
+                                            onValueChange = {
+                                                selectedReason = it
+                                                submittedRequestResult = null
+                                            },
                                             label = { Text("Reason for Parent") },
                                             singleLine = true,
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         )
 
+                                        if (autoApprovePolicy.isEnabled) {
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            StatusPillBadge(
+                                                text = if (autoApprovalPreview.shouldAutoApprove) {
+                                                    "Instant Auto-Approve Eligible"
+                                                } else {
+                                                    autoApprovalPreview.explanation
+                                                },
+                                                containerColor = if (autoApprovalPreview.shouldAutoApprove) BrandEmeraldContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = if (autoApprovalPreview.shouldAutoApprove) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                icon = if (autoApprovalPreview.shouldAutoApprove) Icons.Rounded.AutoAwesome else Icons.Rounded.Schedule
+                                            )
+                                        }
+
                                         Spacer(modifier = Modifier.height(14.dp))
 
-                                        if (requestSentSuccess) {
+                                        val lastResult = submittedRequestResult
+                                        if (lastResult != null) {
+                                            val isAuto = lastResult.status == TimeExtensionService.STATUS_AUTO_APPROVED
                                             Surface(
                                                 shape = RoundedCornerShape(12.dp),
-                                                color = BrandEmeraldContainer,
+                                                color = if (isAuto) BrandEmeraldContainer else MaterialTheme.colorScheme.primaryContainer,
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = BrandEmerald, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(
-                                                        text = "Request for +${selectedMinutes}m sent! Waiting for parent approval.",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = BrandOnEmeraldContainer,
-                                                        fontWeight = FontWeight.SemiBold
+                                                Column(modifier = Modifier.padding(12.dp)) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(
+                                                            imageVector = if (isAuto) Icons.Rounded.AutoAwesome else Icons.Rounded.CheckCircle,
+                                                            contentDescription = null,
+                                                            tint = if (isAuto) BrandEmerald else MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        Text(
+                                                            text = if (isAuto) {
+                                                                "Auto-Approved! +${lastResult.requestedMinutes}m added to ${lastResult.targetDisplayLabel()}."
+                                                            } else {
+                                                                "Request for +${lastResult.requestedMinutes}m (${lastResult.targetDisplayLabel()}) sent to parent!"
+                                                            },
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = if (isAuto) BrandOnEmeraldContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    CompactOutlinedButton(
+                                                        text = "Make Another Request",
+                                                        onClick = { submittedRequestResult = null },
+                                                        modifier = Modifier.fillMaxWidth()
                                                     )
                                                 }
                                             }
                                         } else {
+                                            val canSubmit = !isSendingRequest &&
+                                                familyId.isNotBlank() &&
+                                                selectedReason.isNotBlank() &&
+                                                (selectedScope != TimeExtensionService.SCOPE_APP_LIMIT || selectedTargetPkg.isNotBlank())
                                             CompactActionButton(
                                                 text = if (isSendingRequest) "Sending..." else "Send Request to Parent",
                                                 icon = Icons.AutoMirrored.Rounded.Send,
-                                                enabled = !isSendingRequest && familyId.isNotBlank(),
+                                                enabled = canSubmit,
                                                 onClick = {
                                                     isSendingRequest = true
                                                     scope.launch {
                                                         val devId = PrefsManager.getOrCreateDeviceId(context)
-                                                        val devName = DeviceInfoHelper.getDefaultDeviceName()
-                                                        firestoreManager.requestTimeExtension(familyId, selectedMinutes, selectedReason, devId, devName)
+                                                        val devName = PrefsManager.getDeviceNickname(context) ?: DeviceInfoHelper.getDefaultDeviceName()
+                                                        val created = firestoreManager.requestTimeExtension(
+                                                            familyId = familyId,
+                                                            minutes = selectedMinutes,
+                                                            reason = selectedReason,
+                                                            deviceId = devId,
+                                                            deviceName = devName,
+                                                            scope = selectedScope,
+                                                            targetPackage = selectedTargetPkg,
+                                                            targetAppName = selectedTargetAppName,
+                                                            targetCategory = selectedTargetCategory,
+                                                            isBedtimeActive = PolicyEvaluator.isBedtimeActive(bedtimeSchedule)
+                                                        )
                                                         isSendingRequest = false
-                                                        requestSentSuccess = true
+                                                        submittedRequestResult = created
                                                     }
                                                 },
                                                 modifier = Modifier.fillMaxWidth()
                                             )
+                                        }
+                                    }
+                                }
+
+                                // Recent Requests & Parent Decisions
+                                if (recentExtensionRequests.isNotEmpty()) {
+                                    item {
+                                        GuardianCard {
+                                            GuardianSectionHeader(
+                                                title = "Recent Extension Decisions",
+                                                subtitle = "Live approval status from parent & rules",
+                                                icon = Icons.Rounded.History
+                                            )
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                recentExtensionRequests.take(5).forEach { req ->
+                                                    val (badgeBg, badgeFg, badgeLabel) = when (req.status) {
+                                                        TimeExtensionService.STATUS_AUTO_APPROVED -> Triple(BrandEmeraldContainer, BrandOnEmeraldContainer, "Auto-Approved")
+                                                        TimeExtensionService.STATUS_APPROVED -> Triple(BrandEmeraldContainer, BrandOnEmeraldContainer, "Approved")
+                                                        TimeExtensionService.STATUS_DENIED -> Triple(BrandRoseContainer, BrandOnRoseContainer, "Declined")
+                                                        else -> Triple(BrandAmberContainer, BrandOnAmberContainer, "Pending")
+                                                    }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text(
+                                                                    text = "+${req.requestedMinutes}m • ${req.targetDisplayLabel()}",
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                                Spacer(modifier = Modifier.height(2.dp))
+                                                                Text(
+                                                                    text = req.reason,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                            }
+                                                            Spacer(modifier = Modifier.width(8.dp))
+                                                            StatusPillBadge(
+                                                                text = badgeLabel,
+                                                                containerColor = badgeBg,
+                                                                contentColor = badgeFg
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -799,13 +1307,55 @@ fun ChildSetupScreen(
                                                     fontWeight = FontWeight.SemiBold
                                                 )
                                             }
+                                            if (categoryLimits.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = "Section limits: ${categoryLimits.entries.joinToString(", ") { "${it.key} ${it.value}m" }}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // ── TAB 2: SAFETY & STREAKS ──
+                        // ── TAB 2: FAMILY CHAT ──
+                        2 -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
+                            ) {
+                                item {
+                                    FamilyChatPanel(
+                                        messages = familyMessages,
+                                        viewerRole = "CHILD",
+                                        quickChips = listOf(
+                                            "Reached safely",
+                                            "Running 10 mins late",
+                                            "Need help with homework",
+                                            "Call me when free"
+                                        ),
+                                        onSendMessage = { text, isUrgent ->
+                                            val sender = PrefsManager.getDeviceNickname(context) ?: DeviceInfoHelper.getDefaultDeviceName()
+                                            scope.launch {
+                                                firestoreManager.sendFamilyMessage(
+                                                    familyId = familyId,
+                                                    senderRole = "CHILD",
+                                                    senderName = sender,
+                                                    text = text,
+                                                    isUrgent = isUrgent
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        // ── TAB 3: SAFETY & STREAKS ──
                         else -> {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
@@ -1081,6 +1631,35 @@ fun ChildSetupScreen(
                                             onClick = { setupSubTab = 1 }
                                         )
                                     }
+                                }
+                            }
+
+                            item {
+                                GuardianCard(contentPadding = PaddingValues(16.dp)) {
+                                    GuardianSectionHeader(
+                                        title = "Child Companion Features",
+                                        subtitle = "Available as soon as pairing completes",
+                                        icon = Icons.Rounded.AutoAwesome
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        KeyValueInfoRow(label = "Emergency SOS", value = "GPS alert & 112 dial")
+                                        KeyValueInfoRow(label = "Usage Extensions", value = "Phone, App & Section")
+                                        KeyValueInfoRow(label = "Family Chat", value = "Instant Parent alerts")
+                                        KeyValueInfoRow(label = "Chores & Streaks", value = "Earn bonus screen time")
+                                    }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    CompactOutlinedButton(
+                                        text = "Emergency Call (112)",
+                                        icon = Icons.Rounded.Phone,
+                                        contentColor = BrandRose,
+                                        borderColor = BrandRose.copy(alpha = 0.45f),
+                                        onClick = {
+                                            val dialIntent = Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:112"))
+                                            context.startActivity(dialIntent)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
                         }
